@@ -1,0 +1,1895 @@
+Detailed marketing analytics use cases – business requirements and data engineering design
+
+Your Marketing Analytics POC should demonstrate how an enterprise
+marketing organization can integrate data from multiple advertising
+platforms, digital channels, offline advertising, CRM, sales and finance
+systems to measure marketing effectiveness, customer acquisition,
+revenue contribution and business performance.
+
+I recommend keeping the 10 primary use cases, but expanding them into
+detailed business scenarios with:
+
+1.  Business problem.
+
+2.  Business objectives.
+
+3.  Source systems and source tables.
+
+4.  Data integration and transformation requirements.
+
+5.  Business rules and KPI definitions.
+
+6.  Gold data model.
+
+7.  Expected analytics and dashboards.
+
+8.  Business decisions enabled.
+
+9.  Data quality and reconciliation requirements.
+
+One important principle: the use cases should share a common data
+foundation. For example, UC01 and UC02 must use the same campaign,
+channel, date and cost definitions. Otherwise, two dashboards could
+report different ROI for the same campaign.
+
+1. Overall business architecture
+
+Enterprise marketing analytics
+
+Marketing source ecosystem
+
+Digital · Paid media · Email · Website · Social · Offline · TV · CRM ·
+Finance · Sales
+
+Bronze – Raw source data
+
+Immutable source snapshots, source IDs, ingestion metadata, raw formats
+and audit lineage.
+
+DQX + Silver – Standardized data
+
+Data quality, deduplication, standardization, identity resolution,
+campaign mapping and business transformations.
+
+Conformed enterprise data model
+
+Campaign, channel, customer, product, date, geography, creative,
+platform and finance dimensions.
+
+Gold – 10 business use cases
+
+Campaign performance · Acquisition · Experimentation · Omnichannel ·
+Revenue · Finance · Brand lift · Sales targets
+
+Consumption
+
+Power BI · Databricks SQL · Executive dashboards · Marketing analytics ·
+Finance analytics · Predictive analytics
+
+2. Detailed business use cases
+
+UC01 – End-to-end campaign funnel and acquisition economics
+
+Highest priority
+
+Business persona: CMO, Marketing Director, Campaign Manager, Acquisition
+Manager.
+
+Business problem
+
+Marketing teams launch campaigns across Google, Meta, LinkedIn, email,
+direct mail and other channels.
+
+However, advertising platforms report impressions, clicks and
+conversions independently.
+
+The CRM system tracks leads and applications. The banking/account system
+tracks funded accounts and customer relationships.
+
+These systems are disconnected.
+
+Consequently, the marketing team might report that a campaign generated
+10,000 clicks, but management cannot answer:
+
+-   How many people became leads?
+
+-   How many submitted applications?
+
+-   How many applications were approved?
+
+-   How many accounts were actually funded?
+
+-   How much did acquiring each customer cost?
+
+-   What financial contribution did those customers generate?
+
+Business objective
+
+Build an end-to-end marketing funnel that connects campaign investment
+to actual customer acquisition and estimated financial contribution.
+
+Source data
+
+  -----------------------------------------------------------------------
+  Source               Data required
+  -------------------- --------------------------------------------------
+  Google Ads           Campaign spend, impressions, clicks, conversions
+
+  Meta Ads             Spend, impressions, clicks, conversions
+
+  LinkedIn Ads         Spend, impressions, clicks, leads
+
+  TikTok Ads           Spend, impressions, engagement
+
+  Website              Sessions, landing pages, events, forms
+
+  Email                Deliveries, opens, clicks
+
+  CRM                  Leads, lead status, source campaign
+
+  Applications         Submitted, approved, rejected
+
+  Accounts             Funded accounts, funding date
+
+  Relationship value   Interest and fee income proxies
+
+  Finance              Marketing invoices and GL expenses
+  -----------------------------------------------------------------------
+
+Business process
+
+1
+
+Campaign exposure
+
+Customer sees an advertisement, email or offline campaign.
+
+2
+
+Engagement
+
+Customer clicks, visits a website, scans a QR code or responds.
+
+3
+
+Lead generation
+
+Customer submits a form or becomes a CRM lead.
+
+4
+
+Application
+
+Lead submits a product application.
+
+5
+
+Approval
+
+Application passes business approval.
+
+6
+
+Funded account
+
+Customer completes account funding.
+
+7
+
+Financial contribution
+
+Account generates estimated interest and fee contribution.
+
+Business rules
+
+-   One campaign can have multiple platform campaign IDs.
+
+-   One customer can interact with multiple campaigns.
+
+-   One lead can submit multiple applications.
+
+-   Only funded accounts count as funded customer acquisitions.
+
+-   Do not count submitted application value as revenue.
+
+-   Unattributed conversions must remain separately identifiable.
+
+-   Apply an agreed attribution model: first-touch, last-touch or
+    multi-touch.
+
+KPIs
+
+  -----------------------------------------------------------------------
+  KPI                      Calculation
+  ------------------------ ----------------------------------------------
+  Lead conversion rate     Leads / landing-page visitors
+
+  Application conversion   Applications / leads
+  rate                     
+
+  Approval rate            Approved applications / submitted applications
+
+  Funding rate             Funded accounts / approved applications
+
+  Customer acquisition     Marketing acquisition cost / funded accounts
+  cost                     
+
+  Cost per lead            Marketing spend / leads
+
+  Cost per funded account  Marketing spend / funded accounts
+
+  Estimated relationship   Interest income proxy + fee income proxy −
+  contribution             applicable costs
+
+  Marketing ROI            (Attributed contribution − marketing
+                           investment) / marketing investment
+  -----------------------------------------------------------------------
+
+For ROI, use a consistent time horizon and clarify whether the
+contribution is incremental or simply attributed. Attribution alone does
+not prove causality.
+
+Gold model
+
+-   fact_campaign_funnel
+
+-   fact_campaign_acquisition_cost
+
+-   fact_customer_attribution
+
+-   dim_campaign
+
+-   dim_channel
+
+-   dim_customer
+
+-   dim_date
+
+-   dim_product
+
+Dashboard: Campaign Funnel & Acquisition Economics.
+
+Management decisions
+
+-   Stop campaigns producing expensive, low-quality leads.
+
+-   Increase investment in campaigns generating funded accounts.
+
+-   Identify where applications are failing in the funnel.
+
+-   Compare campaign performance by geography, product and customer
+    segment.
+
+UC02 – Paid media performance and advertising optimization
+
+Business persona: Paid Media Manager, Digital Marketing Director.
+
+Business problem
+
+Each advertising platform exposes different reporting structures and
+metrics.
+
+For example:
+
+  -----------------------------------------------------------------------
+  Platform           Source metric
+  ------------------ ----------------------------------------------------
+  Google Ads         cost_micros
+
+  Meta               Amount spent (USD)
+
+  TikTok             spend
+
+  LinkedIn           costInLocalCurrency or reported spend
+
+  Reddit             spend
+
+  Pinterest          spend_in_micro_dollar
+  -----------------------------------------------------------------------
+
+These cannot be directly compared without standardization.
+
+Business objective
+
+Build one cross-platform advertising performance model.
+
+Source data
+
+-   Google Ads campaign reports.
+
+-   Meta campaign/ad-set/ad reports.
+
+-   LinkedIn campaign reports.
+
+-   TikTok campaign reports.
+
+-   Snapchat campaign reports.
+
+-   Reddit campaign reports.
+
+-   Pinterest campaign reports.
+
+-   X campaign reports.
+
+-   YouTube campaign reports.
+
+-   Programmatic DSP/ad-server delivery.
+
+Transformations
+
+Silver should standardize:
+
+  -----------------------------------------------------------------------
+  Standard field       Description
+  -------------------- --------------------------------------------------
+  campaign_key         Enterprise campaign identifier
+
+  platform             Meta, Google, LinkedIn, etc.
+
+  channel_group        Paid Search, Paid Social, Video, Display
+
+  report_date          Standard reporting date
+
+  spend_usd            Normalized advertising spend
+
+  impressions          Number of impressions
+
+  clicks               Number of clicks
+
+  conversions          Platform-reported conversions
+
+  video_views          Standardized video views
+
+  device_type          Mobile, desktop, tablet
+
+  placement            Feed, stories, search, display, etc.
+  -----------------------------------------------------------------------
+
+Do not automatically treat platform-reported conversions as equivalent
+to CRM-funded conversions. Maintain separate metric names.
+
+KPIs
+
+-   Impressions.
+
+-   Reach and frequency where available.
+
+-   CTR = Clicks / Impressions.
+
+-   CPC = Spend / Clicks.
+
+-   CPM = Spend / Impressions × 1,000.
+
+-   Platform conversion rate.
+
+-   Platform-reported CPA.
+
+-   CRM-funded acquisition CPA.
+
+-   Platform-reported ROAS, where applicable.
+
+-   Attributed relationship contribution / spend.
+
+Gold model
+
+-   fact_paid_media_performance
+
+-   fact_paid_media_creative_performance
+
+-   dim_platform
+
+-   dim_channel
+
+-   dim_campaign
+
+-   dim_creative
+
+-   dim_device
+
+-   dim_date
+
+Dashboard: Paid Media Performance.
+
+Management decisions
+
+-   Reallocate budgets from poor-performing platforms.
+
+-   Identify high-performing creatives.
+
+-   Compare mobile versus desktop conversion.
+
+-   Identify inefficient placements.
+
+-   Detect campaigns with rising CPC or falling CTR.
+
+UC03 – Website, landing-page and email engagement analytics
+
+Business persona: Digital Marketing Manager, Website Optimization Lead,
+CRM Marketing Manager.
+
+Business problem
+
+A campaign can generate thousands of clicks, but the landing page might
+not convert visitors.
+
+Similarly, email campaigns can have high delivery but low engagement.
+
+Management needs to understand how effectively owned channels convert
+audience interest into business outcomes.
+
+Source data
+
+-   Website sessions.
+
+-   Website events.
+
+-   Landing-page events.
+
+-   Website experiments.
+
+-   Email campaign setup.
+
+-   Email delivery.
+
+-   Email opens.
+
+-   Email clicks.
+
+-   Email bounces.
+
+-   Unsubscribes.
+
+-   Consent and suppression data.
+
+Business scenarios
+
+1.  Compare landing-page performance across campaigns.
+
+2.  Identify pages with high bounce rates.
+
+3.  Identify email campaigns with low click-through rates.
+
+4.  Analyze device-specific engagement.
+
+5.  Identify customers who engage with email but never submit an
+    application.
+
+6.  Compare email and website conversion by customer segment.
+
+Business rules
+
+-   Distinguish email sends, deliveries and unique recipients.
+
+-   Separate unique opens from total opens.
+
+-   Treat open rates cautiously because privacy features and automated
+    image loading can distort them.
+
+-   Respect consent and unsubscribe status.
+
+-   Session attribution must use a defined sessionization rule.
+
+-   Deduplicate repeated events according to event ID and event
+    timestamp.
+
+KPIs
+
+  -----------------------------------------------------------------------
+  KPI                           Calculation
+  ----------------------------- -----------------------------------------
+  Bounce rate                   Bounced sessions / total sessions
+
+  Landing-page conversion       Conversions / landing-page sessions
+
+  Email delivery rate           Delivered / sent
+
+  Email bounce rate             Bounced / sent
+
+  Email click rate              Unique clickers / delivered
+
+  Unsubscribe rate              Unsubscribes / delivered
+
+  Engaged session rate          Engaged sessions / total sessions
+  -----------------------------------------------------------------------
+
+Gold model
+
+-   fact_website_engagement
+
+-   fact_email_performance
+
+-   fact_landing_page_conversion
+
+-   dim_campaign
+
+-   dim_channel
+
+-   dim_customer
+
+-   dim_date
+
+-   dim_device
+
+-   dim_landing_page
+
+Dashboard: Website & Email Engagement.
+
+Management decisions
+
+-   Improve poorly performing landing pages.
+
+-   Optimize email content and timing.
+
+-   Identify device-specific usability issues.
+
+-   Improve customer engagement journeys.
+
+UC04 – A/B testing and marketing experimentation
+
+Business persona: Growth Marketing Manager, CRO Specialist, Digital
+Product Manager.
+
+Business problem
+
+Marketing teams run experiments on:
+
+-   Landing-page design.
+
+-   Headlines.
+
+-   Call-to-action buttons.
+
+-   Email subject lines.
+
+-   Creative formats.
+
+-   Offer descriptions.
+
+But campaign performance reports often do not distinguish experimental
+variants properly.
+
+Business objective
+
+Create an experiment analytics framework to measure which variant
+performs better.
+
+Source data
+
+-   Website experiment setup.
+
+-   Experiment variants.
+
+-   Experiment assignment events.
+
+-   Website events.
+
+-   Conversion events.
+
+-   CRM leads.
+
+-   Application submissions.
+
+-   Funded accounts.
+
+Example
+
+Illustrative landing-page experiment
+
+Variant A – Control
+
+5.0%
+
+Conversion rate
+
+500 conversions / 10,000 visitors
+
+Variant B – Treatment
+
+6.0%
+
+Conversion rate
+
+600 conversions / 10,000 visitors
+
+Illustrative relative lift: +20%
+
+A 1 percentage-point absolute increase, or 20% relative increase.
+Statistical significance must be tested separately.
+
+Business rules
+
+-   Each experiment must have a unique experiment ID.
+
+-   Each assignment must identify the customer or anonymous visitor.
+
+-   A visitor must not be counted in both variants for the same
+    experiment unless the design explicitly allows it.
+
+-   Define the experiment start/end date.
+
+-   Define a primary outcome before evaluating the result.
+
+-   Distinguish conversion uplift from statistically significant uplift.
+
+-   Use funded-account conversion as a downstream outcome where
+    sufficient observation time exists.
+
+KPIs
+
+-   Experiment participants.
+
+-   Variant traffic.
+
+-   Conversion rate.
+
+-   Absolute uplift.
+
+-   Relative uplift.
+
+-   Statistical confidence.
+
+-   Application conversion.
+
+-   Funded-account conversion.
+
+Gold model
+
+-   fact_experiment_performance
+
+-   dim_experiment
+
+-   dim_experiment_variant
+
+-   dim_campaign
+
+-   dim_date
+
+Dashboard: Experimentation & Conversion Optimization.
+
+Management decisions
+
+-   Select the best-performing variant.
+
+-   Retire ineffective landing-page designs.
+
+-   Improve conversion without necessarily increasing advertising spend.
+
+UC05 – Offline and omnichannel marketing performance
+
+Business persona: CMO, Brand Marketing Director, Regional Marketing
+Manager.
+
+Business problem
+
+Not all marketing activity happens online.
+
+Organizations invest in:
+
+-   Direct mail.
+
+-   Physical billboards.
+
+-   Digital out-of-home (DOOH).
+
+-   Television advertising.
+
+-   Branch promotions.
+
+-   Call-center campaigns.
+
+-   Referral programs.
+
+-   QR-code campaigns.
+
+These channels often operate independently from digital marketing
+platforms.
+
+For example, a customer might see a billboard, visit a website three
+days later, call a branch and eventually open an account.
+
+Without integrating offline and online activity, the organization cannot
+understand the complete customer journey.
+
+Business objective
+
+Build an omnichannel marketing analytics model that compares online and
+offline campaign effectiveness.
+
+Source data
+
+  -----------------------------------------------------------------------
+  Source         Important source data
+  -------------- --------------------------------------------------------
+  Direct mail    Mailer ID, campaign, recipient, dispatch date, delivery
+                 status
+
+  Billboard      Billboard ID, location, campaign, display period
+
+  DOOH           Screen ID, location, play count, duration, estimated
+                 impressions
+
+  TV advertising Channel, program, spot ID, airtime, estimated audience
+
+  Branch events  Branch, event, attendees, leads
+
+  Call tracking  Phone number, call timestamp, campaign, call outcome
+
+  QR tracking    QR code, campaign, scan timestamp, landing page
+
+  CRM            Lead ID, customer ID, source campaign
+
+  Accounts       Funded accounts, funding date
+  -----------------------------------------------------------------------
+
+Detailed business scenarios
+
+Scenario 1: Direct mail effectiveness
+
+A bank sends 50,000 promotional mailers.
+
+The marketing team wants to know:
+
+-   How many mailers were dispatched?
+
+-   How many were successfully delivered?
+
+-   How many recipients scanned QR codes?
+
+-   How many called the bank?
+
+-   How many became leads?
+
+-   How many eventually opened funded accounts?
+
+Scenario 2: Billboard effectiveness
+
+The company displays advertisements in five cities.
+
+Management wants to compare:
+
+-   Estimated impressions.
+
+-   Campaign duration.
+
+-   Geographic performance.
+
+-   Website traffic during the campaign.
+
+-   QR-code visits.
+
+-   Leads and funded accounts by region.
+
+Scenario 3: TV advertising
+
+A campaign runs on multiple television channels during different time
+slots.
+
+The business wants to identify:
+
+-   Which channel generates the most response?
+
+-   Which time slots generate more website traffic?
+
+-   Whether campaign exposure correlates with increased brand awareness.
+
+-   Whether there is measurable acquisition activity following the
+    campaign.
+
+Scenario 4: Cross-channel customer journey
+
+Connect:
+
+TV Ad → Website Visit → Email Engagement → CRM Lead → Application →
+Funded Account
+
+Only make a deterministic customer-level connection when identifiers and
+consent permit it. Otherwise, use aggregated geographic/time-window
+analysis and label it appropriately.
+
+KPIs
+
+  -----------------------------------------------------------------------
+  KPI                      Calculation
+  ------------------------ ----------------------------------------------
+  Direct mail response     Responses / delivered mailers
+  rate                     
+
+  QR scan rate             Unique scans / delivered mailers
+
+  Cost per response        Offline campaign cost / responses
+
+  Cost per lead            Campaign cost / attributable leads
+
+  Cost per funded account  Campaign cost / attributable funded accounts
+
+  TV spot cost efficiency  Spot cost / estimated audience × 1,000
+
+  Regional conversion rate Attributed conversions / eligible regional
+                           audience
+  -----------------------------------------------------------------------
+
+For billboards and TV, estimated audience exposure is not the same as
+verified individual impressions.
+
+Gold model
+
+-   fact_direct_mail_performance
+
+-   fact_ooh_performance
+
+-   fact_tv_ad_performance
+
+-   fact_offline_response
+
+-   fact_omnichannel_attribution
+
+-   dim_campaign
+
+-   dim_location
+
+-   dim_channel
+
+-   dim_date
+
+-   dim_creative
+
+Dashboard: Offline & Omnichannel Marketing Performance.
+
+Management decisions
+
+-   Identify effective offline advertising locations.
+
+-   Optimize TV advertising time slots.
+
+-   Compare offline acquisition costs with digital acquisition costs.
+
+-   Decide whether to increase or reduce offline investment.
+
+-   Identify geographic markets with stronger campaign response.
+
+UC06 – Customer acquisition segmentation and behavior analytics
+
+Business persona: Customer Analytics Manager, CRM Director, Customer
+Acquisition Manager.
+
+Business problem
+
+Two campaigns may generate the same number of leads but attract
+completely different customer segments.
+
+For example:
+
+-   Campaign A attracts younger customers.
+
+-   Campaign B attracts high-income customers.
+
+-   Campaign C attracts customers interested in savings products.
+
+-   Campaign D generates applications but very few funded accounts.
+
+Looking only at lead volume does not reveal customer quality.
+
+Business objective
+
+Understand which campaigns and channels acquire which types of
+customers, and how those customers progress through the business funnel.
+
+Source data
+
+-   Customer master.
+
+-   CRM leads.
+
+-   Campaign attribution.
+
+-   Website engagement.
+
+-   Email engagement.
+
+-   Applications.
+
+-   Funded accounts.
+
+-   Product reference data.
+
+-   Geography and branch data.
+
+-   Consent records.
+
+Detailed business scenarios
+
+Scenario 1: Acquisition by customer segment
+
+Analyze funded accounts by:
+
+-   Age band, if available and appropriate.
+
+-   Geography.
+
+-   Customer segment.
+
+-   Product.
+
+-   Acquisition channel.
+
+-   Campaign.
+
+Scenario 2: Lead quality
+
+Compare campaigns based on the proportion of leads that become
+applications, approved applications and funded accounts.
+
+Scenario 3: Product acquisition
+
+Identify which campaigns generate customers for each product.
+
+Scenario 4: Acquisition trend
+
+Track new customers by month, quarter, geography and channel.
+
+Scenario 5: Customer engagement before conversion
+
+Analyze how website and email interactions relate to subsequent lead and
+application conversion.
+
+KPIs
+
+  -----------------------------------------------------------------------
+  KPI                     Calculation
+  ----------------------- -----------------------------------------------
+  New customer            Count of distinct newly acquired customers
+  acquisition             
+
+  Segment acquisition     Segment customers / total acquired customers
+  share                   
+
+  Lead-to-customer rate   Acquired customers / leads
+
+  Product acquisition     Product acquisitions / total acquisitions
+  share                   
+
+  Segment CAC             Segment acquisition cost / acquired segment
+                          customers
+
+  Application rejection   Rejected applications / submitted applications
+  rate                    
+  -----------------------------------------------------------------------
+
+Gold model
+
+-   fact_customer_acquisition
+
+-   fact_customer_engagement
+
+-   fact_customer_product_acquisition
+
+-   dim_customer
+
+-   dim_campaign
+
+-   dim_product
+
+-   dim_channel
+
+-   dim_geography
+
+-   dim_date
+
+Management decisions
+
+-   Identify valuable customer acquisition segments.
+
+-   Design segment-specific campaigns.
+
+-   Identify poor-quality lead sources.
+
+-   Optimize campaigns for customer acquisition rather than just lead
+    volume.
+
+Important data governance requirement: demographic segmentation should
+follow applicable privacy, consent, fairness and regulatory
+requirements. Avoid using sensitive characteristics to target or exclude
+customers.
+
+UC07 – Product, market and customer relationship contribution analytics
+
+Business-value use case
+
+Business persona: CFO, CMO, Product Director, Business Unit Head.
+
+Business problem
+
+Marketing expenditure is usually measured immediately, but the financial
+benefits of customer acquisition can emerge over months or years.
+
+A campaign might have a high acquisition cost but acquire customers with
+substantial long-term financial contribution.
+
+Another campaign might acquire many customers who generate very little
+financial value.
+
+Management needs to move beyond campaign conversion and understand the
+economic value of acquired customer relationships.
+
+Business objective
+
+Measure estimated financial contribution across customer, campaign,
+product and market dimensions.
+
+Source data
+
+-   Funded accounts.
+
+-   Customer master.
+
+-   Product master.
+
+-   Campaign attribution.
+
+-   Interest income proxy.
+
+-   Fee income proxy.
+
+-   Account relationship records.
+
+-   Marketing costs.
+
+-   Finance expenses.
+
+Detailed business scenarios
+
+Scenario 1: Product profitability
+
+Compare the estimated contribution associated with different products.
+
+Scenario 2: Campaign contribution
+
+Connect acquired customers to their originating campaigns and calculate
+their observed relationship contribution.
+
+Scenario 3: Geographic contribution
+
+Identify which markets generate the strongest estimated financial
+contribution.
+
+Scenario 4: Customer value over time
+
+Track the evolution of customer contribution by acquisition cohort.
+
+Scenario 5: Acquisition cost versus relationship value
+
+Compare the acquisition investment with subsequent customer
+contribution.
+
+KPIs
+
+  -----------------------------------------------------------------------
+  KPI                        Calculation
+  -------------------------- --------------------------------------------
+  Interest income proxy      Sum of estimated interest income
+
+  Fee income proxy           Sum of estimated fee income
+
+  Gross relationship income  Interest + fee income
+  proxy                      
+
+  Net relationship           Gross relationship income − applicable
+  contribution               servicing/funding costs
+
+  Contribution per acquired  Net contribution / acquired customers
+  customer                   
+
+  Acquisition payback        Time until cumulative contribution recovers
+                             acquisition cost
+
+  Estimated LTV              Expected future relationship contribution
+                             over a defined horizon
+  -----------------------------------------------------------------------
+
+LTV requires an explicit forecast model. It must not be confused with
+observed historical contribution.
+
+Gold model
+
+-   fact_customer_relationship_value
+
+-   fact_product_contribution
+
+-   fact_campaign_relationship_contribution
+
+-   dim_customer
+
+-   dim_product
+
+-   dim_campaign
+
+-   dim_geography
+
+-   dim_date
+
+Management decisions
+
+-   Identify high-contribution products.
+
+-   Compare customer acquisition economics.
+
+-   Optimize marketing investment toward valuable customer
+    relationships.
+
+-   Identify markets with better financial performance.
+
+Financial control: in this synthetic banking dataset, interest and fee
+income are proxies. They are not audited accounting revenue. Keep
+estimated relationship contribution separate from recognized revenue and
+net profit.
+
+UC08 – Marketing expenditure, invoice and general-ledger reconciliation
+
+Business persona: CFO, Financial Controller, Marketing Finance Manager,
+Procurement Manager.
+
+Business problem
+
+Marketing teams obtain advertising services from several platforms and
+external vendors.
+
+Costs may appear in three different systems:
+
+1.  Advertising platform reports.
+
+2.  Vendor invoices.
+
+3.  Finance general ledger.
+
+These amounts might differ because of:
+
+-   Billing periods.
+
+-   Currency conversions.
+
+-   Tax.
+
+-   Agency fees.
+
+-   Credits.
+
+-   Invoice adjustments.
+
+-   Timing differences.
+
+-   Duplicate invoices.
+
+-   Unmatched purchase orders.
+
+Business objective
+
+Create an auditable financial reconciliation model connecting marketing
+activity to actual financial expenditure.
+
+Source data
+
+  -----------------------------------------------------------------------
+  Source               Required information
+  -------------------- --------------------------------------------------
+  Advertising          Daily campaign spend
+  platforms            
+
+  Vendor invoices      Invoice number, vendor, amount, currency, invoice
+                       lines
+
+  Purchase orders      PO number, committed amount
+
+  Finance GL           Account, posting date, debit/credit, amount
+
+  Currency reference   Exchange rates
+
+  Campaign master      Enterprise campaign mapping
+  -----------------------------------------------------------------------
+
+Detailed business scenarios
+
+Scenario 1: Platform versus invoice
+
+Google Ads reports $25,000 spend for a billing period, while the vendor
+invoice reports $26,000.
+
+The business needs to investigate the $1,000 difference.
+
+Scenario 2: Invoice versus GL
+
+The invoice is received but has not been posted in the general ledger.
+
+The reconciliation should identify pending postings.
+
+Scenario 3: Duplicate invoices
+
+The same invoice is received more than once.
+
+Identify duplicates using invoice number, vendor, line ID and other
+relevant identifiers.
+
+Scenario 4: Campaign cost allocation
+
+One vendor invoice covers multiple campaigns.
+
+Allocate costs using documented allocation rules, not arbitrary equal
+distribution.
+
+KPIs
+
+  -----------------------------------------------------------------------
+  KPI                           Calculation
+  ----------------------------- -----------------------------------------
+  Platform spend                Sum of platform-reported spend
+
+  Invoiced marketing cost       Sum of eligible invoice lines
+
+  Posted GL marketing cost      Sum of relevant posted GL entries
+
+  Platform-to-invoice variance  Invoice cost − comparable platform spend
+
+  Invoice-to-GL variance        Posted GL cost − invoice cost
+
+  Reconciliation rate           Matched eligible amount / eligible amount
+
+  Unmatched invoice value       Sum of unresolved invoice amounts
+  -----------------------------------------------------------------------
+
+Gold model
+
+-   fact_marketing_platform_spend
+
+-   fact_vendor_invoice_line
+
+-   fact_marketing_gl_posting
+
+-   fact_marketing_cost_reconciliation
+
+-   dim_vendor
+
+-   dim_campaign
+
+-   dim_financial_account
+
+-   dim_currency
+
+-   dim_date
+
+Management decisions
+
+-   Identify unexplained marketing expenditure.
+
+-   Detect duplicate billing.
+
+-   Improve vendor accountability.
+
+-   Validate campaign budget consumption.
+
+-   Improve financial reporting accuracy.
+
+Critical engineering rule: do not add platform spend, invoices and GL
+costs together. They are three representations of related financial
+activity, not three independent expenses.
+
+UC09 – Marketing budget and sales target versus actual performance
+
+Business persona: CMO, Regional Marketing Director, Sales Director,
+FP&A.
+
+Business problem
+
+Marketing departments receive quarterly and annual targets.
+
+These may include:
+
+-   Campaign spend budgets.
+
+-   Lead generation targets.
+
+-   Application targets.
+
+-   Funded-account targets.
+
+-   Revenue or relationship-contribution targets.
+
+Actual performance must be compared against the appropriate target at
+the correct business grain.
+
+Business objective
+
+Build a management reporting model for planned versus actual marketing
+and acquisition performance.
+
+Source data
+
+-   Sales targets.
+
+-   Campaign master.
+
+-   Advertising platform spend.
+
+-   CRM leads.
+
+-   Applications.
+
+-   Funded accounts.
+
+-   Relationship contribution.
+
+-   Finance actual expenditure.
+
+Detailed business scenarios
+
+Scenario 1: Monthly target tracking
+
+Compare planned and actual funded accounts for each month.
+
+Scenario 2: Campaign budget consumption
+
+Identify campaigns exceeding allocated budgets.
+
+Scenario 3: Regional performance
+
+Compare target achievement across markets.
+
+Scenario 4: Forecasting
+
+Estimate whether current campaign performance is sufficient to meet
+quarterly targets.
+
+Scenario 5: Underperforming campaigns
+
+Identify campaigns that are behind target despite consuming a large
+proportion of their allocated budget.
+
+KPIs
+
+  -----------------------------------------------------------------------
+  KPI                            Calculation
+  ------------------------------ ----------------------------------------
+  Budget utilization             Actual eligible spend / allocated budget
+
+  Lead target achievement        Actual leads / target leads
+
+  Funded-account achievement     Actual funded accounts / target
+
+  Target variance                Actual − target
+
+  Remaining target gap           Target − actual
+
+  Forecast achievement           Forecast actual / target
+
+  Cost per acquisition variance  Actual CPA − target CPA
+  -----------------------------------------------------------------------
+
+Gold model
+
+-   fact_marketing_target
+
+-   fact_marketing_actual
+
+-   fact_campaign_budget
+
+-   fact_campaign_funnel
+
+-   dim_campaign
+
+-   dim_channel
+
+-   dim_geography
+
+-   dim_product
+
+-   dim_date
+
+Management decisions
+
+-   Reallocate budgets.
+
+-   Improve underperforming markets.
+
+-   Adjust campaign schedules.
+
+-   Escalate missed acquisition targets.
+
+-   Forecast quarterly business outcomes.
+
+Important modeling requirement: target data and actual data must have
+compatible grains. For example, a monthly regional target cannot be
+directly compared with a daily campaign actual without an explicit
+allocation or aggregation rule.
+
+UC10 – Brand awareness and advertising lift analytics
+
+Business persona: Chief Marketing Officer, Brand Director, Market
+Research Manager.
+
+Business problem
+
+Not every campaign generates immediate leads or funded accounts.
+
+Brand advertising may improve awareness, brand recall and customer
+consideration before the customer takes action.
+
+Traditional conversion metrics do not capture the full impact of these
+campaigns.
+
+Business objective
+
+Measure whether marketing activities improve brand awareness and
+consideration, and compare brand lift across channels, regions and
+campaign periods.
+
+Source data
+
+-   Brand awareness surveys.
+
+-   Brand consideration surveys.
+
+-   Message recall surveys.
+
+-   TV advertising.
+
+-   Billboard and DOOH exposure estimates.
+
+-   Social media engagement.
+
+-   Campaign start/end dates.
+
+-   Geographic and demographic aggregates where appropriate.
+
+Detailed business scenarios
+
+Scenario 1: Pre-campaign versus post-campaign awareness
+
+Compare brand awareness before and after a campaign.
+
+Scenario 2: Regional brand lift
+
+Compare regions with campaign exposure against comparable regions
+without exposure.
+
+Scenario 3: Channel-level brand impact
+
+Compare awareness and consideration changes across TV, social, outdoor
+and digital campaigns.
+
+Scenario 4: Creative performance
+
+Identify advertisements with stronger message recall.
+
+Scenario 5: Brand and conversion relationship
+
+Explore whether increases in awareness correlate with later website
+traffic and lead generation.
+
+KPIs
+
+  -----------------------------------------------------------------------
+  KPI                   Calculation
+  --------------------- -------------------------------------------------
+  Brand awareness       Aware respondents / valid respondents
+
+  Brand consideration   Considerers / valid respondents
+
+  Message recall        Respondents recalling message / valid respondents
+
+  Absolute brand lift   Post-campaign rate − pre-campaign rate
+
+  Relative brand lift   Absolute lift / pre-campaign rate
+
+  Incremental lift      Treatment change − control change
+  -----------------------------------------------------------------------
+
+For causal interpretation, use a randomized control group or an
+appropriate quasi-experimental design. A simple before/after increase is
+not proof that advertising caused the increase.
+
+Gold model
+
+-   fact_brand_survey_response
+
+-   fact_brand_lift
+
+-   fact_campaign_exposure
+
+-   dim_campaign
+
+-   dim_channel
+
+-   dim_geography
+
+-   dim_date
+
+-   dim_creative
+
+Management decisions
+
+-   Evaluate long-term brand investment.
+
+-   Compare brand-building campaigns.
+
+-   Identify effective creatives.
+
+-   Decide where to increase brand advertising expenditure.
+
+3. Additional use case – E-commerce revenue and marketing attribution
+
+This is an optional extension using the supplemental e-commerce data in
+your package. It should remain a separate business domain from the
+banking relationship-contribution model.
+
+Business persona: CMO, E-commerce Director, Sales Director, Revenue
+Operations.
+
+Business problem
+
+Marketing platforms report conversions, but the actual order management
+system contains the commercial transaction.
+
+A marketing campaign may generate website traffic and orders, but:
+
+-   Some orders are cancelled.
+
+-   Some products are returned.
+
+-   Some orders are discounted.
+
+-   Some payments fail.
+
+-   Some revenue is attributed to multiple marketing touchpoints.
+
+The business needs to calculate actual net sales rather than treating
+platform-reported conversions as revenue.
+
+Source data
+
+-   E-commerce orders.
+
+-   Order items.
+
+-   Products and categories.
+
+-   Customers.
+
+-   Payments.
+
+-   Returns and refunds.
+
+-   Website sessions.
+
+-   Advertising campaigns.
+
+-   Sales targets.
+
+-   FX rates.
+
+Business scenarios
+
+1.  Revenue generated by campaign.
+
+2.  Revenue by advertising channel.
+
+3.  Revenue by product/category.
+
+4.  New versus returning customer revenue.
+
+5.  Return and refund analysis.
+
+6.  Average order value.
+
+7.  Campaign profitability.
+
+8.  Revenue attribution by customer journey.
+
+KPIs
+
+  -----------------------------------------------------------------------
+  KPI                     Calculation
+  ----------------------- -----------------------------------------------
+  Gross merchandise value Sum of eligible order item values before
+                          returns
+
+  Discounts               Sum of applicable discounts
+
+  Refunds                 Sum of completed refunds
+
+  Net sales               Gross sales − discounts − refunds
+
+  Average order value     Net sales / eligible orders
+
+  Return rate             Returned orders / eligible orders
+
+  Marketing ROAS          Attributed net sales / marketing spend
+
+  Contribution margin     Net sales − cost of goods − applicable variable
+                          costs
+  -----------------------------------------------------------------------
+
+Gold model
+
+-   fact_order
+
+-   fact_order_item
+
+-   fact_payment
+
+-   fact_return
+
+-   fact_campaign_revenue
+
+-   dim_customer
+
+-   dim_product
+
+-   dim_campaign
+
+-   dim_channel
+
+-   dim_date
+
+4. Shared enterprise data model
+
+This is the most important part from a senior data engineering
+perspective.
+
+Do not build ten independent data models. Build one conformed model that
+supports all ten use cases.
+
+Shared dimensions
+
+  -----------------------------------------------------------------------
+  Dimension                  Purpose
+  -------------------------- --------------------------------------------
+  dim_date                   Day, week, month, quarter, year
+
+  dim_campaign               Enterprise campaign master
+
+  dim_channel                Paid, owned, earned, offline
+
+  dim_platform               Meta, Google, LinkedIn, TikTok, etc.
+
+  dim_customer               Customer profile and acquisition segment
+
+  dim_product                Product and product category
+
+  dim_geography              Country, state, city, market
+
+  dim_creative               Advertisement and creative assets
+
+  dim_device                 Mobile, desktop, tablet
+
+  dim_vendor                 Advertising and marketing suppliers
+
+  dim_experiment             Experiment master
+
+  dim_experiment_variant     Control and treatment variants
+
+  dim_financial_account      Finance GL account classifications
+  -----------------------------------------------------------------------
+
+Shared fact tables
+
+I recommend organizing the Gold layer into four business subject areas.
+
+Subject area 1 – Marketing performance
+
+-   fact_campaign_performance
+
+-   fact_paid_media_performance
+
+-   fact_website_engagement
+
+-   fact_email_performance
+
+-   fact_offline_performance
+
+Subject area 2 – Customer acquisition
+
+-   fact_campaign_funnel
+
+-   fact_customer_acquisition
+
+-   fact_customer_attribution
+
+-   fact_experiment_performance
+
+Subject area 3 – Business and financial analytics
+
+-   fact_customer_relationship_value
+
+-   fact_product_contribution
+
+-   fact_marketing_cost_reconciliation
+
+-   fact_marketing_target
+
+Subject area 4 – Brand and advanced analytics
+
+-   fact_brand_lift
+
+-   fact_customer_cohort
+
+-   fact_campaign_forecast
+
+These are recommended logical Gold models. You can implement them as
+physical Delta tables or SQL views depending on consumption and
+performance requirements.
+
+5. Cross-use-case business KPI definitions
+
+Create a governed KPI dictionary. This prevents different dashboards
+from calculating the same metric differently.
+
+  ------------------------------------------------------------------------
+  KPI              Business definition                    Primary use
+                                                          cases
+  ---------------- -------------------------------------- ----------------
+  Marketing spend  Eligible marketing expenditure         UC01, 02, 05, 08
+
+  Impressions      Platform-reported ad impressions       UC02
+
+  Engagement       Defined interaction with content or    UC02, 03
+                   website                                
+
+  Leads            Distinct qualified CRM leads           UC01, 06
+
+  Applications     Distinct submitted applications        UC01, 06
+
+  Funded accounts  Distinct accounts meeting funding      UC01, 06
+                   criteria                               
+
+  CAC              Eligible acquisition cost / acquired   UC01, 06
+                   customers                              
+
+  Relationship     Estimated income less applicable costs UC01, 07
+  contribution                                            
+
+  Revenue          Recognized or eligible commercial      Optional
+                   sales revenue, depending on business   e-commerce
+                   domain                                 
+
+  ROAS             Attributed revenue / advertising spend UC02, optional
+                                                          e-commerce
+
+  Marketing ROI    Incremental contribution less          UC01, 07
+                   investment, divided by investment      
+
+  Target           Actual / target                        UC09
+  achievement                                             
+  ------------------------------------------------------------------------
+
+Keep the KPI definitions, attribution methodology, financial period and
+currency conversion policy in a central configuration or metadata table.
+
+6. Recommended Power BI dashboard structure
+
+I would build six main report pages rather than ten disconnected
+reports.
+
+Page 1 – Executive Marketing Control Tower
+
+Best Marketing Performance Reporting Service In Pakistan | February 2025
+
+weproms.com
+
+KPIs: Spend, leads, applications, funded accounts, CAC, contribution and
+target achievement.
+
+Page 2 – Campaign & Paid Media Performance
+
+How to Track Paid Ads Performance (Meta, Google, TikTok) With a Simple –
+DecisionKits
+
+decisionkits.com
+
+Platform comparisons, campaign rankings, creative performance, spend
+trends and acquisition cost.
+
+Page 3 – Customer Acquisition & Funnel
+
+Fusion CX Analytics Demo | Oracle
+
+oracle.com
+
+Lead-to-customer funnel, application conversion, customer segments and
+product acquisition.
+
+Page 4 – Digital & Omnichannel
+
+getapp.co.uk
+
+Website, email, social, TV, billboards, direct mail and offline
+response.
+
+Page 5 – Revenue & Financial Performance
+
+Power BI Budget vs. Actual Dashboard - Download Free Template
+
+zoomcharts.com
+
+Relationship contribution, campaign economics, vendor invoices, GL
+reconciliation and budget utilization.
+
+Page 6 – Experiments & Brand Analytics
+
+Platform | Analytic Partners – Marketing Measurement and Commercial
+Analytics Solutions
+
+analyticpartners.com
+
+A/B experiments, conversion uplift, brand awareness and message recall.
+
+7. How I would prioritize implementation
+
+Not all use cases should be developed simultaneously. Build a reusable
+foundation first.
+
+  -----------------------------------------------------------------------
+  Phase      Use cases             Objective
+  ---------- --------------------- --------------------------------------
+  Phase 1    UC01, UC02, UC03      Core marketing analytics
+
+  Phase 2    UC04, UC05, UC06      Experimentation and omnichannel
+
+  Phase 3    UC07, UC08, UC09      Financial and management analytics
+
+  Phase 4    UC10                  Brand lift and advanced measurement
+
+  Optional   E-commerce            Separate revenue analytics domain
+  -----------------------------------------------------------------------
+
+8. Additional senior architect recommendations
+
+There are five capabilities I would add to make this more than a
+conventional marketing reporting POC.
+
+1. Marketing attribution framework: Support first-touch, last-touch and
+multi-touch attribution. Preserve the underlying touchpoints and
+attribution model version so results can be reproduced.
+
+2. Incrementality measurement: Separate attributed conversions from
+incremental conversions. Use control groups and geographic experiments
+where possible.
+
+3. Customer identity resolution: Create a governed mapping between
+anonymous website visitors, known leads and customer IDs. Do not
+force-match identities when the evidence is insufficient.
+
+4. Financial reconciliation: Establish a formal distinction between
+platform-reported spend, invoiced cost, posted GL cost, attributed
+revenue and estimated customer contribution.
+
+5. Data observability: Track freshness, completeness, duplicates,
+referential integrity, DQX failures, quarantine volume and Gold
+publication status.
+
+9. My final recommendation for your POC
+
+The strongest demonstration is not simply showing 10 dashboards. It is
+demonstrating this business question end to end:
+
+  We invested $X across multiple marketing channels. Which campaigns
+  generated customer engagement, which generated qualified leads and
+  funded accounts, what was the acquisition cost, and what measurable
+  financial contribution did those customers generate?
+
+That single question connects the marketing, customer, sales and finance
+domains.
+
+I would make UC01 the primary business demonstration, UC02 and UC05 the
+multi-source integration demonstrations, UC04 the advanced analytics
+demonstration, and UC08 the financial governance demonstration.
+
+One important distinction for your current ZIP: the ten use cases are
+the intended analytical scope, not ten fully production-validated
+business applications. The package contains synthetic data and
+implementation templates; the live Databricks execution, reconciliation
+against business-approved financial definitions, and final Power BI
+semantic model still need workspace validation.
+
+The next architectural deliverable should be a source-to-target mapping
+document for all ten use cases, defining exactly which Bronze columns
+feed each Silver column, which Silver datasets feed each Gold fact, the
+grain, joins, transformation logic, DQX rules and KPI formulas. That
+will make the implementation reproducible and auditable.

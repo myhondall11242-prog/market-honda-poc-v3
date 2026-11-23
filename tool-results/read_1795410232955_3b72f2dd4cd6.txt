@@ -1,0 +1,1896 @@
+     1→Detailed marketing analytics use cases – business requirements and data engineering design
+     2→
+     3→Your Marketing Analytics POC should demonstrate how an enterprise
+     4→marketing organization can integrate data from multiple advertising
+     5→platforms, digital channels, offline advertising, CRM, sales and finance
+     6→systems to measure marketing effectiveness, customer acquisition,
+     7→revenue contribution and business performance.
+     8→
+     9→I recommend keeping the 10 primary use cases, but expanding them into
+    10→detailed business scenarios with:
+    11→
+    12→1.  Business problem.
+    13→
+    14→2.  Business objectives.
+    15→
+    16→3.  Source systems and source tables.
+    17→
+    18→4.  Data integration and transformation requirements.
+    19→
+    20→5.  Business rules and KPI definitions.
+    21→
+    22→6.  Gold data model.
+    23→
+    24→7.  Expected analytics and dashboards.
+    25→
+    26→8.  Business decisions enabled.
+    27→
+    28→9.  Data quality and reconciliation requirements.
+    29→
+    30→One important principle: the use cases should share a common data
+    31→foundation. For example, UC01 and UC02 must use the same campaign,
+    32→channel, date and cost definitions. Otherwise, two dashboards could
+    33→report different ROI for the same campaign.
+    34→
+    35→1. Overall business architecture
+    36→
+    37→Enterprise marketing analytics
+    38→
+    39→Marketing source ecosystem
+    40→
+    41→Digital · Paid media · Email · Website · Social · Offline · TV · CRM ·
+    42→Finance · Sales
+    43→
+    44→Bronze – Raw source data
+    45→
+    46→Immutable source snapshots, source IDs, ingestion metadata, raw formats
+    47→and audit lineage.
+    48→
+    49→DQX + Silver – Standardized data
+    50→
+    51→Data quality, deduplication, standardization, identity resolution,
+    52→campaign mapping and business transformations.
+    53→
+    54→Conformed enterprise data model
+    55→
+    56→Campaign, channel, customer, product, date, geography, creative,
+    57→platform and finance dimensions.
+    58→
+    59→Gold – 10 business use cases
+    60→
+    61→Campaign performance · Acquisition · Experimentation · Omnichannel ·
+    62→Revenue · Finance · Brand lift · Sales targets
+    63→
+    64→Consumption
+    65→
+    66→Power BI · Databricks SQL · Executive dashboards · Marketing analytics ·
+    67→Finance analytics · Predictive analytics
+    68→
+    69→2. Detailed business use cases
+    70→
+    71→UC01 – End-to-end campaign funnel and acquisition economics
+    72→
+    73→Highest priority
+    74→
+    75→Business persona: CMO, Marketing Director, Campaign Manager, Acquisition
+    76→Manager.
+    77→
+    78→Business problem
+    79→
+    80→Marketing teams launch campaigns across Google, Meta, LinkedIn, email,
+    81→direct mail and other channels.
+    82→
+    83→However, advertising platforms report impressions, clicks and
+    84→conversions independently.
+    85→
+    86→The CRM system tracks leads and applications. The banking/account system
+    87→tracks funded accounts and customer relationships.
+    88→
+    89→These systems are disconnected.
+    90→
+    91→Consequently, the marketing team might report that a campaign generated
+    92→10,000 clicks, but management cannot answer:
+    93→
+    94→-   How many people became leads?
+    95→
+    96→-   How many submitted applications?
+    97→
+    98→-   How many applications were approved?
+    99→
+   100→-   How many accounts were actually funded?
+   101→
+   102→-   How much did acquiring each customer cost?
+   103→
+   104→-   What financial contribution did those customers generate?
+   105→
+   106→Business objective
+   107→
+   108→Build an end-to-end marketing funnel that connects campaign investment
+   109→to actual customer acquisition and estimated financial contribution.
+   110→
+   111→Source data
+   112→
+   113→  -----------------------------------------------------------------------
+   114→  Source               Data required
+   115→  -------------------- --------------------------------------------------
+   116→  Google Ads           Campaign spend, impressions, clicks, conversions
+   117→
+   118→  Meta Ads             Spend, impressions, clicks, conversions
+   119→
+   120→  LinkedIn Ads         Spend, impressions, clicks, leads
+   121→
+   122→  TikTok Ads           Spend, impressions, engagement
+   123→
+   124→  Website              Sessions, landing pages, events, forms
+   125→
+   126→  Email                Deliveries, opens, clicks
+   127→
+   128→  CRM                  Leads, lead status, source campaign
+   129→
+   130→  Applications         Submitted, approved, rejected
+   131→
+   132→  Accounts             Funded accounts, funding date
+   133→
+   134→  Relationship value   Interest and fee income proxies
+   135→
+   136→  Finance              Marketing invoices and GL expenses
+   137→  -----------------------------------------------------------------------
+   138→
+   139→Business process
+   140→
+   141→1
+   142→
+   143→Campaign exposure
+   144→
+   145→Customer sees an advertisement, email or offline campaign.
+   146→
+   147→2
+   148→
+   149→Engagement
+   150→
+   151→Customer clicks, visits a website, scans a QR code or responds.
+   152→
+   153→3
+   154→
+   155→Lead generation
+   156→
+   157→Customer submits a form or becomes a CRM lead.
+   158→
+   159→4
+   160→
+   161→Application
+   162→
+   163→Lead submits a product application.
+   164→
+   165→5
+   166→
+   167→Approval
+   168→
+   169→Application passes business approval.
+   170→
+   171→6
+   172→
+   173→Funded account
+   174→
+   175→Customer completes account funding.
+   176→
+   177→7
+   178→
+   179→Financial contribution
+   180→
+   181→Account generates estimated interest and fee contribution.
+   182→
+   183→Business rules
+   184→
+   185→-   One campaign can have multiple platform campaign IDs.
+   186→
+   187→-   One customer can interact with multiple campaigns.
+   188→
+   189→-   One lead can submit multiple applications.
+   190→
+   191→-   Only funded accounts count as funded customer acquisitions.
+   192→
+   193→-   Do not count submitted application value as revenue.
+   194→
+   195→-   Unattributed conversions must remain separately identifiable.
+   196→
+   197→-   Apply an agreed attribution model: first-touch, last-touch or
+   198→    multi-touch.
+   199→
+   200→KPIs
+   201→
+   202→  -----------------------------------------------------------------------
+   203→  KPI                      Calculation
+   204→  ------------------------ ----------------------------------------------
+   205→  Lead conversion rate     Leads / landing-page visitors
+   206→
+   207→  Application conversion   Applications / leads
+   208→  rate                     
+   209→
+   210→  Approval rate            Approved applications / submitted applications
+   211→
+   212→  Funding rate             Funded accounts / approved applications
+   213→
+   214→  Customer acquisition     Marketing acquisition cost / funded accounts
+   215→  cost                     
+   216→
+   217→  Cost per lead            Marketing spend / leads
+   218→
+   219→  Cost per funded account  Marketing spend / funded accounts
+   220→
+   221→  Estimated relationship   Interest income proxy + fee income proxy −
+   222→  contribution             applicable costs
+   223→
+   224→  Marketing ROI            (Attributed contribution − marketing
+   225→                           investment) / marketing investment
+   226→  -----------------------------------------------------------------------
+   227→
+   228→For ROI, use a consistent time horizon and clarify whether the
+   229→contribution is incremental or simply attributed. Attribution alone does
+   230→not prove causality.
+   231→
+   232→Gold model
+   233→
+   234→-   fact_campaign_funnel
+   235→
+   236→-   fact_campaign_acquisition_cost
+   237→
+   238→-   fact_customer_attribution
+   239→
+   240→-   dim_campaign
+   241→
+   242→-   dim_channel
+   243→
+   244→-   dim_customer
+   245→
+   246→-   dim_date
+   247→
+   248→-   dim_product
+   249→
+   250→Dashboard: Campaign Funnel & Acquisition Economics.
+   251→
+   252→Management decisions
+   253→
+   254→-   Stop campaigns producing expensive, low-quality leads.
+   255→
+   256→-   Increase investment in campaigns generating funded accounts.
+   257→
+   258→-   Identify where applications are failing in the funnel.
+   259→
+   260→-   Compare campaign performance by geography, product and customer
+   261→    segment.
+   262→
+   263→UC02 – Paid media performance and advertising optimization
+   264→
+   265→Business persona: Paid Media Manager, Digital Marketing Director.
+   266→
+   267→Business problem
+   268→
+   269→Each advertising platform exposes different reporting structures and
+   270→metrics.
+   271→
+   272→For example:
+   273→
+   274→  -----------------------------------------------------------------------
+   275→  Platform           Source metric
+   276→  ------------------ ----------------------------------------------------
+   277→  Google Ads         cost_micros
+   278→
+   279→  Meta               Amount spent (USD)
+   280→
+   281→  TikTok             spend
+   282→
+   283→  LinkedIn           costInLocalCurrency or reported spend
+   284→
+   285→  Reddit             spend
+   286→
+   287→  Pinterest          spend_in_micro_dollar
+   288→  -----------------------------------------------------------------------
+   289→
+   290→These cannot be directly compared without standardization.
+   291→
+   292→Business objective
+   293→
+   294→Build one cross-platform advertising performance model.
+   295→
+   296→Source data
+   297→
+   298→-   Google Ads campaign reports.
+   299→
+   300→-   Meta campaign/ad-set/ad reports.
+   301→
+   302→-   LinkedIn campaign reports.
+   303→
+   304→-   TikTok campaign reports.
+   305→
+   306→-   Snapchat campaign reports.
+   307→
+   308→-   Reddit campaign reports.
+   309→
+   310→-   Pinterest campaign reports.
+   311→
+   312→-   X campaign reports.
+   313→
+   314→-   YouTube campaign reports.
+   315→
+   316→-   Programmatic DSP/ad-server delivery.
+   317→
+   318→Transformations
+   319→
+   320→Silver should standardize:
+   321→
+   322→  -----------------------------------------------------------------------
+   323→  Standard field       Description
+   324→  -------------------- --------------------------------------------------
+   325→  campaign_key         Enterprise campaign identifier
+   326→
+   327→  platform             Meta, Google, LinkedIn, etc.
+   328→
+   329→  channel_group        Paid Search, Paid Social, Video, Display
+   330→
+   331→  report_date          Standard reporting date
+   332→
+   333→  spend_usd            Normalized advertising spend
+   334→
+   335→  impressions          Number of impressions
+   336→
+   337→  clicks               Number of clicks
+   338→
+   339→  conversions          Platform-reported conversions
+   340→
+   341→  video_views          Standardized video views
+   342→
+   343→  device_type          Mobile, desktop, tablet
+   344→
+   345→  placement            Feed, stories, search, display, etc.
+   346→  -----------------------------------------------------------------------
+   347→
+   348→Do not automatically treat platform-reported conversions as equivalent
+   349→to CRM-funded conversions. Maintain separate metric names.
+   350→
+   351→KPIs
+   352→
+   353→-   Impressions.
+   354→
+   355→-   Reach and frequency where available.
+   356→
+   357→-   CTR = Clicks / Impressions.
+   358→
+   359→-   CPC = Spend / Clicks.
+   360→
+   361→-   CPM = Spend / Impressions × 1,000.
+   362→
+   363→-   Platform conversion rate.
+   364→
+   365→-   Platform-reported CPA.
+   366→
+   367→-   CRM-funded acquisition CPA.
+   368→
+   369→-   Platform-reported ROAS, where applicable.
+   370→
+   371→-   Attributed relationship contribution / spend.
+   372→
+   373→Gold model
+   374→
+   375→-   fact_paid_media_performance
+   376→
+   377→-   fact_paid_media_creative_performance
+   378→
+   379→-   dim_platform
+   380→
+   381→-   dim_channel
+   382→
+   383→-   dim_campaign
+   384→
+   385→-   dim_creative
+   386→
+   387→-   dim_device
+   388→
+   389→-   dim_date
+   390→
+   391→Dashboard: Paid Media Performance.
+   392→
+   393→Management decisions
+   394→
+   395→-   Reallocate budgets from poor-performing platforms.
+   396→
+   397→-   Identify high-performing creatives.
+   398→
+   399→-   Compare mobile versus desktop conversion.
+   400→
+   401→-   Identify inefficient placements.
+   402→
+   403→-   Detect campaigns with rising CPC or falling CTR.
+   404→
+   405→UC03 – Website, landing-page and email engagement analytics
+   406→
+   407→Business persona: Digital Marketing Manager, Website Optimization Lead,
+   408→CRM Marketing Manager.
+   409→
+   410→Business problem
+   411→
+   412→A campaign can generate thousands of clicks, but the landing page might
+   413→not convert visitors.
+   414→
+   415→Similarly, email campaigns can have high delivery but low engagement.
+   416→
+   417→Management needs to understand how effectively owned channels convert
+   418→audience interest into business outcomes.
+   419→
+   420→Source data
+   421→
+   422→-   Website sessions.
+   423→
+   424→-   Website events.
+   425→
+   426→-   Landing-page events.
+   427→
+   428→-   Website experiments.
+   429→
+   430→-   Email campaign setup.
+   431→
+   432→-   Email delivery.
+   433→
+   434→-   Email opens.
+   435→
+   436→-   Email clicks.
+   437→
+   438→-   Email bounces.
+   439→
+   440→-   Unsubscribes.
+   441→
+   442→-   Consent and suppression data.
+   443→
+   444→Business scenarios
+   445→
+   446→1.  Compare landing-page performance across campaigns.
+   447→
+   448→2.  Identify pages with high bounce rates.
+   449→
+   450→3.  Identify email campaigns with low click-through rates.
+   451→
+   452→4.  Analyze device-specific engagement.
+   453→
+   454→5.  Identify customers who engage with email but never submit an
+   455→    application.
+   456→
+   457→6.  Compare email and website conversion by customer segment.
+   458→
+   459→Business rules
+   460→
+   461→-   Distinguish email sends, deliveries and unique recipients.
+   462→
+   463→-   Separate unique opens from total opens.
+   464→
+   465→-   Treat open rates cautiously because privacy features and automated
+   466→    image loading can distort them.
+   467→
+   468→-   Respect consent and unsubscribe status.
+   469→
+   470→-   Session attribution must use a defined sessionization rule.
+   471→
+   472→-   Deduplicate repeated events according to event ID and event
+   473→    timestamp.
+   474→
+   475→KPIs
+   476→
+   477→  -----------------------------------------------------------------------
+   478→  KPI                           Calculation
+   479→  ----------------------------- -----------------------------------------
+   480→  Bounce rate                   Bounced sessions / total sessions
+   481→
+   482→  Landing-page conversion       Conversions / landing-page sessions
+   483→
+   484→  Email delivery rate           Delivered / sent
+   485→
+   486→  Email bounce rate             Bounced / sent
+   487→
+   488→  Email click rate              Unique clickers / delivered
+   489→
+   490→  Unsubscribe rate              Unsubscribes / delivered
+   491→
+   492→  Engaged session rate          Engaged sessions / total sessions
+   493→  -----------------------------------------------------------------------
+   494→
+   495→Gold model
+   496→
+   497→-   fact_website_engagement
+   498→
+   499→-   fact_email_performance
+   500→
+   501→-   fact_landing_page_conversion
+   502→
+   503→-   dim_campaign
+   504→
+   505→-   dim_channel
+   506→
+   507→-   dim_customer
+   508→
+   509→-   dim_date
+   510→
+   511→-   dim_device
+   512→
+   513→-   dim_landing_page
+   514→
+   515→Dashboard: Website & Email Engagement.
+   516→
+   517→Management decisions
+   518→
+   519→-   Improve poorly performing landing pages.
+   520→
+   521→-   Optimize email content and timing.
+   522→
+   523→-   Identify device-specific usability issues.
+   524→
+   525→-   Improve customer engagement journeys.
+   526→
+   527→UC04 – A/B testing and marketing experimentation
+   528→
+   529→Business persona: Growth Marketing Manager, CRO Specialist, Digital
+   530→Product Manager.
+   531→
+   532→Business problem
+   533→
+   534→Marketing teams run experiments on:
+   535→
+   536→-   Landing-page design.
+   537→
+   538→-   Headlines.
+   539→
+   540→-   Call-to-action buttons.
+   541→
+   542→-   Email subject lines.
+   543→
+   544→-   Creative formats.
+   545→
+   546→-   Offer descriptions.
+   547→
+   548→But campaign performance reports often do not distinguish experimental
+   549→variants properly.
+   550→
+   551→Business objective
+   552→
+   553→Create an experiment analytics framework to measure which variant
+   554→performs better.
+   555→
+   556→Source data
+   557→
+   558→-   Website experiment setup.
+   559→
+   560→-   Experiment variants.
+   561→
+   562→-   Experiment assignment events.
+   563→
+   564→-   Website events.
+   565→
+   566→-   Conversion events.
+   567→
+   568→-   CRM leads.
+   569→
+   570→-   Application submissions.
+   571→
+   572→-   Funded accounts.
+   573→
+   574→Example
+   575→
+   576→Illustrative landing-page experiment
+   577→
+   578→Variant A – Control
+   579→
+   580→5.0%
+   581→
+   582→Conversion rate
+   583→
+   584→500 conversions / 10,000 visitors
+   585→
+   586→Variant B – Treatment
+   587→
+   588→6.0%
+   589→
+   590→Conversion rate
+   591→
+   592→600 conversions / 10,000 visitors
+   593→
+   594→Illustrative relative lift: +20%
+   595→
+   596→A 1 percentage-point absolute increase, or 20% relative increase.
+   597→Statistical significance must be tested separately.
+   598→
+   599→Business rules
+   600→
+   601→-   Each experiment must have a unique experiment ID.
+   602→
+   603→-   Each assignment must identify the customer or anonymous visitor.
+   604→
+   605→-   A visitor must not be counted in both variants for the same
+   606→    experiment unless the design explicitly allows it.
+   607→
+   608→-   Define the experiment start/end date.
+   609→
+   610→-   Define a primary outcome before evaluating the result.
+   611→
+   612→-   Distinguish conversion uplift from statistically significant uplift.
+   613→
+   614→-   Use funded-account conversion as a downstream outcome where
+   615→    sufficient observation time exists.
+   616→
+   617→KPIs
+   618→
+   619→-   Experiment participants.
+   620→
+   621→-   Variant traffic.
+   622→
+   623→-   Conversion rate.
+   624→
+   625→-   Absolute uplift.
+   626→
+   627→-   Relative uplift.
+   628→
+   629→-   Statistical confidence.
+   630→
+   631→-   Application conversion.
+   632→
+   633→-   Funded-account conversion.
+   634→
+   635→Gold model
+   636→
+   637→-   fact_experiment_performance
+   638→
+   639→-   dim_experiment
+   640→
+   641→-   dim_experiment_variant
+   642→
+   643→-   dim_campaign
+   644→
+   645→-   dim_date
+   646→
+   647→Dashboard: Experimentation & Conversion Optimization.
+   648→
+   649→Management decisions
+   650→
+   651→-   Select the best-performing variant.
+   652→
+   653→-   Retire ineffective landing-page designs.
+   654→
+   655→-   Improve conversion without necessarily increasing advertising spend.
+   656→
+   657→UC05 – Offline and omnichannel marketing performance
+   658→
+   659→Business persona: CMO, Brand Marketing Director, Regional Marketing
+   660→Manager.
+   661→
+   662→Business problem
+   663→
+   664→Not all marketing activity happens online.
+   665→
+   666→Organizations invest in:
+   667→
+   668→-   Direct mail.
+   669→
+   670→-   Physical billboards.
+   671→
+   672→-   Digital out-of-home (DOOH).
+   673→
+   674→-   Television advertising.
+   675→
+   676→-   Branch promotions.
+   677→
+   678→-   Call-center campaigns.
+   679→
+   680→-   Referral programs.
+   681→
+   682→-   QR-code campaigns.
+   683→
+   684→These channels often operate independently from digital marketing
+   685→platforms.
+   686→
+   687→For example, a customer might see a billboard, visit a website three
+   688→days later, call a branch and eventually open an account.
+   689→
+   690→Without integrating offline and online activity, the organization cannot
+   691→understand the complete customer journey.
+   692→
+   693→Business objective
+   694→
+   695→Build an omnichannel marketing analytics model that compares online and
+   696→offline campaign effectiveness.
+   697→
+   698→Source data
+   699→
+   700→  -----------------------------------------------------------------------
+   701→  Source         Important source data
+   702→  -------------- --------------------------------------------------------
+   703→  Direct mail    Mailer ID, campaign, recipient, dispatch date, delivery
+   704→                 status
+   705→
+   706→  Billboard      Billboard ID, location, campaign, display period
+   707→
+   708→  DOOH           Screen ID, location, play count, duration, estimated
+   709→                 impressions
+   710→
+   711→  TV advertising Channel, program, spot ID, airtime, estimated audience
+   712→
+   713→  Branch events  Branch, event, attendees, leads
+   714→
+   715→  Call tracking  Phone number, call timestamp, campaign, call outcome
+   716→
+   717→  QR tracking    QR code, campaign, scan timestamp, landing page
+   718→
+   719→  CRM            Lead ID, customer ID, source campaign
+   720→
+   721→  Accounts       Funded accounts, funding date
+   722→  -----------------------------------------------------------------------
+   723→
+   724→Detailed business scenarios
+   725→
+   726→Scenario 1: Direct mail effectiveness
+   727→
+   728→A bank sends 50,000 promotional mailers.
+   729→
+   730→The marketing team wants to know:
+   731→
+   732→-   How many mailers were dispatched?
+   733→
+   734→-   How many were successfully delivered?
+   735→
+   736→-   How many recipients scanned QR codes?
+   737→
+   738→-   How many called the bank?
+   739→
+   740→-   How many became leads?
+   741→
+   742→-   How many eventually opened funded accounts?
+   743→
+   744→Scenario 2: Billboard effectiveness
+   745→
+   746→The company displays advertisements in five cities.
+   747→
+   748→Management wants to compare:
+   749→
+   750→-   Estimated impressions.
+   751→
+   752→-   Campaign duration.
+   753→
+   754→-   Geographic performance.
+   755→
+   756→-   Website traffic during the campaign.
+   757→
+   758→-   QR-code visits.
+   759→
+   760→-   Leads and funded accounts by region.
+   761→
+   762→Scenario 3: TV advertising
+   763→
+   764→A campaign runs on multiple television channels during different time
+   765→slots.
+   766→
+   767→The business wants to identify:
+   768→
+   769→-   Which channel generates the most response?
+   770→
+   771→-   Which time slots generate more website traffic?
+   772→
+   773→-   Whether campaign exposure correlates with increased brand awareness.
+   774→
+   775→-   Whether there is measurable acquisition activity following the
+   776→    campaign.
+   777→
+   778→Scenario 4: Cross-channel customer journey
+   779→
+   780→Connect:
+   781→
+   782→TV Ad → Website Visit → Email Engagement → CRM Lead → Application →
+   783→Funded Account
+   784→
+   785→Only make a deterministic customer-level connection when identifiers and
+   786→consent permit it. Otherwise, use aggregated geographic/time-window
+   787→analysis and label it appropriately.
+   788→
+   789→KPIs
+   790→
+   791→  -----------------------------------------------------------------------
+   792→  KPI                      Calculation
+   793→  ------------------------ ----------------------------------------------
+   794→  Direct mail response     Responses / delivered mailers
+   795→  rate                     
+   796→
+   797→  QR scan rate             Unique scans / delivered mailers
+   798→
+   799→  Cost per response        Offline campaign cost / responses
+   800→
+   801→  Cost per lead            Campaign cost / attributable leads
+   802→
+   803→  Cost per funded account  Campaign cost / attributable funded accounts
+   804→
+   805→  TV spot cost efficiency  Spot cost / estimated audience × 1,000
+   806→
+   807→  Regional conversion rate Attributed conversions / eligible regional
+   808→                           audience
+   809→  -----------------------------------------------------------------------
+   810→
+   811→For billboards and TV, estimated audience exposure is not the same as
+   812→verified individual impressions.
+   813→
+   814→Gold model
+   815→
+   816→-   fact_direct_mail_performance
+   817→
+   818→-   fact_ooh_performance
+   819→
+   820→-   fact_tv_ad_performance
+   821→
+   822→-   fact_offline_response
+   823→
+   824→-   fact_omnichannel_attribution
+   825→
+   826→-   dim_campaign
+   827→
+   828→-   dim_location
+   829→
+   830→-   dim_channel
+   831→
+   832→-   dim_date
+   833→
+   834→-   dim_creative
+   835→
+   836→Dashboard: Offline & Omnichannel Marketing Performance.
+   837→
+   838→Management decisions
+   839→
+   840→-   Identify effective offline advertising locations.
+   841→
+   842→-   Optimize TV advertising time slots.
+   843→
+   844→-   Compare offline acquisition costs with digital acquisition costs.
+   845→
+   846→-   Decide whether to increase or reduce offline investment.
+   847→
+   848→-   Identify geographic markets with stronger campaign response.
+   849→
+   850→UC06 – Customer acquisition segmentation and behavior analytics
+   851→
+   852→Business persona: Customer Analytics Manager, CRM Director, Customer
+   853→Acquisition Manager.
+   854→
+   855→Business problem
+   856→
+   857→Two campaigns may generate the same number of leads but attract
+   858→completely different customer segments.
+   859→
+   860→For example:
+   861→
+   862→-   Campaign A attracts younger customers.
+   863→
+   864→-   Campaign B attracts high-income customers.
+   865→
+   866→-   Campaign C attracts customers interested in savings products.
+   867→
+   868→-   Campaign D generates applications but very few funded accounts.
+   869→
+   870→Looking only at lead volume does not reveal customer quality.
+   871→
+   872→Business objective
+   873→
+   874→Understand which campaigns and channels acquire which types of
+   875→customers, and how those customers progress through the business funnel.
+   876→
+   877→Source data
+   878→
+   879→-   Customer master.
+   880→
+   881→-   CRM leads.
+   882→
+   883→-   Campaign attribution.
+   884→
+   885→-   Website engagement.
+   886→
+   887→-   Email engagement.
+   888→
+   889→-   Applications.
+   890→
+   891→-   Funded accounts.
+   892→
+   893→-   Product reference data.
+   894→
+   895→-   Geography and branch data.
+   896→
+   897→-   Consent records.
+   898→
+   899→Detailed business scenarios
+   900→
+   901→Scenario 1: Acquisition by customer segment
+   902→
+   903→Analyze funded accounts by:
+   904→
+   905→-   Age band, if available and appropriate.
+   906→
+   907→-   Geography.
+   908→
+   909→-   Customer segment.
+   910→
+   911→-   Product.
+   912→
+   913→-   Acquisition channel.
+   914→
+   915→-   Campaign.
+   916→
+   917→Scenario 2: Lead quality
+   918→
+   919→Compare campaigns based on the proportion of leads that become
+   920→applications, approved applications and funded accounts.
+   921→
+   922→Scenario 3: Product acquisition
+   923→
+   924→Identify which campaigns generate customers for each product.
+   925→
+   926→Scenario 4: Acquisition trend
+   927→
+   928→Track new customers by month, quarter, geography and channel.
+   929→
+   930→Scenario 5: Customer engagement before conversion
+   931→
+   932→Analyze how website and email interactions relate to subsequent lead and
+   933→application conversion.
+   934→
+   935→KPIs
+   936→
+   937→  -----------------------------------------------------------------------
+   938→  KPI                     Calculation
+   939→  ----------------------- -----------------------------------------------
+   940→  New customer            Count of distinct newly acquired customers
+   941→  acquisition             
+   942→
+   943→  Segment acquisition     Segment customers / total acquired customers
+   944→  share                   
+   945→
+   946→  Lead-to-customer rate   Acquired customers / leads
+   947→
+   948→  Product acquisition     Product acquisitions / total acquisitions
+   949→  share                   
+   950→
+   951→  Segment CAC             Segment acquisition cost / acquired segment
+   952→                          customers
+   953→
+   954→  Application rejection   Rejected applications / submitted applications
+   955→  rate                    
+   956→  -----------------------------------------------------------------------
+   957→
+   958→Gold model
+   959→
+   960→-   fact_customer_acquisition
+   961→
+   962→-   fact_customer_engagement
+   963→
+   964→-   fact_customer_product_acquisition
+   965→
+   966→-   dim_customer
+   967→
+   968→-   dim_campaign
+   969→
+   970→-   dim_product
+   971→
+   972→-   dim_channel
+   973→
+   974→-   dim_geography
+   975→
+   976→-   dim_date
+   977→
+   978→Management decisions
+   979→
+   980→-   Identify valuable customer acquisition segments.
+   981→
+   982→-   Design segment-specific campaigns.
+   983→
+   984→-   Identify poor-quality lead sources.
+   985→
+   986→-   Optimize campaigns for customer acquisition rather than just lead
+   987→    volume.
+   988→
+   989→Important data governance requirement: demographic segmentation should
+   990→follow applicable privacy, consent, fairness and regulatory
+   991→requirements. Avoid using sensitive characteristics to target or exclude
+   992→customers.
+   993→
+   994→UC07 – Product, market and customer relationship contribution analytics
+   995→
+   996→Business-value use case
+   997→
+   998→Business persona: CFO, CMO, Product Director, Business Unit Head.
+   999→
+  1000→Business problem
+  1001→
+  1002→Marketing expenditure is usually measured immediately, but the financial
+  1003→benefits of customer acquisition can emerge over months or years.
+  1004→
+  1005→A campaign might have a high acquisition cost but acquire customers with
+  1006→substantial long-term financial contribution.
+  1007→
+  1008→Another campaign might acquire many customers who generate very little
+  1009→financial value.
+  1010→
+  1011→Management needs to move beyond campaign conversion and understand the
+  1012→economic value of acquired customer relationships.
+  1013→
+  1014→Business objective
+  1015→
+  1016→Measure estimated financial contribution across customer, campaign,
+  1017→product and market dimensions.
+  1018→
+  1019→Source data
+  1020→
+  1021→-   Funded accounts.
+  1022→
+  1023→-   Customer master.
+  1024→
+  1025→-   Product master.
+  1026→
+  1027→-   Campaign attribution.
+  1028→
+  1029→-   Interest income proxy.
+  1030→
+  1031→-   Fee income proxy.
+  1032→
+  1033→-   Account relationship records.
+  1034→
+  1035→-   Marketing costs.
+  1036→
+  1037→-   Finance expenses.
+  1038→
+  1039→Detailed business scenarios
+  1040→
+  1041→Scenario 1: Product profitability
+  1042→
+  1043→Compare the estimated contribution associated with different products.
+  1044→
+  1045→Scenario 2: Campaign contribution
+  1046→
+  1047→Connect acquired customers to their originating campaigns and calculate
+  1048→their observed relationship contribution.
+  1049→
+  1050→Scenario 3: Geographic contribution
+  1051→
+  1052→Identify which markets generate the strongest estimated financial
+  1053→contribution.
+  1054→
+  1055→Scenario 4: Customer value over time
+  1056→
+  1057→Track the evolution of customer contribution by acquisition cohort.
+  1058→
+  1059→Scenario 5: Acquisition cost versus relationship value
+  1060→
+  1061→Compare the acquisition investment with subsequent customer
+  1062→contribution.
+  1063→
+  1064→KPIs
+  1065→
+  1066→  -----------------------------------------------------------------------
+  1067→  KPI                        Calculation
+  1068→  -------------------------- --------------------------------------------
+  1069→  Interest income proxy      Sum of estimated interest income
+  1070→
+  1071→  Fee income proxy           Sum of estimated fee income
+  1072→
+  1073→  Gross relationship income  Interest + fee income
+  1074→  proxy                      
+  1075→
+  1076→  Net relationship           Gross relationship income − applicable
+  1077→  contribution               servicing/funding costs
+  1078→
+  1079→  Contribution per acquired  Net contribution / acquired customers
+  1080→  customer                   
+  1081→
+  1082→  Acquisition payback        Time until cumulative contribution recovers
+  1083→                             acquisition cost
+  1084→
+  1085→  Estimated LTV              Expected future relationship contribution
+  1086→                             over a defined horizon
+  1087→  -----------------------------------------------------------------------
+  1088→
+  1089→LTV requires an explicit forecast model. It must not be confused with
+  1090→observed historical contribution.
+  1091→
+  1092→Gold model
+  1093→
+  1094→-   fact_customer_relationship_value
+  1095→
+  1096→-   fact_product_contribution
+  1097→
+  1098→-   fact_campaign_relationship_contribution
+  1099→
+  1100→-   dim_customer
+  1101→
+  1102→-   dim_product
+  1103→
+  1104→-   dim_campaign
+  1105→
+  1106→-   dim_geography
+  1107→
+  1108→-   dim_date
+  1109→
+  1110→Management decisions
+  1111→
+  1112→-   Identify high-contribution products.
+  1113→
+  1114→-   Compare customer acquisition economics.
+  1115→
+  1116→-   Optimize marketing investment toward valuable customer
+  1117→    relationships.
+  1118→
+  1119→-   Identify markets with better financial performance.
+  1120→
+  1121→Financial control: in this synthetic banking dataset, interest and fee
+  1122→income are proxies. They are not audited accounting revenue. Keep
+  1123→estimated relationship contribution separate from recognized revenue and
+  1124→net profit.
+  1125→
+  1126→UC08 – Marketing expenditure, invoice and general-ledger reconciliation
+  1127→
+  1128→Business persona: CFO, Financial Controller, Marketing Finance Manager,
+  1129→Procurement Manager.
+  1130→
+  1131→Business problem
+  1132→
+  1133→Marketing teams obtain advertising services from several platforms and
+  1134→external vendors.
+  1135→
+  1136→Costs may appear in three different systems:
+  1137→
+  1138→1.  Advertising platform reports.
+  1139→
+  1140→2.  Vendor invoices.
+  1141→
+  1142→3.  Finance general ledger.
+  1143→
+  1144→These amounts might differ because of:
+  1145→
+  1146→-   Billing periods.
+  1147→
+  1148→-   Currency conversions.
+  1149→
+  1150→-   Tax.
+  1151→
+  1152→-   Agency fees.
+  1153→
+  1154→-   Credits.
+  1155→
+  1156→-   Invoice adjustments.
+  1157→
+  1158→-   Timing differences.
+  1159→
+  1160→-   Duplicate invoices.
+  1161→
+  1162→-   Unmatched purchase orders.
+  1163→
+  1164→Business objective
+  1165→
+  1166→Create an auditable financial reconciliation model connecting marketing
+  1167→activity to actual financial expenditure.
+  1168→
+  1169→Source data
+  1170→
+  1171→  -----------------------------------------------------------------------
+  1172→  Source               Required information
+  1173→  -------------------- --------------------------------------------------
+  1174→  Advertising          Daily campaign spend
+  1175→  platforms            
+  1176→
+  1177→  Vendor invoices      Invoice number, vendor, amount, currency, invoice
+  1178→                       lines
+  1179→
+  1180→  Purchase orders      PO number, committed amount
+  1181→
+  1182→  Finance GL           Account, posting date, debit/credit, amount
+  1183→
+  1184→  Currency reference   Exchange rates
+  1185→
+  1186→  Campaign master      Enterprise campaign mapping
+  1187→  -----------------------------------------------------------------------
+  1188→
+  1189→Detailed business scenarios
+  1190→
+  1191→Scenario 1: Platform versus invoice
+  1192→
+  1193→Google Ads reports $25,000 spend for a billing period, while the vendor
+  1194→invoice reports $26,000.
+  1195→
+  1196→The business needs to investigate the $1,000 difference.
+  1197→
+  1198→Scenario 2: Invoice versus GL
+  1199→
+  1200→The invoice is received but has not been posted in the general ledger.
+  1201→
+  1202→The reconciliation should identify pending postings.
+  1203→
+  1204→Scenario 3: Duplicate invoices
+  1205→
+  1206→The same invoice is received more than once.
+  1207→
+  1208→Identify duplicates using invoice number, vendor, line ID and other
+  1209→relevant identifiers.
+  1210→
+  1211→Scenario 4: Campaign cost allocation
+  1212→
+  1213→One vendor invoice covers multiple campaigns.
+  1214→
+  1215→Allocate costs using documented allocation rules, not arbitrary equal
+  1216→distribution.
+  1217→
+  1218→KPIs
+  1219→
+  1220→  -----------------------------------------------------------------------
+  1221→  KPI                           Calculation
+  1222→  ----------------------------- -----------------------------------------
+  1223→  Platform spend                Sum of platform-reported spend
+  1224→
+  1225→  Invoiced marketing cost       Sum of eligible invoice lines
+  1226→
+  1227→  Posted GL marketing cost      Sum of relevant posted GL entries
+  1228→
+  1229→  Platform-to-invoice variance  Invoice cost − comparable platform spend
+  1230→
+  1231→  Invoice-to-GL variance        Posted GL cost − invoice cost
+  1232→
+  1233→  Reconciliation rate           Matched eligible amount / eligible amount
+  1234→
+  1235→  Unmatched invoice value       Sum of unresolved invoice amounts
+  1236→  -----------------------------------------------------------------------
+  1237→
+  1238→Gold model
+  1239→
+  1240→-   fact_marketing_platform_spend
+  1241→
+  1242→-   fact_vendor_invoice_line
+  1243→
+  1244→-   fact_marketing_gl_posting
+  1245→
+  1246→-   fact_marketing_cost_reconciliation
+  1247→
+  1248→-   dim_vendor
+  1249→
+  1250→-   dim_campaign
+  1251→
+  1252→-   dim_financial_account
+  1253→
+  1254→-   dim_currency
+  1255→
+  1256→-   dim_date
+  1257→
+  1258→Management decisions
+  1259→
+  1260→-   Identify unexplained marketing expenditure.
+  1261→
+  1262→-   Detect duplicate billing.
+  1263→
+  1264→-   Improve vendor accountability.
+  1265→
+  1266→-   Validate campaign budget consumption.
+  1267→
+  1268→-   Improve financial reporting accuracy.
+  1269→
+  1270→Critical engineering rule: do not add platform spend, invoices and GL
+  1271→costs together. They are three representations of related financial
+  1272→activity, not three independent expenses.
+  1273→
+  1274→UC09 – Marketing budget and sales target versus actual performance
+  1275→
+  1276→Business persona: CMO, Regional Marketing Director, Sales Director,
+  1277→FP&A.
+  1278→
+  1279→Business problem
+  1280→
+  1281→Marketing departments receive quarterly and annual targets.
+  1282→
+  1283→These may include:
+  1284→
+  1285→-   Campaign spend budgets.
+  1286→
+  1287→-   Lead generation targets.
+  1288→
+  1289→-   Application targets.
+  1290→
+  1291→-   Funded-account targets.
+  1292→
+  1293→-   Revenue or relationship-contribution targets.
+  1294→
+  1295→Actual performance must be compared against the appropriate target at
+  1296→the correct business grain.
+  1297→
+  1298→Business objective
+  1299→
+  1300→Build a management reporting model for planned versus actual marketing
+  1301→and acquisition performance.
+  1302→
+  1303→Source data
+  1304→
+  1305→-   Sales targets.
+  1306→
+  1307→-   Campaign master.
+  1308→
+  1309→-   Advertising platform spend.
+  1310→
+  1311→-   CRM leads.
+  1312→
+  1313→-   Applications.
+  1314→
+  1315→-   Funded accounts.
+  1316→
+  1317→-   Relationship contribution.
+  1318→
+  1319→-   Finance actual expenditure.
+  1320→
+  1321→Detailed business scenarios
+  1322→
+  1323→Scenario 1: Monthly target tracking
+  1324→
+  1325→Compare planned and actual funded accounts for each month.
+  1326→
+  1327→Scenario 2: Campaign budget consumption
+  1328→
+  1329→Identify campaigns exceeding allocated budgets.
+  1330→
+  1331→Scenario 3: Regional performance
+  1332→
+  1333→Compare target achievement across markets.
+  1334→
+  1335→Scenario 4: Forecasting
+  1336→
+  1337→Estimate whether current campaign performance is sufficient to meet
+  1338→quarterly targets.
+  1339→
+  1340→Scenario 5: Underperforming campaigns
+  1341→
+  1342→Identify campaigns that are behind target despite consuming a large
+  1343→proportion of their allocated budget.
+  1344→
+  1345→KPIs
+  1346→
+  1347→  -----------------------------------------------------------------------
+  1348→  KPI                            Calculation
+  1349→  ------------------------------ ----------------------------------------
+  1350→  Budget utilization             Actual eligible spend / allocated budget
+  1351→
+  1352→  Lead target achievement        Actual leads / target leads
+  1353→
+  1354→  Funded-account achievement     Actual funded accounts / target
+  1355→
+  1356→  Target variance                Actual − target
+  1357→
+  1358→  Remaining target gap           Target − actual
+  1359→
+  1360→  Forecast achievement           Forecast actual / target
+  1361→
+  1362→  Cost per acquisition variance  Actual CPA − target CPA
+  1363→  -----------------------------------------------------------------------
+  1364→
+  1365→Gold model
+  1366→
+  1367→-   fact_marketing_target
+  1368→
+  1369→-   fact_marketing_actual
+  1370→
+  1371→-   fact_campaign_budget
+  1372→
+  1373→-   fact_campaign_funnel
+  1374→
+  1375→-   dim_campaign
+  1376→
+  1377→-   dim_channel
+  1378→
+  1379→-   dim_geography
+  1380→
+  1381→-   dim_product
+  1382→
+  1383→-   dim_date
+  1384→
+  1385→Management decisions
+  1386→
+  1387→-   Reallocate budgets.
+  1388→
+  1389→-   Improve underperforming markets.
+  1390→
+  1391→-   Adjust campaign schedules.
+  1392→
+  1393→-   Escalate missed acquisition targets.
+  1394→
+  1395→-   Forecast quarterly business outcomes.
+  1396→
+  1397→Important modeling requirement: target data and actual data must have
+  1398→compatible grains. For example, a monthly regional target cannot be
+  1399→directly compared with a daily campaign actual without an explicit
+  1400→allocation or aggregation rule.
+  1401→
+  1402→UC10 – Brand awareness and advertising lift analytics
+  1403→
+  1404→Business persona: Chief Marketing Officer, Brand Director, Market
+  1405→Research Manager.
+  1406→
+  1407→Business problem
+  1408→
+  1409→Not every campaign generates immediate leads or funded accounts.
+  1410→
+  1411→Brand advertising may improve awareness, brand recall and customer
+  1412→consideration before the customer takes action.
+  1413→
+  1414→Traditional conversion metrics do not capture the full impact of these
+  1415→campaigns.
+  1416→
+  1417→Business objective
+  1418→
+  1419→Measure whether marketing activities improve brand awareness and
+  1420→consideration, and compare brand lift across channels, regions and
+  1421→campaign periods.
+  1422→
+  1423→Source data
+  1424→
+  1425→-   Brand awareness surveys.
+  1426→
+  1427→-   Brand consideration surveys.
+  1428→
+  1429→-   Message recall surveys.
+  1430→
+  1431→-   TV advertising.
+  1432→
+  1433→-   Billboard and DOOH exposure estimates.
+  1434→
+  1435→-   Social media engagement.
+  1436→
+  1437→-   Campaign start/end dates.
+  1438→
+  1439→-   Geographic and demographic aggregates where appropriate.
+  1440→
+  1441→Detailed business scenarios
+  1442→
+  1443→Scenario 1: Pre-campaign versus post-campaign awareness
+  1444→
+  1445→Compare brand awareness before and after a campaign.
+  1446→
+  1447→Scenario 2: Regional brand lift
+  1448→
+  1449→Compare regions with campaign exposure against comparable regions
+  1450→without exposure.
+  1451→
+  1452→Scenario 3: Channel-level brand impact
+  1453→
+  1454→Compare awareness and consideration changes across TV, social, outdoor
+  1455→and digital campaigns.
+  1456→
+  1457→Scenario 4: Creative performance
+  1458→
+  1459→Identify advertisements with stronger message recall.
+  1460→
+  1461→Scenario 5: Brand and conversion relationship
+  1462→
+  1463→Explore whether increases in awareness correlate with later website
+  1464→traffic and lead generation.
+  1465→
+  1466→KPIs
+  1467→
+  1468→  -----------------------------------------------------------------------
+  1469→  KPI                   Calculation
+  1470→  --------------------- -------------------------------------------------
+  1471→  Brand awareness       Aware respondents / valid respondents
+  1472→
+  1473→  Brand consideration   Considerers / valid respondents
+  1474→
+  1475→  Message recall        Respondents recalling message / valid respondents
+  1476→
+  1477→  Absolute brand lift   Post-campaign rate − pre-campaign rate
+  1478→
+  1479→  Relative brand lift   Absolute lift / pre-campaign rate
+  1480→
+  1481→  Incremental lift      Treatment change − control change
+  1482→  -----------------------------------------------------------------------
+  1483→
+  1484→For causal interpretation, use a randomized control group or an
+  1485→appropriate quasi-experimental design. A simple before/after increase is
+  1486→not proof that advertising caused the increase.
+  1487→
+  1488→Gold model
+  1489→
+  1490→-   fact_brand_survey_response
+  1491→
+  1492→-   fact_brand_lift
+  1493→
+  1494→-   fact_campaign_exposure
+  1495→
+  1496→-   dim_campaign
+  1497→
+  1498→-   dim_channel
+  1499→
+  1500→-   dim_geography
+  1501→
+  1502→-   dim_date
+  1503→
+  1504→-   dim_creative
+  1505→
+  1506→Management decisions
+  1507→
+  1508→-   Evaluate long-term brand investment.
+  1509→
+  1510→-   Compare brand-building campaigns.
+  1511→
+  1512→-   Identify effective creatives.
+  1513→
+  1514→-   Decide where to increase brand advertising expenditure.
+  1515→
+  1516→3. Additional use case – E-commerce revenue and marketing attribution
+  1517→
+  1518→This is an optional extension using the supplemental e-commerce data in
+  1519→your package. It should remain a separate business domain from the
+  1520→banking relationship-contribution model.
+  1521→
+  1522→Business persona: CMO, E-commerce Director, Sales Director, Revenue
+  1523→Operations.
+  1524→
+  1525→Business problem
+  1526→
+  1527→Marketing platforms report conversions, but the actual order management
+  1528→system contains the commercial transaction.
+  1529→
+  1530→A marketing campaign may generate website traffic and orders, but:
+  1531→
+  1532→-   Some orders are cancelled.
+  1533→
+  1534→-   Some products are returned.
+  1535→
+  1536→-   Some orders are discounted.
+  1537→
+  1538→-   Some payments fail.
+  1539→
+  1540→-   Some revenue is attributed to multiple marketing touchpoints.
+  1541→
+  1542→The business needs to calculate actual net sales rather than treating
+  1543→platform-reported conversions as revenue.
+  1544→
+  1545→Source data
+  1546→
+  1547→-   E-commerce orders.
+  1548→
+  1549→-   Order items.
+  1550→
+  1551→-   Products and categories.
+  1552→
+  1553→-   Customers.
+  1554→
+  1555→-   Payments.
+  1556→
+  1557→-   Returns and refunds.
+  1558→
+  1559→-   Website sessions.
+  1560→
+  1561→-   Advertising campaigns.
+  1562→
+  1563→-   Sales targets.
+  1564→
+  1565→-   FX rates.
+  1566→
+  1567→Business scenarios
+  1568→
+  1569→1.  Revenue generated by campaign.
+  1570→
+  1571→2.  Revenue by advertising channel.
+  1572→
+  1573→3.  Revenue by product/category.
+  1574→
+  1575→4.  New versus returning customer revenue.
+  1576→
+  1577→5.  Return and refund analysis.
+  1578→
+  1579→6.  Average order value.
+  1580→
+  1581→7.  Campaign profitability.
+  1582→
+  1583→8.  Revenue attribution by customer journey.
+  1584→
+  1585→KPIs
+  1586→
+  1587→  -----------------------------------------------------------------------
+  1588→  KPI                     Calculation
+  1589→  ----------------------- -----------------------------------------------
+  1590→  Gross merchandise value Sum of eligible order item values before
+  1591→                          returns
+  1592→
+  1593→  Discounts               Sum of applicable discounts
+  1594→
+  1595→  Refunds                 Sum of completed refunds
+  1596→
+  1597→  Net sales               Gross sales − discounts − refunds
+  1598→
+  1599→  Average order value     Net sales / eligible orders
+  1600→
+  1601→  Return rate             Returned orders / eligible orders
+  1602→
+  1603→  Marketing ROAS          Attributed net sales / marketing spend
+  1604→
+  1605→  Contribution margin     Net sales − cost of goods − applicable variable
+  1606→                          costs
+  1607→  -----------------------------------------------------------------------
+  1608→
+  1609→Gold model
+  1610→
+  1611→-   fact_order
+  1612→
+  1613→-   fact_order_item
+  1614→
+  1615→-   fact_payment
+  1616→
+  1617→-   fact_return
+  1618→
+  1619→-   fact_campaign_revenue
+  1620→
+  1621→-   dim_customer
+  1622→
+  1623→-   dim_product
+  1624→
+  1625→-   dim_campaign
+  1626→
+  1627→-   dim_channel
+  1628→
+  1629→-   dim_date
+  1630→
+  1631→4. Shared enterprise data model
+  1632→
+  1633→This is the most important part from a senior data engineering
+  1634→perspective.
+  1635→
+  1636→Do not build ten independent data models. Build one conformed model that
+  1637→supports all ten use cases.
+  1638→
+  1639→Shared dimensions
+  1640→
+  1641→  -----------------------------------------------------------------------
+  1642→  Dimension                  Purpose
+  1643→  -------------------------- --------------------------------------------
+  1644→  dim_date                   Day, week, month, quarter, year
+  1645→
+  1646→  dim_campaign               Enterprise campaign master
+  1647→
+  1648→  dim_channel                Paid, owned, earned, offline
+  1649→
+  1650→  dim_platform               Meta, Google, LinkedIn, TikTok, etc.
+  1651→
+  1652→  dim_customer               Customer profile and acquisition segment
+  1653→
+  1654→  dim_product                Product and product category
+  1655→
+  1656→  dim_geography              Country, state, city, market
+  1657→
+  1658→  dim_creative               Advertisement and creative assets
+  1659→
+  1660→  dim_device                 Mobile, desktop, tablet
+  1661→
+  1662→  dim_vendor                 Advertising and marketing suppliers
+  1663→
+  1664→  dim_experiment             Experiment master
+  1665→
+  1666→  dim_experiment_variant     Control and treatment variants
+  1667→
+  1668→  dim_financial_account      Finance GL account classifications
+  1669→  -----------------------------------------------------------------------
+  1670→
+  1671→Shared fact tables
+  1672→
+  1673→I recommend organizing the Gold layer into four business subject areas.
+  1674→
+  1675→Subject area 1 – Marketing performance
+  1676→
+  1677→-   fact_campaign_performance
+  1678→
+  1679→-   fact_paid_media_performance
+  1680→
+  1681→-   fact_website_engagement
+  1682→
+  1683→-   fact_email_performance
+  1684→
+  1685→-   fact_offline_performance
+  1686→
+  1687→Subject area 2 – Customer acquisition
+  1688→
+  1689→-   fact_campaign_funnel
+  1690→
+  1691→-   fact_customer_acquisition
+  1692→
+  1693→-   fact_customer_attribution
+  1694→
+  1695→-   fact_experiment_performance
+  1696→
+  1697→Subject area 3 – Business and financial analytics
+  1698→
+  1699→-   fact_customer_relationship_value
+  1700→
+  1701→-   fact_product_contribution
+  1702→
+  1703→-   fact_marketing_cost_reconciliation
+  1704→
+  1705→-   fact_marketing_target
+  1706→
+  1707→Subject area 4 – Brand and advanced analytics
+  1708→
+  1709→-   fact_brand_lift
+  1710→
+  1711→-   fact_customer_cohort
+  1712→
+  1713→-   fact_campaign_forecast
+  1714→
+  1715→These are recommended logical Gold models. You can implement them as
+  1716→physical Delta tables or SQL views depending on consumption and
+  1717→performance requirements.
+  1718→
+  1719→5. Cross-use-case business KPI definitions
+  1720→
+  1721→Create a governed KPI dictionary. This prevents different dashboards
+  1722→from calculating the same metric differently.
+  1723→
+  1724→  ------------------------------------------------------------------------
+  1725→  KPI              Business definition                    Primary use
+  1726→                                                          cases
+  1727→  ---------------- -------------------------------------- ----------------
+  1728→  Marketing spend  Eligible marketing expenditure         UC01, 02, 05, 08
+  1729→
+  1730→  Impressions      Platform-reported ad impressions       UC02
+  1731→
+  1732→  Engagement       Defined interaction with content or    UC02, 03
+  1733→                   website                                
+  1734→
+  1735→  Leads            Distinct qualified CRM leads           UC01, 06
+  1736→
+  1737→  Applications     Distinct submitted applications        UC01, 06
+  1738→
+  1739→  Funded accounts  Distinct accounts meeting funding      UC01, 06
+  1740→                   criteria                               
+  1741→
+  1742→  CAC              Eligible acquisition cost / acquired   UC01, 06
+  1743→                   customers                              
+  1744→
+  1745→  Relationship     Estimated income less applicable costs UC01, 07
+  1746→  contribution                                            
+  1747→
+  1748→  Revenue          Recognized or eligible commercial      Optional
+  1749→                   sales revenue, depending on business   e-commerce
+  1750→                   domain                                 
+  1751→
+  1752→  ROAS             Attributed revenue / advertising spend UC02, optional
+  1753→                                                          e-commerce
+  1754→
+  1755→  Marketing ROI    Incremental contribution less          UC01, 07
+  1756→                   investment, divided by investment      
+  1757→
+  1758→  Target           Actual / target                        UC09
+  1759→  achievement                                             
+  1760→  ------------------------------------------------------------------------
+  1761→
+  1762→Keep the KPI definitions, attribution methodology, financial period and
+  1763→currency conversion policy in a central configuration or metadata table.
+  1764→
+  1765→6. Recommended Power BI dashboard structure
+  1766→
+  1767→I would build six main report pages rather than ten disconnected
+  1768→reports.
+  1769→
+  1770→Page 1 – Executive Marketing Control Tower
+  1771→
+  1772→Best Marketing Performance Reporting Service In Pakistan | February 2025
+  1773→
+  1774→weproms.com
+  1775→
+  1776→KPIs: Spend, leads, applications, funded accounts, CAC, contribution and
+  1777→target achievement.
+  1778→
+  1779→Page 2 – Campaign & Paid Media Performance
+  1780→
+  1781→How to Track Paid Ads Performance (Meta, Google, TikTok) With a Simple –
+  1782→DecisionKits
+  1783→
+  1784→decisionkits.com
+  1785→
+  1786→Platform comparisons, campaign rankings, creative performance, spend
+  1787→trends and acquisition cost.
+  1788→
+  1789→Page 3 – Customer Acquisition & Funnel
+  1790→
+  1791→Fusion CX Analytics Demo | Oracle
+  1792→
+  1793→oracle.com
+  1794→
+  1795→Lead-to-customer funnel, application conversion, customer segments and
+  1796→product acquisition.
+  1797→
+  1798→Page 4 – Digital & Omnichannel
+  1799→
+  1800→getapp.co.uk
+  1801→
+  1802→Website, email, social, TV, billboards, direct mail and offline
+  1803→response.
+  1804→
+  1805→Page 5 – Revenue & Financial Performance
+  1806→
+  1807→Power BI Budget vs. Actual Dashboard - Download Free Template
+  1808→
+  1809→zoomcharts.com
+  1810→
+  1811→Relationship contribution, campaign economics, vendor invoices, GL
+  1812→reconciliation and budget utilization.
+  1813→
+  1814→Page 6 – Experiments & Brand Analytics
+  1815→
+  1816→Platform | Analytic Partners – Marketing Measurement and Commercial
+  1817→Analytics Solutions
+  1818→
+  1819→analyticpartners.com
+  1820→
+  1821→A/B experiments, conversion uplift, brand awareness and message recall.
+  1822→
+  1823→7. How I would prioritize implementation
+  1824→
+  1825→Not all use cases should be developed simultaneously. Build a reusable
+  1826→foundation first.
+  1827→
+  1828→  -----------------------------------------------------------------------
+  1829→  Phase      Use cases             Objective
+  1830→  ---------- --------------------- --------------------------------------
+  1831→  Phase 1    UC01, UC02, UC03      Core marketing analytics
+  1832→
+  1833→  Phase 2    UC04, UC05, UC06      Experimentation and omnichannel
+  1834→
+  1835→  Phase 3    UC07, UC08, UC09      Financial and management analytics
+  1836→
+  1837→  Phase 4    UC10                  Brand lift and advanced measurement
+  1838→
+  1839→  Optional   E-commerce            Separate revenue analytics domain
+  1840→  -----------------------------------------------------------------------
+  1841→
+  1842→8. Additional senior architect recommendations
+  1843→
+  1844→There are five capabilities I would add to make this more than a
+  1845→conventional marketing reporting POC.
+  1846→
+  1847→1. Marketing attribution framework: Support first-touch, last-touch and
+  1848→multi-touch attribution. Preserve the underlying touchpoints and
+  1849→attribution model version so results can be reproduced.
+  1850→
+  1851→2. Incrementality measurement: Separate attributed conversions from
+  1852→incremental conversions. Use control groups and geographic experiments
+  1853→where possible.
+  1854→
+  1855→3. Customer identity resolution: Create a governed mapping between
+  1856→anonymous website visitors, known leads and customer IDs. Do not
+  1857→force-match identities when the evidence is insufficient.
+  1858→
+  1859→4. Financial reconciliation: Establish a formal distinction between
+  1860→platform-reported spend, invoiced cost, posted GL cost, attributed
+  1861→revenue and estimated customer contribution.
+  1862→
+  1863→5. Data observability: Track freshness, completeness, duplicates,
+  1864→referential integrity, DQX failures, quarantine volume and Gold
+  1865→publication status.
+  1866→
+  1867→9. My final recommendation for your POC
+  1868→
+  1869→The strongest demonstration is not simply showing 10 dashboards. It is
+  1870→demonstrating this business question end to end:
+  1871→
+  1872→  We invested $X across multiple marketing channels. Which campaigns
+  1873→  generated customer engagement, which generated qualified leads and
+  1874→  funded accounts, what was the acquisition cost, and what measurable
+  1875→  financial contribution did those customers generate?
+  1876→
+  1877→That single question connects the marketing, customer, sales and finance
+  1878→domains.
+  1879→
+  1880→I would make UC01 the primary business demonstration, UC02 and UC05 the
+  1881→multi-source integration demonstrations, UC04 the advanced analytics
+  1882→demonstration, and UC08 the financial governance demonstration.
+  1883→
+  1884→One important distinction for your current ZIP: the ten use cases are
+  1885→the intended analytical scope, not ten fully production-validated
+  1886→business applications. The package contains synthetic data and
+  1887→implementation templates; the live Databricks execution, reconciliation
+  1888→against business-approved financial definitions, and final Power BI
+  1889→semantic model still need workspace validation.
+  1890→
+  1891→The next architectural deliverable should be a source-to-target mapping
+  1892→document for all ten use cases, defining exactly which Bronze columns
+  1893→feed each Silver column, which Silver datasets feed each Gold fact, the
+  1894→grain, joins, transformation logic, DQX rules and KPI formulas. That
+  1895→will make the implementation reproducible and auditable.
+  1896→

@@ -1,0 +1,960 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// DIMENSIONS
+// ============================================================
+
+model Campaign {
+  campaignKey       String   @id
+  campaignTitle     String
+  campaignName      String
+  initiativeType    String
+  productCd         String
+  marketScope       String
+  planCurrency      String   @default("USD")
+  startDt           DateTime
+  endDt             DateTime
+  approvalStatus    String
+  businessOwner     String
+  productCategory   String
+  estimatedValueUsd Float
+  plannedBudget     Float
+  channelGroup      String
+  platform          String?
+  dataMode          String   @default("SYNTHETIC")
+  packVersion       String   @default("v1.4.0")
+
+  @@map("dim_campaign")
+}
+
+model Product {
+  productId            String  @id
+  productName          String
+  productFamily        String
+  productType          String
+  primarySuccessEvent  String
+  productCategory      String
+  estimatedValueUsd    Float
+  isActive             Boolean @default(true)
+
+  @@map("dim_product")
+}
+
+model Market {
+  marketId         String @id
+  marketDisplayName String
+  stateAbbr        String
+  salesRegion      String
+  marketTier       String
+  regionId         String
+  primaryCity      String
+
+  @@map("dim_market")
+}
+
+model Region {
+  regionId          String @id
+  regionName        String
+  regionDescription String
+
+  @@map("dim_region")
+}
+
+model CustomerSegment {
+  segmentId             String @id
+  segment               String
+  segmentGroup          String
+  segmentDescription    String
+  suggestedMessageTheme String
+
+  @@map("dim_customer_segment")
+}
+
+model Customer {
+  customerId                String   @id
+  partyId                   String
+  valueSegment              String
+  relationshipTenureMonths  Int
+  homeMarketCd              String
+  homeBranchCd              String
+  digitalBankingFlag        Boolean  @default(false)
+  emailOptIn                Boolean  @default(false)
+  smsOptIn                  Boolean  @default(false)
+  directMailEligible        Boolean  @default(true)
+  contactPreference         String
+  customerSince             DateTime
+  segmentId                 String
+  zipCode                   Int
+  marketId                  String
+  regionId                  String
+
+  @@map("dim_customer")
+}
+
+model Branch {
+  branchCode String  @id
+  branchName String
+  marketCode String
+  stateCode  String
+  branchType String
+  openStatus String
+  latitude   Float
+  longitude  Float
+  regionId   String
+
+  @@map("dim_branch")
+}
+
+model DateDim {
+  calendarDate    DateTime @id
+  calendarYear    Int
+  calendarQuarter Int
+  monthStart      DateTime
+  weekStart       DateTime
+  isWeekend       Boolean
+  holidayName     String?
+
+  @@map("dim_date")
+}
+
+model EcomProduct {
+  sku           String  @id
+  productName   String
+  category      String
+  brand         String
+  listPriceUsd  Float
+  unitCostUsd   Float
+  isActive      Boolean @default(true)
+
+  @@map("dim_ecom_product")
+}
+
+// ============================================================
+// FACTS — Paid media & submissions
+// ============================================================
+
+model CampaignSpendMonthly {
+  id           Int      @id @default(autoincrement())
+  campaignKey  String
+  spendMonth   DateTime
+  channelGroup String
+  platform     String?
+  spendUsd     Float
+
+  @@index([spendMonth])
+  @@map("fact_campaign_spend_monthly")
+}
+
+model PaidAdDeliveryDaily {
+  id                   Int      @id @default(autoincrement())
+  adId                 String
+  reportDate           DateTime
+  impressions          Int
+  linkClicks           Int
+  reactions            Int
+  comments             Int
+  shares               Int
+  videoStarts          Int
+  videoCompletes       Int
+  responseStarts       Int
+  responseSubmissions  Int
+  spendUsd             Float
+  sourceCampaignId     String
+  platform             String
+  campaignKey          String
+  marketId             String
+  format               String
+
+  @@index([campaignKey, reportDate])
+  @@index([platform])
+  @@map("fact_paid_ad_delivery_daily")
+}
+
+model PaidSubmission {
+  submissionId     String    @id
+  submittedAt      DateTime
+  formId           String
+  responseType     String
+  linkStatus       String
+  isDuplicate      Boolean   @default(false)
+  sourceCampaignId String
+  platform         String
+  campaignKey      String?
+  marketId         String
+  format           String
+  leadId           String?
+  applicationId    String?
+  accountId        String?
+  customerId       String?
+
+  @@index([campaignKey, submittedAt])
+  @@map("fact_paid_submission")
+}
+
+// ============================================================
+// FACTS — Web, email, social
+// ============================================================
+
+model WebSession {
+  sessionId        String   @id
+  sessionStartTime DateTime
+  landingPagePath  String
+  channelGroup     String
+  utmCampaign      String?
+  deviceCategory   String
+  geoRegion        String
+  engagementMsec   Int
+  sessionEngaged   Boolean
+  appSubmitted     Boolean
+  campaignKey      String?
+
+  @@index([sessionStartTime])
+  @@map("fact_web_session")
+}
+
+model EmailDaily {
+  id           Int      @id @default(autoincrement())
+  campaignKey  String
+  cmpgnId      String
+  sendDt       DateTime
+  sent         Int
+  delivered    Int
+  uniqueOpens  Int
+  uniqueClicks Int
+  bounces      Int
+  optOuts      Int
+
+  @@index([campaignKey, sendDt])
+  @@map("fact_email_daily")
+}
+
+model SocialPostSnapshot {
+  postKey           String   @id
+  campaignKey       String
+  platform          String
+  publishedDate     DateTime
+  impressionsReach  Int
+  likesReactions    Int
+  comments          Int
+  shares            Int
+  videoViews        Int
+  linkClicks        Int
+  engagementRate    Float
+
+  @@map("fact_social_post_snapshot")
+}
+
+// ============================================================
+// FACTS — CRM, banking funnel
+// ============================================================
+
+model CrmLead {
+  leadNumber           String    @id
+  campaignKey          String?
+  sourceCampaignId     String?
+  campaignSourceSystem String
+  leadCreatedAt        DateTime
+  productInterest      String
+  leadChannel          String
+  leadMarket           String
+  qualificationStatus  String
+  leadScore            Int
+  salesOwnerTeam       String
+  customerId           String?
+  productId            String?
+
+  @@index([campaignKey, leadCreatedAt])
+  @@map("fact_crm_lead")
+}
+
+model BankingApplication {
+  applicationRef   String   @id
+  campaignKey      String?
+  productCode      String
+  appReceivedTs    DateTime
+  applicationStatus String
+  captureChannel   String
+  marketCd         String
+  originationBranch String
+  requestedAmount  Float
+  customerId       String
+  productId        String
+  marketId         String
+
+  @@index([appReceivedTs])
+  @@map("fact_banking_application")
+}
+
+model BankingAccount {
+  accountRef           String   @id
+  campaignKey          String?
+  productCd            String
+  openedDate           DateTime
+  accountState         String
+  fundedFlag           Boolean
+  currencyCd           String   @default("USD")
+  bookingBranchCode    String
+  newToBankFlag        Boolean
+  customerId           String
+  productId            String
+  marketId             String
+  initialFundingAmount Float
+
+  @@index([openedDate])
+  @@map("fact_banking_account")
+}
+
+model RelationshipMonthly {
+  id                    Int      @id @default(autoincrement())
+  customerId            String
+  accountRef            String
+  valueSnapshotMonth    DateTime
+  productCode           String
+  avgBalanceUsd         Float
+  interestIncomeUsd     Float
+  feeIncomeUsd          Float
+  fundingCostUsd        Float
+  servicingCostUsd      Float
+  netInterestIncomeUsd  Float
+  netContributionUsd    Float
+  dataStatus            String
+  productId             String
+  marketId              String
+
+  @@index([valueSnapshotMonth])
+  @@map("fact_banking_relationship_monthly")
+}
+
+// ============================================================
+// FACTS — Offline & omnichannel
+// ============================================================
+
+model DirectMailOrder {
+  orderNo        String   @id
+  campaignKey    String
+  creativeName   String
+  dropWave       String
+  mailVendor     String
+  mailQuantity   Int
+  postalScope    String
+  dateInHome     DateTime
+  promoCode      String
+  estimatedCost  Float
+
+  @@map("fact_direct_mail_order")
+}
+
+model DirectMailFulfillment {
+  recipientJobId     String   @id
+  orderNo            String
+  campaignKey        String
+  partyRecipient     String
+  addrMarket         String
+  zip3               Int
+  mailDate           DateTime
+  mailStatus         String
+  postageUsd         Float
+  personalizationFlag Boolean
+  qrScanned          Boolean  @default(false)
+  responded          Boolean  @default(false)
+
+  @@index([campaignKey, mailDate])
+  @@map("fact_direct_mail_fulfillment")
+}
+
+model DirectMailResponse {
+  responseKey    String   @id
+  recipientJobId String
+  campaignKey    String
+  responseMethod String
+  responseTs     DateTime
+  promoCode      String
+  outcome        String
+  market         String
+
+  @@map("fact_direct_mail_response")
+}
+
+model BillboardBooking {
+  bookingRef            String   @id
+  campaignKey           String
+  boardAssetId          String
+  vendor                String
+  format                String
+  marketLabel           String
+  startDate             DateTime
+  endDate               DateTime
+  estimatedWeeklyViews  Int
+  rateCard              Float
+
+  @@map("fact_billboard_booking")
+}
+
+model BillboardDelivery {
+  vendorReportId    String   @id
+  bookingRef        String
+  campaignKey       String
+  weekStart         DateTime
+  reportedImpressions Int
+  measurementMethod String
+  proofOfPlay       String
+  marketCode        String
+  estimatedCost     Float
+
+  @@map("fact_billboard_delivery")
+}
+
+model DoohOrder {
+  orderId            String   @id
+  campaignKey        String
+  orderName          String
+  screenNetwork      String
+  marketIds          String
+  creativeId         String
+  flightStart        DateTime
+  flightEnd          DateTime
+  bookedImpressions  Int
+  audiencePackage    String
+  grossCost          Float
+
+  @@map("fact_dooh_order")
+}
+
+model DoohPlay {
+  playLogKey       String   @id
+  orderId          String
+  campaignKey      String
+  screenId         String
+  playWeek         DateTime
+  playCount        Int
+  estimatedAudience Int
+  creative         String
+  qrScans          Int
+  proofStatus      String
+
+  @@map("fact_dooh_play")
+}
+
+model BroadcastPlanLine {
+  mediaPlanLine    String   @id
+  campaignKey      String
+  advertiser       String
+  station          String
+  programTier      String
+  spotLengthSec    Int
+  airStart         DateTime
+  airEnd           DateTime
+  plannedSpots     Int
+  ratingEstimate   Float
+  grossRate        Float
+
+  @@map("fact_broadcast_plan_line")
+}
+
+model BroadcastAsRun {
+  asRunId        String   @id
+  campaignKey    String
+  mediaPlanLine  String
+  station        String
+  program        String
+  scheduledTime  DateTime
+  actualTime     DateTime
+  spotSeconds    Int
+  airStatus      String
+  estimatedReach Int
+  marketCode     String
+
+  @@map("fact_broadcast_as_run")
+}
+
+model CallRecord {
+  callId             String   @id
+  campaignKey        String?
+  dialedNumber       String
+  callStartTime      DateTime
+  durationSeconds    Int
+  disposition        String
+  sourceCampaignCode String
+  market             String
+  customerId         String?
+  leadCreated        Boolean  @default(false)
+
+  @@index([callStartTime])
+  @@map("fact_call")
+}
+
+model BranchEvent {
+  eventCode           String   @id
+  campaignKey         String?
+  eventTitle          String
+  eventType           String
+  branchOrMarket      String
+  eventDate           DateTime
+  registrationVendor  String
+  eventStatus         String
+  marketId            String
+  regionId            String
+  budgetUsd           Float
+
+  @@map("fact_branch_event")
+}
+
+model BranchRegistration {
+  registrationId    String   @id
+  eventCode         String
+  campaignKey       String?
+  registrationDate  DateTime
+  attendanceStatus  String
+  appointmentBooked Boolean
+  followUpNeeded    Boolean
+  marketId          String
+  customerId        String?
+  becameLead        Boolean  @default(false)
+
+  @@map("fact_branch_registration")
+}
+
+model Referral {
+  referralEventId  String   @id
+  campaignKey      String
+  referralOfferCode String
+  referrerParty    String
+  createdDt        DateTime
+  referralChannel  String
+  referralStatus   String
+  market           String
+  customerId       String?
+
+  @@map("fact_referral")
+}
+
+// ============================================================
+// FACTS — Finance & vendor
+// ============================================================
+
+model VendorDelivery {
+  id                     Int      @id @default(autoincrement())
+  sourceTable            String
+  platform               String
+  reportDate             DateTime
+  campaignKey            String
+  sourceCampaignId       String
+  deviceType             String
+  reportedImpressions    Int
+  reportedClicks         Int
+  clickEvent             String
+  spendAmount            Float
+  reportedConversions    Float
+  conversionEvent        String
+  reportedConversionValue Float
+  reportedReach          Int
+
+  @@index([campaignKey, reportDate])
+  @@map("fact_vendor_delivery")
+}
+
+model VendorInvoiceLine {
+  invoiceLineId     String   @id
+  vendorInvoiceNo   String
+  supplierName      String
+  campaignKey       String
+  invoicePeriodStart DateTime
+  invoicePeriodEnd  DateTime
+  invoiceLineType   String
+  currencyCode      String   @default("USD")
+  poNumber          String
+  invoiceStatus     String
+  invoiceReceivedDt DateTime
+  amount            Float
+  taxAmount         Float
+
+  @@map("fact_vendor_invoice_line")
+}
+
+model MarketingGlPosting {
+  id                  Int      @id @default(autoincrement())
+  postDate            DateTime
+  marketingCostCenter String
+  campaignKey         String
+  channelName         String
+  accountCode         Int
+  debitUsd            Float
+  creditUsd           Float
+  postingSource       String
+  periodLabel         DateTime
+
+  @@map("fact_marketing_gl_posting")
+}
+
+model FinanceReconciliation {
+  financeLinkId          String   @id
+  currency               String   @default("USD")
+  spendMonth             DateTime
+  invoiceNetUsd          Float
+  glPostingCount         Int
+  glCampaignCount        Int
+  glNetUsd               Float
+  invoiceMinusGlUsd      Float
+  reconciliationStatus   String
+  campaignKey            String
+
+  @@map("fact_demo_finance_reconciliation")
+}
+
+model BrandLiftSurvey {
+  surveyWaveId      String   @id
+  campaignKey       String
+  surveyDate        DateTime
+  marketCode        String
+  measurementWave   String
+  sampleSize        Int
+  brandAwarenessPct Float
+  considerationPct  Float
+  messageRecallPct  Float
+  collectionMethod  String
+  sourceNote        String
+
+  @@map("fact_brand_lift_survey")
+}
+
+model SalesTargetMonthly {
+  id                     Int      @id @default(autoincrement())
+  targetMonth            DateTime
+  productId              String
+  marketId               String
+  targetFundedAccounts   Int
+  targetContributionUsd  Float
+  planVersion            String
+
+  @@index([targetMonth])
+  @@map("fact_sales_target_monthly")
+}
+
+// ============================================================
+// FACTS — E-commerce
+// ============================================================
+
+model EcomOrder {
+  orderId        String   @id
+  campaignKey    String?
+  gaSessionId    String
+  customerRef    String
+  orderTs        DateTime
+  orderStatus    String
+  currency       String   @default("USD")
+  paymentMethod  String
+  shipZip        Int
+  utmCampaign    String?
+  couponCode     String?
+  orderTotal     Float
+  taxAmount      Float
+  shippingAmount Float
+
+  @@index([orderTs])
+  @@map("fact_ecom_order")
+}
+
+model EcomOrderItem {
+  orderItemId String  @id
+  orderId     String
+  sku         String
+  quantity    Int
+  unitPrice   Float
+  lineDiscount Float
+  salePrice   Float
+
+  @@map("fact_ecom_order_item")
+}
+
+// ============================================================
+// FACTS/DIMS — Experimentation
+// ============================================================
+
+model ExperimentVariant {
+  id             Int      @id @default(autoincrement())
+  experimentId   String
+  experimentName String
+  hypothesis     String
+  primaryMetric  String
+  campaignKey    String
+  variantId      String
+  variant        String
+  allocationPct  Int
+  beginDate      DateTime
+  endDate        DateTime
+  status         String
+  ownerTeam      String
+  eligibleUnits  Int
+  convertedUnits Int
+
+  @@map("dim_demo_experiment_variant")
+}
+
+// ============================================================
+// MARTS
+// ============================================================
+
+model SubmissionFunnelMart {
+  id                       Int      @id @default(autoincrement())
+  campaignKey              String
+  campaignName             String
+  submissionMonth          DateTime
+  platform                 String
+  submissions              Int
+  duplicateSubmissions     Int
+  eligibleSubmissions      Int
+  withoutCrmMatch          Int
+  withLeads                Int
+  withQualifiedLeads       Int
+  withApplications         Int
+  withApprovedApplications Int
+  withOpenedAccounts       Int
+  withFundedAccounts       Int
+
+  @@index([campaignKey, submissionMonth])
+  @@map("mart_demo_submission_funnel")
+}
+
+model NewFundedCustomersMart {
+  id                  Int      @id @default(autoincrement())
+  acquisitionMonth    DateTime
+  productId           String
+  marketId            String
+  segmentId           String
+  campaignKey         String
+  newFundedCustomers  Int
+
+  @@index([acquisitionMonth])
+  @@map("mart_new_funded_customers_monthly")
+}
+
+model RelationshipValueMart {
+  id                   Int      @id @default(autoincrement())
+  campaignKey          String
+  campaignName         String
+  valueMonth           DateTime
+  productId            String
+  marketId             String
+  valueStatus          String
+  observedAccounts     Int
+  netInterestIncomeUsd Float
+  netContributionUsd   Float
+
+  @@index([valueMonth])
+  @@map("mart_demo_relationship_value_monthly")
+}
+
+model SalesTargetAttainmentMart {
+  id                    Int      @id @default(autoincrement())
+  targetMonth           DateTime
+  productId             String
+  marketId              String
+  planVersion           String
+  targetFundedAccounts  Int
+  targetContributionUsd Float
+  openedAccounts        Int
+  fundedAccounts        Int
+  fundedAccountGap      Int
+  fundedAccountAttainment Float
+
+  @@index([targetMonth])
+  @@map("mart_sales_target_attainment_monthly")
+}
+
+model DirectMailPerformanceMart {
+  id                     Int      @id @default(autoincrement())
+  mailMonth              DateTime
+  campaignKey            String
+  addrMarket             String
+  mailJobs               Int
+  deliveredJobs          Int
+  deliveredJobsWithResponse Int
+  deliveredJobsWithQrScan   Int
+  linkedResponseEvents   Int
+  postageUsd             Float
+
+  @@map("mart_direct_mail_performance_monthly")
+}
+
+model OfflineActivityMart {
+  id                Int      @id @default(autoincrement())
+  observationMonth  DateTime
+  sourceChannel     String
+  campaignKey       String
+  geographyValue    String
+  metric            String
+  metricValue       Int
+
+  @@map("mart_offline_activity_monthly")
+}
+
+model AttributionCoverageMart {
+  id                    Int      @id @default(autoincrement())
+  reportMonth           DateTime
+  platform              String
+  currency              String   @default("USD")
+  campaignResolutionStatus String
+  sourceRowCount        Int
+  distinctSourceCampaigns Int
+  spendAmount           Float
+
+  @@map("mart_campaign_attribution_coverage")
+}
+
+// ============================================================
+// GOVERNANCE / METADATA
+// ============================================================
+
+model GoldEntityCatalog {
+  id          Int     @id @default(autoincrement())
+  goldTable   String
+  modelTable  String
+  grainColumns String
+  rowCount    Int
+  note        String
+  tableKind   String
+  domain      String
+
+  @@map("gold_entity_catalog")
+}
+
+model GoldMartCatalog {
+  id           Int    @id @default(autoincrement())
+  martTable    String
+  grainColumns String
+  modelSources String
+  rowCount     Int
+  metricNotes  String
+
+  @@map("gold_mart_catalog")
+}
+
+model GoldUseCaseTable {
+  id        Int    @id @default(autoincrement())
+  useCase   String
+  goldTable String
+  tableKind String
+
+  @@map("gold_use_case_tables")
+}
+
+model GoldSourceCoverage {
+  id                  Int    @id @default(autoincrement())
+  dqTable             String
+  dqRows              Int
+  selectedColumns     String
+  goldTables          String
+  useCases            String
+  silverContractSha   String
+
+  @@map("gold_source_coverage")
+}
+
+model AuditCampaignCrosswalk {
+  id                   Int    @id @default(autoincrement())
+  sourceSystem         String
+  sourceCampaignId     String
+  proposedCampaignKey  String
+  mappingStatus        String
+  evidence             String
+  sourceRecordCount    Int
+  dataMode             String
+  packVersion          String
+  mappingSourceSystem  String
+  campaignMatchToken   String
+
+  @@map("audit_campaign_crosswalk")
+}
+
+model AuditUnresolvedCampaignId {
+  id                       Int    @id @default(autoincrement())
+  mappingSourceSystem      String
+  campaignMatchToken       String
+  campaignResolutionStatus String
+  affectedRows             Int
+  modelTable               String
+
+  @@map("audit_unresolved_campaign_ids")
+}
+
+model BridgeCampaignApproved {
+  id                   Int    @id @default(autoincrement())
+  sourceSystem         String
+  sourceCampaignId     String
+  mappingSourceSystem  String
+  campaignMatchToken   String
+  campaignKey          String
+  approvalOrigin       String
+
+  @@map("bridge_campaign_approved")
+}
+
+model BridgeCampaignSource {
+  id                       Int    @id @default(autoincrement())
+  mappingSourceSystem      String
+  campaignMatchToken       String
+  proposedCampaignKey      String
+  enterpriseCandidateCount Int
+  sourceStatuses           String
+  decisionStatus           String
+  resolvedCampaignKey      String
+  approvalOrigin           String
+  resolutionStatus         String
+
+  @@map("bridge_campaign_source")
+}
+
+model RefSourceAcceptanceCheck {
+  checkId             String @id
+  acceptanceCriterion String
+  observedResult      String
+  expectedResult      String
+  status              String
+
+  @@map("ref_source_acceptance_check")
+}
+
+model RefFxRate {
+  id        Int      @id @default(autoincrement())
+  rateDate  DateTime
+  baseCcy   String
+  quoteCcy  String
+  rate      Float
+
+  @@map("ref_fx_rate")
+}
+
+model RefSalesTargetOverride {
+  id                        Int      @id @default(autoincrement())
+  targetMonth               DateTime
+  productId                 String
+  marketId                  String
+  planVersion               String
+  selectedFundedAccounts    Int
+  selectedContributionUsd   Float
+  rejectedFundedAccounts    Int
+  rejectedContributionUsd   Float
+  overrideStatus            String
+  reason                    String
+
+  @@map("ref_sales_target_override_candidate")
+}
+
+model SchemaColumn {
+  id         Int    @id @default(autoincrement())
+  tableName  String
+  columnName String
+  dataType   String
+  tableKind  String
+  domain     String
+
+  @@index([tableName])
+  @@map("schema_column")
+}

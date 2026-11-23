@@ -1,0 +1,961 @@
+     1→     1→generator client {
+     2→     2→  provider = "prisma-client-js"
+     3→     3→}
+     4→     4→
+     5→     5→datasource db {
+     6→     6→  provider = "sqlite"
+     7→     7→  url      = env("DATABASE_URL")
+     8→     8→}
+     9→     9→
+    10→    10→// ============================================================
+    11→    11→// DIMENSIONS
+    12→    12→// ============================================================
+    13→    13→
+    14→    14→model Campaign {
+    15→    15→  campaignKey       String   @id
+    16→    16→  campaignTitle     String
+    17→    17→  campaignName      String
+    18→    18→  initiativeType    String
+    19→    19→  productCd         String
+    20→    20→  marketScope       String
+    21→    21→  planCurrency      String   @default("USD")
+    22→    22→  startDt           DateTime
+    23→    23→  endDt             DateTime
+    24→    24→  approvalStatus    String
+    25→    25→  businessOwner     String
+    26→    26→  productCategory   String
+    27→    27→  estimatedValueUsd Float
+    28→    28→  plannedBudget     Float
+    29→    29→  channelGroup      String
+    30→    30→  platform          String?
+    31→    31→  dataMode          String   @default("SYNTHETIC")
+    32→    32→  packVersion       String   @default("v1.4.0")
+    33→    33→
+    34→    34→  @@map("dim_campaign")
+    35→    35→}
+    36→    36→
+    37→    37→model Product {
+    38→    38→  productId            String  @id
+    39→    39→  productName          String
+    40→    40→  productFamily        String
+    41→    41→  productType          String
+    42→    42→  primarySuccessEvent  String
+    43→    43→  productCategory      String
+    44→    44→  estimatedValueUsd    Float
+    45→    45→  isActive             Boolean @default(true)
+    46→    46→
+    47→    47→  @@map("dim_product")
+    48→    48→}
+    49→    49→
+    50→    50→model Market {
+    51→    51→  marketId         String @id
+    52→    52→  marketDisplayName String
+    53→    53→  stateAbbr        String
+    54→    54→  salesRegion      String
+    55→    55→  marketTier       String
+    56→    56→  regionId         String
+    57→    57→  primaryCity      String
+    58→    58→
+    59→    59→  @@map("dim_market")
+    60→    60→}
+    61→    61→
+    62→    62→model Region {
+    63→    63→  regionId          String @id
+    64→    64→  regionName        String
+    65→    65→  regionDescription String
+    66→    66→
+    67→    67→  @@map("dim_region")
+    68→    68→}
+    69→    69→
+    70→    70→model CustomerSegment {
+    71→    71→  segmentId             String @id
+    72→    72→  segment               String
+    73→    73→  segmentGroup          String
+    74→    74→  segmentDescription    String
+    75→    75→  suggestedMessageTheme String
+    76→    76→
+    77→    77→  @@map("dim_customer_segment")
+    78→    78→}
+    79→    79→
+    80→    80→model Customer {
+    81→    81→  customerId                String   @id
+    82→    82→  partyId                   String
+    83→    83→  valueSegment              String
+    84→    84→  relationshipTenureMonths  Int
+    85→    85→  homeMarketCd              String
+    86→    86→  homeBranchCd              String
+    87→    87→  digitalBankingFlag        Boolean  @default(false)
+    88→    88→  emailOptIn                Boolean  @default(false)
+    89→    89→  smsOptIn                  Boolean  @default(false)
+    90→    90→  directMailEligible        Boolean  @default(true)
+    91→    91→  contactPreference         String
+    92→    92→  customerSince             DateTime
+    93→    93→  segmentId                 String
+    94→    94→  zipCode                   Int
+    95→    95→  marketId                  String
+    96→    96→  regionId                  String
+    97→    97→
+    98→    98→  @@map("dim_customer")
+    99→    99→}
+   100→   100→
+   101→   101→model Branch {
+   102→   102→  branchCode String  @id
+   103→   103→  branchName String
+   104→   104→  marketCode String
+   105→   105→  stateCode  String
+   106→   106→  branchType String
+   107→   107→  openStatus String
+   108→   108→  latitude   Float
+   109→   109→  longitude  Float
+   110→   110→  regionId   String
+   111→   111→
+   112→   112→  @@map("dim_branch")
+   113→   113→}
+   114→   114→
+   115→   115→model DateDim {
+   116→   116→  calendarDate    DateTime @id
+   117→   117→  calendarYear    Int
+   118→   118→  calendarQuarter Int
+   119→   119→  monthStart      DateTime
+   120→   120→  weekStart       DateTime
+   121→   121→  isWeekend       Boolean
+   122→   122→  holidayName     String?
+   123→   123→
+   124→   124→  @@map("dim_date")
+   125→   125→}
+   126→   126→
+   127→   127→model EcomProduct {
+   128→   128→  sku           String  @id
+   129→   129→  productName   String
+   130→   130→  category      String
+   131→   131→  brand         String
+   132→   132→  listPriceUsd  Float
+   133→   133→  unitCostUsd   Float
+   134→   134→  isActive      Boolean @default(true)
+   135→   135→
+   136→   136→  @@map("dim_ecom_product")
+   137→   137→}
+   138→   138→
+   139→   139→// ============================================================
+   140→   140→// FACTS — Paid media & submissions
+   141→   141→// ============================================================
+   142→   142→
+   143→   143→model CampaignSpendMonthly {
+   144→   144→  id           Int      @id @default(autoincrement())
+   145→   145→  campaignKey  String
+   146→   146→  spendMonth   DateTime
+   147→   147→  channelGroup String
+   148→   148→  platform     String?
+   149→   149→  spendUsd     Float
+   150→   150→
+   151→   151→  @@index([spendMonth])
+   152→   152→  @@map("fact_campaign_spend_monthly")
+   153→   153→}
+   154→   154→
+   155→   155→model PaidAdDeliveryDaily {
+   156→   156→  id                   Int      @id @default(autoincrement())
+   157→   157→  adId                 String
+   158→   158→  reportDate           DateTime
+   159→   159→  impressions          Int
+   160→   160→  linkClicks           Int
+   161→   161→  reactions            Int
+   162→   162→  comments             Int
+   163→   163→  shares               Int
+   164→   164→  videoStarts          Int
+   165→   165→  videoCompletes       Int
+   166→   166→  responseStarts       Int
+   167→   167→  responseSubmissions  Int
+   168→   168→  spendUsd             Float
+   169→   169→  sourceCampaignId     String
+   170→   170→  platform             String
+   171→   171→  campaignKey          String
+   172→   172→  marketId             String
+   173→   173→  format               String
+   174→   174→
+   175→   175→  @@index([campaignKey, reportDate])
+   176→   176→  @@index([platform])
+   177→   177→  @@map("fact_paid_ad_delivery_daily")
+   178→   178→}
+   179→   179→
+   180→   180→model PaidSubmission {
+   181→   181→  submissionId     String    @id
+   182→   182→  submittedAt      DateTime
+   183→   183→  formId           String
+   184→   184→  responseType     String
+   185→   185→  linkStatus       String
+   186→   186→  isDuplicate      Boolean   @default(false)
+   187→   187→  sourceCampaignId String
+   188→   188→  platform         String
+   189→   189→  campaignKey      String?
+   190→   190→  marketId         String
+   191→   191→  format           String
+   192→   192→  leadId           String?
+   193→   193→  applicationId    String?
+   194→   194→  accountId        String?
+   195→   195→  customerId       String?
+   196→   196→
+   197→   197→  @@index([campaignKey, submittedAt])
+   198→   198→  @@map("fact_paid_submission")
+   199→   199→}
+   200→   200→
+   201→   201→// ============================================================
+   202→   202→// FACTS — Web, email, social
+   203→   203→// ============================================================
+   204→   204→
+   205→   205→model WebSession {
+   206→   206→  sessionId        String   @id
+   207→   207→  sessionStartTime DateTime
+   208→   208→  landingPagePath  String
+   209→   209→  channelGroup     String
+   210→   210→  utmCampaign      String?
+   211→   211→  deviceCategory   String
+   212→   212→  geoRegion        String
+   213→   213→  engagementMsec   Int
+   214→   214→  sessionEngaged   Boolean
+   215→   215→  appSubmitted     Boolean
+   216→   216→  campaignKey      String?
+   217→   217→
+   218→   218→  @@index([sessionStartTime])
+   219→   219→  @@map("fact_web_session")
+   220→   220→}
+   221→   221→
+   222→   222→model EmailDaily {
+   223→   223→  id           Int      @id @default(autoincrement())
+   224→   224→  campaignKey  String
+   225→   225→  cmpgnId      String
+   226→   226→  sendDt       DateTime
+   227→   227→  sent         Int
+   228→   228→  delivered    Int
+   229→   229→  uniqueOpens  Int
+   230→   230→  uniqueClicks Int
+   231→   231→  bounces      Int
+   232→   232→  optOuts      Int
+   233→   233→
+   234→   234→  @@index([campaignKey, sendDt])
+   235→   235→  @@map("fact_email_daily")
+   236→   236→}
+   237→   237→
+   238→   238→model SocialPostSnapshot {
+   239→   239→  postKey           String   @id
+   240→   240→  campaignKey       String
+   241→   241→  platform          String
+   242→   242→  publishedDate     DateTime
+   243→   243→  impressionsReach  Int
+   244→   244→  likesReactions    Int
+   245→   245→  comments          Int
+   246→   246→  shares            Int
+   247→   247→  videoViews        Int
+   248→   248→  linkClicks        Int
+   249→   249→  engagementRate    Float
+   250→   250→
+   251→   251→  @@map("fact_social_post_snapshot")
+   252→   252→}
+   253→   253→
+   254→   254→// ============================================================
+   255→   255→// FACTS — CRM, banking funnel
+   256→   256→// ============================================================
+   257→   257→
+   258→   258→model CrmLead {
+   259→   259→  leadNumber           String    @id
+   260→   260→  campaignKey          String?
+   261→   261→  sourceCampaignId     String?
+   262→   262→  campaignSourceSystem String
+   263→   263→  leadCreatedAt        DateTime
+   264→   264→  productInterest      String
+   265→   265→  leadChannel          String
+   266→   266→  leadMarket           String
+   267→   267→  qualificationStatus  String
+   268→   268→  leadScore            Int
+   269→   269→  salesOwnerTeam       String
+   270→   270→  customerId           String?
+   271→   271→  productId            String?
+   272→   272→
+   273→   273→  @@index([campaignKey, leadCreatedAt])
+   274→   274→  @@map("fact_crm_lead")
+   275→   275→}
+   276→   276→
+   277→   277→model BankingApplication {
+   278→   278→  applicationRef   String   @id
+   279→   279→  campaignKey      String?
+   280→   280→  productCode      String
+   281→   281→  appReceivedTs    DateTime
+   282→   282→  applicationStatus String
+   283→   283→  captureChannel   String
+   284→   284→  marketCd         String
+   285→   285→  originationBranch String
+   286→   286→  requestedAmount  Float
+   287→   287→  customerId       String
+   288→   288→  productId        String
+   289→   289→  marketId         String
+   290→   290→
+   291→   291→  @@index([appReceivedTs])
+   292→   292→  @@map("fact_banking_application")
+   293→   293→}
+   294→   294→
+   295→   295→model BankingAccount {
+   296→   296→  accountRef           String   @id
+   297→   297→  campaignKey          String?
+   298→   298→  productCd            String
+   299→   299→  openedDate           DateTime
+   300→   300→  accountState         String
+   301→   301→  fundedFlag           Boolean
+   302→   302→  currencyCd           String   @default("USD")
+   303→   303→  bookingBranchCode    String
+   304→   304→  newToBankFlag        Boolean
+   305→   305→  customerId           String
+   306→   306→  productId            String
+   307→   307→  marketId             String
+   308→   308→  initialFundingAmount Float
+   309→   309→
+   310→   310→  @@index([openedDate])
+   311→   311→  @@map("fact_banking_account")
+   312→   312→}
+   313→   313→
+   314→   314→model RelationshipMonthly {
+   315→   315→  id                    Int      @id @default(autoincrement())
+   316→   316→  customerId            String
+   317→   317→  accountRef            String
+   318→   318→  valueSnapshotMonth    DateTime
+   319→   319→  productCode           String
+   320→   320→  avgBalanceUsd         Float
+   321→   321→  interestIncomeUsd     Float
+   322→   322→  feeIncomeUsd          Float
+   323→   323→  fundingCostUsd        Float
+   324→   324→  servicingCostUsd      Float
+   325→   325→  netInterestIncomeUsd  Float
+   326→   326→  netContributionUsd    Float
+   327→   327→  dataStatus            String
+   328→   328→  productId             String
+   329→   329→  marketId              String
+   330→   330→
+   331→   331→  @@index([valueSnapshotMonth])
+   332→   332→  @@map("fact_banking_relationship_monthly")
+   333→   333→}
+   334→   334→
+   335→   335→// ============================================================
+   336→   336→// FACTS — Offline & omnichannel
+   337→   337→// ============================================================
+   338→   338→
+   339→   339→model DirectMailOrder {
+   340→   340→  orderNo        String   @id
+   341→   341→  campaignKey    String
+   342→   342→  creativeName   String
+   343→   343→  dropWave       String
+   344→   344→  mailVendor     String
+   345→   345→  mailQuantity   Int
+   346→   346→  postalScope    String
+   347→   347→  dateInHome     DateTime
+   348→   348→  promoCode      String
+   349→   349→  estimatedCost  Float
+   350→   350→
+   351→   351→  @@map("fact_direct_mail_order")
+   352→   352→}
+   353→   353→
+   354→   354→model DirectMailFulfillment {
+   355→   355→  recipientJobId     String   @id
+   356→   356→  orderNo            String
+   357→   357→  campaignKey        String
+   358→   358→  partyRecipient     String
+   359→   359→  addrMarket         String
+   360→   360→  zip3               Int
+   361→   361→  mailDate           DateTime
+   362→   362→  mailStatus         String
+   363→   363→  postageUsd         Float
+   364→   364→  personalizationFlag Boolean
+   365→   365→  qrScanned          Boolean  @default(false)
+   366→   366→  responded          Boolean  @default(false)
+   367→   367→
+   368→   368→  @@index([campaignKey, mailDate])
+   369→   369→  @@map("fact_direct_mail_fulfillment")
+   370→   370→}
+   371→   371→
+   372→   372→model DirectMailResponse {
+   373→   373→  responseKey    String   @id
+   374→   374→  recipientJobId String
+   375→   375→  campaignKey    String
+   376→   376→  responseMethod String
+   377→   377→  responseTs     DateTime
+   378→   378→  promoCode      String
+   379→   379→  outcome        String
+   380→   380→  market         String
+   381→   381→
+   382→   382→  @@map("fact_direct_mail_response")
+   383→   383→}
+   384→   384→
+   385→   385→model BillboardBooking {
+   386→   386→  bookingRef            String   @id
+   387→   387→  campaignKey           String
+   388→   388→  boardAssetId          String
+   389→   389→  vendor                String
+   390→   390→  format                String
+   391→   391→  marketLabel           String
+   392→   392→  startDate             DateTime
+   393→   393→  endDate               DateTime
+   394→   394→  estimatedWeeklyViews  Int
+   395→   395→  rateCard              Float
+   396→   396→
+   397→   397→  @@map("fact_billboard_booking")
+   398→   398→}
+   399→   399→
+   400→   400→model BillboardDelivery {
+   401→   401→  vendorReportId    String   @id
+   402→   402→  bookingRef        String
+   403→   403→  campaignKey       String
+   404→   404→  weekStart         DateTime
+   405→   405→  reportedImpressions Int
+   406→   406→  measurementMethod String
+   407→   407→  proofOfPlay       String
+   408→   408→  marketCode        String
+   409→   409→  estimatedCost     Float
+   410→   410→
+   411→   411→  @@map("fact_billboard_delivery")
+   412→   412→}
+   413→   413→
+   414→   414→model DoohOrder {
+   415→   415→  orderId            String   @id
+   416→   416→  campaignKey        String
+   417→   417→  orderName          String
+   418→   418→  screenNetwork      String
+   419→   419→  marketIds          String
+   420→   420→  creativeId         String
+   421→   421→  flightStart        DateTime
+   422→   422→  flightEnd          DateTime
+   423→   423→  bookedImpressions  Int
+   424→   424→  audiencePackage    String
+   425→   425→  grossCost          Float
+   426→   426→
+   427→   427→  @@map("fact_dooh_order")
+   428→   428→}
+   429→   429→
+   430→   430→model DoohPlay {
+   431→   431→  playLogKey       String   @id
+   432→   432→  orderId          String
+   433→   433→  campaignKey      String
+   434→   434→  screenId         String
+   435→   435→  playWeek         DateTime
+   436→   436→  playCount        Int
+   437→   437→  estimatedAudience Int
+   438→   438→  creative         String
+   439→   439→  qrScans          Int
+   440→   440→  proofStatus      String
+   441→   441→
+   442→   442→  @@map("fact_dooh_play")
+   443→   443→}
+   444→   444→
+   445→   445→model BroadcastPlanLine {
+   446→   446→  mediaPlanLine    String   @id
+   447→   447→  campaignKey      String
+   448→   448→  advertiser       String
+   449→   449→  station          String
+   450→   450→  programTier      String
+   451→   451→  spotLengthSec    Int
+   452→   452→  airStart         DateTime
+   453→   453→  airEnd           DateTime
+   454→   454→  plannedSpots     Int
+   455→   455→  ratingEstimate   Float
+   456→   456→  grossRate        Float
+   457→   457→
+   458→   458→  @@map("fact_broadcast_plan_line")
+   459→   459→}
+   460→   460→
+   461→   461→model BroadcastAsRun {
+   462→   462→  asRunId        String   @id
+   463→   463→  campaignKey    String
+   464→   464→  mediaPlanLine  String
+   465→   465→  station        String
+   466→   466→  program        String
+   467→   467→  scheduledTime  DateTime
+   468→   468→  actualTime     DateTime
+   469→   469→  spotSeconds    Int
+   470→   470→  airStatus      String
+   471→   471→  estimatedReach Int
+   472→   472→  marketCode     String
+   473→   473→
+   474→   474→  @@map("fact_broadcast_as_run")
+   475→   475→}
+   476→   476→
+   477→   477→model CallRecord {
+   478→   478→  callId             String   @id
+   479→   479→  campaignKey        String?
+   480→   480→  dialedNumber       String
+   481→   481→  callStartTime      DateTime
+   482→   482→  durationSeconds    Int
+   483→   483→  disposition        String
+   484→   484→  sourceCampaignCode String
+   485→   485→  market             String
+   486→   486→  customerId         String?
+   487→   487→  leadCreated        Boolean  @default(false)
+   488→   488→
+   489→   489→  @@index([callStartTime])
+   490→   490→  @@map("fact_call")
+   491→   491→}
+   492→   492→
+   493→   493→model BranchEvent {
+   494→   494→  eventCode           String   @id
+   495→   495→  campaignKey         String?
+   496→   496→  eventTitle          String
+   497→   497→  eventType           String
+   498→   498→  branchOrMarket      String
+   499→   499→  eventDate           DateTime
+   500→   500→  registrationVendor  String
+   501→   501→  eventStatus         String
+   502→   502→  marketId            String
+   503→   503→  regionId            String
+   504→   504→  budgetUsd           Float
+   505→   505→
+   506→   506→  @@map("fact_branch_event")
+   507→   507→}
+   508→   508→
+   509→   509→model BranchRegistration {
+   510→   510→  registrationId    String   @id
+   511→   511→  eventCode         String
+   512→   512→  campaignKey       String?
+   513→   513→  registrationDate  DateTime
+   514→   514→  attendanceStatus  String
+   515→   515→  appointmentBooked Boolean
+   516→   516→  followUpNeeded    Boolean
+   517→   517→  marketId          String
+   518→   518→  customerId        String?
+   519→   519→  becameLead        Boolean  @default(false)
+   520→   520→
+   521→   521→  @@map("fact_branch_registration")
+   522→   522→}
+   523→   523→
+   524→   524→model Referral {
+   525→   525→  referralEventId  String   @id
+   526→   526→  campaignKey      String
+   527→   527→  referralOfferCode String
+   528→   528→  referrerParty    String
+   529→   529→  createdDt        DateTime
+   530→   530→  referralChannel  String
+   531→   531→  referralStatus   String
+   532→   532→  market           String
+   533→   533→  customerId       String?
+   534→   534→
+   535→   535→  @@map("fact_referral")
+   536→   536→}
+   537→   537→
+   538→   538→// ============================================================
+   539→   539→// FACTS — Finance & vendor
+   540→   540→// ============================================================
+   541→   541→
+   542→   542→model VendorDelivery {
+   543→   543→  id                     Int      @id @default(autoincrement())
+   544→   544→  sourceTable            String
+   545→   545→  platform               String
+   546→   546→  reportDate             DateTime
+   547→   547→  campaignKey            String
+   548→   548→  sourceCampaignId       String
+   549→   549→  deviceType             String
+   550→   550→  reportedImpressions    Int
+   551→   551→  reportedClicks         Int
+   552→   552→  clickEvent             String
+   553→   553→  spendAmount            Float
+   554→   554→  reportedConversions    Float
+   555→   555→  conversionEvent        String
+   556→   556→  reportedConversionValue Float
+   557→   557→  reportedReach          Int
+   558→   558→
+   559→   559→  @@index([campaignKey, reportDate])
+   560→   560→  @@map("fact_vendor_delivery")
+   561→   561→}
+   562→   562→
+   563→   563→model VendorInvoiceLine {
+   564→   564→  invoiceLineId     String   @id
+   565→   565→  vendorInvoiceNo   String
+   566→   566→  supplierName      String
+   567→   567→  campaignKey       String
+   568→   568→  invoicePeriodStart DateTime
+   569→   569→  invoicePeriodEnd  DateTime
+   570→   570→  invoiceLineType   String
+   571→   571→  currencyCode      String   @default("USD")
+   572→   572→  poNumber          String
+   573→   573→  invoiceStatus     String
+   574→   574→  invoiceReceivedDt DateTime
+   575→   575→  amount            Float
+   576→   576→  taxAmount         Float
+   577→   577→
+   578→   578→  @@map("fact_vendor_invoice_line")
+   579→   579→}
+   580→   580→
+   581→   581→model MarketingGlPosting {
+   582→   582→  id                  Int      @id @default(autoincrement())
+   583→   583→  postDate            DateTime
+   584→   584→  marketingCostCenter String
+   585→   585→  campaignKey         String
+   586→   586→  channelName         String
+   587→   587→  accountCode         Int
+   588→   588→  debitUsd            Float
+   589→   589→  creditUsd           Float
+   590→   590→  postingSource       String
+   591→   591→  periodLabel         DateTime
+   592→   592→
+   593→   593→  @@map("fact_marketing_gl_posting")
+   594→   594→}
+   595→   595→
+   596→   596→model FinanceReconciliation {
+   597→   597→  financeLinkId          String   @id
+   598→   598→  currency               String   @default("USD")
+   599→   599→  spendMonth             DateTime
+   600→   600→  invoiceNetUsd          Float
+   601→   601→  glPostingCount         Int
+   602→   602→  glCampaignCount        Int
+   603→   603→  glNetUsd               Float
+   604→   604→  invoiceMinusGlUsd      Float
+   605→   605→  reconciliationStatus   String
+   606→   606→  campaignKey            String
+   607→   607→
+   608→   608→  @@map("fact_demo_finance_reconciliation")
+   609→   609→}
+   610→   610→
+   611→   611→model BrandLiftSurvey {
+   612→   612→  surveyWaveId      String   @id
+   613→   613→  campaignKey       String
+   614→   614→  surveyDate        DateTime
+   615→   615→  marketCode        String
+   616→   616→  measurementWave   String
+   617→   617→  sampleSize        Int
+   618→   618→  brandAwarenessPct Float
+   619→   619→  considerationPct  Float
+   620→   620→  messageRecallPct  Float
+   621→   621→  collectionMethod  String
+   622→   622→  sourceNote        String
+   623→   623→
+   624→   624→  @@map("fact_brand_lift_survey")
+   625→   625→}
+   626→   626→
+   627→   627→model SalesTargetMonthly {
+   628→   628→  id                     Int      @id @default(autoincrement())
+   629→   629→  targetMonth            DateTime
+   630→   630→  productId              String
+   631→   631→  marketId               String
+   632→   632→  targetFundedAccounts   Int
+   633→   633→  targetContributionUsd  Float
+   634→   634→  planVersion            String
+   635→   635→
+   636→   636→  @@index([targetMonth])
+   637→   637→  @@map("fact_sales_target_monthly")
+   638→   638→}
+   639→   639→
+   640→   640→// ============================================================
+   641→   641→// FACTS — E-commerce
+   642→   642→// ============================================================
+   643→   643→
+   644→   644→model EcomOrder {
+   645→   645→  orderId        String   @id
+   646→   646→  campaignKey    String?
+   647→   647→  gaSessionId    String
+   648→   648→  customerRef    String
+   649→   649→  orderTs        DateTime
+   650→   650→  orderStatus    String
+   651→   651→  currency       String   @default("USD")
+   652→   652→  paymentMethod  String
+   653→   653→  shipZip        Int
+   654→   654→  utmCampaign    String?
+   655→   655→  couponCode     String?
+   656→   656→  orderTotal     Float
+   657→   657→  taxAmount      Float
+   658→   658→  shippingAmount Float
+   659→   659→
+   660→   660→  @@index([orderTs])
+   661→   661→  @@map("fact_ecom_order")
+   662→   662→}
+   663→   663→
+   664→   664→model EcomOrderItem {
+   665→   665→  orderItemId String  @id
+   666→   666→  orderId     String
+   667→   667→  sku         String
+   668→   668→  quantity    Int
+   669→   669→  unitPrice   Float
+   670→   670→  lineDiscount Float
+   671→   671→  salePrice   Float
+   672→   672→
+   673→   673→  @@map("fact_ecom_order_item")
+   674→   674→}
+   675→   675→
+   676→   676→// ============================================================
+   677→   677→// FACTS/DIMS — Experimentation
+   678→   678→// ============================================================
+   679→   679→
+   680→   680→model ExperimentVariant {
+   681→   681→  id             Int      @id @default(autoincrement())
+   682→   682→  experimentId   String
+   683→   683→  experimentName String
+   684→   684→  hypothesis     String
+   685→   685→  primaryMetric  String
+   686→   686→  campaignKey    String
+   687→   687→  variantId      String
+   688→   688→  variant        String
+   689→   689→  allocationPct  Int
+   690→   690→  beginDate      DateTime
+   691→   691→  endDate        DateTime
+   692→   692→  status         String
+   693→   693→  ownerTeam      String
+   694→   694→  eligibleUnits  Int
+   695→   695→  convertedUnits Int
+   696→   696→
+   697→   697→  @@map("dim_demo_experiment_variant")
+   698→   698→}
+   699→   699→
+   700→   700→// ============================================================
+   701→   701→// MARTS
+   702→   702→// ============================================================
+   703→   703→
+   704→   704→model SubmissionFunnelMart {
+   705→   705→  id                       Int      @id @default(autoincrement())
+   706→   706→  campaignKey              String
+   707→   707→  campaignName             String
+   708→   708→  submissionMonth          DateTime
+   709→   709→  platform                 String
+   710→   710→  submissions              Int
+   711→   711→  duplicateSubmissions     Int
+   712→   712→  eligibleSubmissions      Int
+   713→   713→  withoutCrmMatch          Int
+   714→   714→  withLeads                Int
+   715→   715→  withQualifiedLeads       Int
+   716→   716→  withApplications         Int
+   717→   717→  withApprovedApplications Int
+   718→   718→  withOpenedAccounts       Int
+   719→   719→  withFundedAccounts       Int
+   720→   720→
+   721→   721→  @@index([campaignKey, submissionMonth])
+   722→   722→  @@map("mart_demo_submission_funnel")
+   723→   723→}
+   724→   724→
+   725→   725→model NewFundedCustomersMart {
+   726→   726→  id                  Int      @id @default(autoincrement())
+   727→   727→  acquisitionMonth    DateTime
+   728→   728→  productId           String
+   729→   729→  marketId            String
+   730→   730→  segmentId           String
+   731→   731→  campaignKey         String
+   732→   732→  newFundedCustomers  Int
+   733→   733→
+   734→   734→  @@index([acquisitionMonth])
+   735→   735→  @@map("mart_new_funded_customers_monthly")
+   736→   736→}
+   737→   737→
+   738→   738→model RelationshipValueMart {
+   739→   739→  id                   Int      @id @default(autoincrement())
+   740→   740→  campaignKey          String
+   741→   741→  campaignName         String
+   742→   742→  valueMonth           DateTime
+   743→   743→  productId            String
+   744→   744→  marketId             String
+   745→   745→  valueStatus          String
+   746→   746→  observedAccounts     Int
+   747→   747→  netInterestIncomeUsd Float
+   748→   748→  netContributionUsd   Float
+   749→   749→
+   750→   750→  @@index([valueMonth])
+   751→   751→  @@map("mart_demo_relationship_value_monthly")
+   752→   752→}
+   753→   753→
+   754→   754→model SalesTargetAttainmentMart {
+   755→   755→  id                    Int      @id @default(autoincrement())
+   756→   756→  targetMonth           DateTime
+   757→   757→  productId             String
+   758→   758→  marketId              String
+   759→   759→  planVersion           String
+   760→   760→  targetFundedAccounts  Int
+   761→   761→  targetContributionUsd Float
+   762→   762→  openedAccounts        Int
+   763→   763→  fundedAccounts        Int
+   764→   764→  fundedAccountGap      Int
+   765→   765→  fundedAccountAttainment Float
+   766→   766→
+   767→   767→  @@index([targetMonth])
+   768→   768→  @@map("mart_sales_target_attainment_monthly")
+   769→   769→}
+   770→   770→
+   771→   771→model DirectMailPerformanceMart {
+   772→   772→  id                     Int      @id @default(autoincrement())
+   773→   773→  mailMonth              DateTime
+   774→   774→  campaignKey            String
+   775→   775→  addrMarket             String
+   776→   776→  mailJobs               Int
+   777→   777→  deliveredJobs          Int
+   778→   778→  deliveredJobsWithResponse Int
+   779→   779→  deliveredJobsWithQrScan   Int
+   780→   780→  linkedResponseEvents   Int
+   781→   781→  postageUsd             Float
+   782→   782→
+   783→   783→  @@map("mart_direct_mail_performance_monthly")
+   784→   784→}
+   785→   785→
+   786→   786→model OfflineActivityMart {
+   787→   787→  id                Int      @id @default(autoincrement())
+   788→   788→  observationMonth  DateTime
+   789→   789→  sourceChannel     String
+   790→   790→  campaignKey       String
+   791→   791→  geographyValue    String
+   792→   792→  metric            String
+   793→   793→  metricValue       Int
+   794→   794→
+   795→   795→  @@map("mart_offline_activity_monthly")
+   796→   796→}
+   797→   797→
+   798→   798→model AttributionCoverageMart {
+   799→   799→  id                    Int      @id @default(autoincrement())
+   800→   800→  reportMonth           DateTime
+   801→   801→  platform              String
+   802→   802→  currency              String   @default("USD")
+   803→   803→  campaignResolutionStatus String
+   804→   804→  sourceRowCount        Int
+   805→   805→  distinctSourceCampaigns Int
+   806→   806→  spendAmount           Float
+   807→   807→
+   808→   808→  @@map("mart_campaign_attribution_coverage")
+   809→   809→}
+   810→   810→
+   811→   811→// ============================================================
+   812→   812→// GOVERNANCE / METADATA
+   813→   813→// ============================================================
+   814→   814→
+   815→   815→model GoldEntityCatalog {
+   816→   816→  id          Int     @id @default(autoincrement())
+   817→   817→  goldTable   String
+   818→   818→  modelTable  String
+   819→   819→  grainColumns String
+   820→   820→  rowCount    Int
+   821→   821→  note        String
+   822→   822→  tableKind   String
+   823→   823→  domain      String
+   824→   824→
+   825→   825→  @@map("gold_entity_catalog")
+   826→   826→}
+   827→   827→
+   828→   828→model GoldMartCatalog {
+   829→   829→  id           Int    @id @default(autoincrement())
+   830→   830→  martTable    String
+   831→   831→  grainColumns String
+   832→   832→  modelSources String
+   833→   833→  rowCount     Int
+   834→   834→  metricNotes  String
+   835→   835→
+   836→   836→  @@map("gold_mart_catalog")
+   837→   837→}
+   838→   838→
+   839→   839→model GoldUseCaseTable {
+   840→   840→  id        Int    @id @default(autoincrement())
+   841→   841→  useCase   String
+   842→   842→  goldTable String
+   843→   843→  tableKind String
+   844→   844→
+   845→   845→  @@map("gold_use_case_tables")
+   846→   846→}
+   847→   847→
+   848→   848→model GoldSourceCoverage {
+   849→   849→  id                  Int    @id @default(autoincrement())
+   850→   850→  dqTable             String
+   851→   851→  dqRows              Int
+   852→   852→  selectedColumns     String
+   853→   853→  goldTables          String
+   854→   854→  useCases            String
+   855→   855→  silverContractSha   String
+   856→   856→
+   857→   857→  @@map("gold_source_coverage")
+   858→   858→}
+   859→   859→
+   860→   860→model AuditCampaignCrosswalk {
+   861→   861→  id                   Int    @id @default(autoincrement())
+   862→   862→  sourceSystem         String
+   863→   863→  sourceCampaignId     String
+   864→   864→  proposedCampaignKey  String
+   865→   865→  mappingStatus        String
+   866→   866→  evidence             String
+   867→   867→  sourceRecordCount    Int
+   868→   868→  dataMode             String
+   869→   869→  packVersion          String
+   870→   870→  mappingSourceSystem  String
+   871→   871→  campaignMatchToken   String
+   872→   872→
+   873→   873→  @@map("audit_campaign_crosswalk")
+   874→   874→}
+   875→   875→
+   876→   876→model AuditUnresolvedCampaignId {
+   877→   877→  id                       Int    @id @default(autoincrement())
+   878→   878→  mappingSourceSystem      String
+   879→   879→  campaignMatchToken       String
+   880→   880→  campaignResolutionStatus String
+   881→   881→  affectedRows             Int
+   882→   882→  modelTable               String
+   883→   883→
+   884→   884→  @@map("audit_unresolved_campaign_ids")
+   885→   885→}
+   886→   886→
+   887→   887→model BridgeCampaignApproved {
+   888→   888→  id                   Int    @id @default(autoincrement())
+   889→   889→  sourceSystem         String
+   890→   890→  sourceCampaignId     String
+   891→   891→  mappingSourceSystem  String
+   892→   892→  campaignMatchToken   String
+   893→   893→  campaignKey          String
+   894→   894→  approvalOrigin       String
+   895→   895→
+   896→   896→  @@map("bridge_campaign_approved")
+   897→   897→}
+   898→   898→
+   899→   899→model BridgeCampaignSource {
+   900→   900→  id                       Int    @id @default(autoincrement())
+   901→   901→  mappingSourceSystem      String
+   902→   902→  campaignMatchToken       String
+   903→   903→  proposedCampaignKey      String
+   904→   904→  enterpriseCandidateCount Int
+   905→   905→  sourceStatuses           String
+   906→   906→  decisionStatus           String
+   907→   907→  resolvedCampaignKey      String
+   908→   908→  approvalOrigin           String
+   909→   909→  resolutionStatus         String
+   910→   910→
+   911→   911→  @@map("bridge_campaign_source")
+   912→   912→}
+   913→   913→
+   914→   914→model RefSourceAcceptanceCheck {
+   915→   915→  checkId             String @id
+   916→   916→  acceptanceCriterion String
+   917→   917→  observedResult      String
+   918→   918→  expectedResult      String
+   919→   919→  status              String
+   920→   920→
+   921→   921→  @@map("ref_source_acceptance_check")
+   922→   922→}
+   923→   923→
+   924→   924→model RefFxRate {
+   925→   925→  id        Int      @id @default(autoincrement())
+   926→   926→  rateDate  DateTime
+   927→   927→  baseCcy   String
+   928→   928→  quoteCcy  String
+   929→   929→  rate      Float
+   930→   930→
+   931→   931→  @@map("ref_fx_rate")
+   932→   932→}
+   933→   933→
+   934→   934→model RefSalesTargetOverride {
+   935→   935→  id                        Int      @id @default(autoincrement())
+   936→   936→  targetMonth               DateTime
+   937→   937→  productId                 String
+   938→   938→  marketId                  String
+   939→   939→  planVersion               String
+   940→   940→  selectedFundedAccounts    Int
+   941→   941→  selectedContributionUsd   Float
+   942→   942→  rejectedFundedAccounts    Int
+   943→   943→  rejectedContributionUsd   Float
+   944→   944→  overrideStatus            String
+   945→   945→  reason                    String
+   946→   946→
+   947→   947→  @@map("ref_sales_target_override_candidate")
+   948→   948→}
+   949→   949→
+   950→   950→model SchemaColumn {
+   951→   951→  id         Int    @id @default(autoincrement())
+   952→   952→  tableName  String
+   953→   953→  columnName String
+   954→   954→  dataType   String
+   955→   955→  tableKind  String
+   956→   956→  domain     String
+   957→   957→
+   958→   958→  @@index([tableName])
+   959→   959→  @@map("schema_column")
+   960→   960→}
+   961→   961→
