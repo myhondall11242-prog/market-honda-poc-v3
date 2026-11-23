@@ -2,7 +2,9 @@
 // GET /api/experiments — A/B test readouts with two-proportion
 // z-tests (ExperimentsResponse contract; see src/lib/api-types.ts)
 // Query params are intentionally ignored: each experiment is
-// analyzed across its own begin/end window.
+// analyzed across its own window.
+// Sources: mart_demo_experiment_variant joined to
+// dim_web_experiment_variant (testKey + variantId) and dim_campaign.
 // ============================================================
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -36,32 +38,54 @@ function formatWindow(begin: Date, end: Date): string {
 export async function GET(req: Request) {
   const f = await parseFilters(req); // filters intentionally ignored for experiments
 
-  const [variantRows, campaigns] = await Promise.all([
-    db.experimentVariant.findMany({ orderBy: [{ experimentId: "asc" }, { id: "asc" }] }),
+  const [martRows, dimRows, campaigns] = await Promise.all([
+    db.experimentVariantMart.findMany({
+      orderBy: [{ experimentId: "asc" }, { variantId: "asc" }],
+    }),
+    db.webExperimentVariant.findMany(),
     db.campaign.findMany({ select: { campaignKey: true, campaignTitle: true } }),
   ]);
 
   const campaignTitle = new Map(campaigns.map((c) => [c.campaignKey, c.campaignTitle]));
-  const byExperiment = groupBy(variantRows, (r) => r.experimentId);
+  // dim_web_experiment_variant lookups: per (testKey|variantId) and per testKey.
+  const dimByVariant = new Map(dimRows.map((d) => [`${d.testKey}|${d.variantId}`, d]));
+  const dimByTest = new Map<string, typeof dimRows>();
+  for (const d of dimRows) {
+    const list = dimByTest.get(d.testKey) ?? [];
+    list.push(d);
+    dimByTest.set(d.testKey, list);
+  }
+  const byExperiment = groupBy(martRows, (r) => r.experimentId);
 
   const experiments: ExperimentsResponse["experiments"] = [];
 
   for (const [experimentId, rows] of byExperiment) {
     const head = rows[0];
-    const control = rows.find((r) => r.variant.toLowerCase() === "control");
+    const headDim =
+      dimByVariant.get(`${experimentId}|${head.variantId}`) ??
+      dimByTest.get(experimentId)?.[0];
+    const campaignKey = head.campaignKey;
+
+    const control = rows.find(
+      (r) => dimByVariant.get(`${experimentId}|${r.variantId}`)?.variant === "Control"
+    );
     const controlEligible = control?.eligibleUnits ?? 0;
     const controlConverted = control?.convertedUnits ?? 0;
     const controlRate = safeDiv(controlConverted, controlEligible);
 
     // Control first; stable sort keeps treatments in source order.
     const ordered = [...rows].sort((a, b) => {
-      const ac = a.variant.toLowerCase() === "control" ? 0 : 1;
-      const bc = b.variant.toLowerCase() === "control" ? 0 : 1;
+      const ac =
+        dimByVariant.get(`${experimentId}|${a.variantId}`)?.variant === "Control" ? 0 : 1;
+      const bc =
+        dimByVariant.get(`${experimentId}|${b.variantId}`)?.variant === "Control" ? 0 : 1;
       return ac - bc;
     });
 
     const variants: ExperimentVariantDto[] = ordered.map((r) => {
-      const isControl = r.variant.toLowerCase() === "control";
+      const dim = dimByVariant.get(`${experimentId}|${r.variantId}`);
+      const variantLabel = dim?.variant ?? r.variantId;
+      const isControl = variantLabel === "Control";
       const rate = safeDiv(r.convertedUnits, r.eligibleUnits);
       const liftAbs = isControl ? 0 : rate - controlRate;
       const liftRel = isControl ? 0 : safeDiv(rate - controlRate, controlRate);
@@ -71,22 +95,20 @@ export async function GET(req: Request) {
             .pValue;
       return {
         variantId: r.variantId,
-        variant: r.variant,
-        allocationPct: r.allocationPct,
+        variant: variantLabel,
+        allocationPct: Math.round(r.allocationFraction * 100),
         eligible: r.eligibleUnits,
         converted: r.convertedUnits,
         rate: round4(rate),
         liftAbs: round4(liftAbs),
         liftRel: round4(liftRel),
         significant: !isControl && pValue < 0.05,
-        confidence: round4(1 - pValue),
+        confidence: isControl ? 0 : round4(1 - pValue),
       };
     });
 
     const best = variants
-      .filter(
-        (v) => v.variant.toLowerCase() !== "control" && v.significant && v.liftRel > 0
-      )
+      .filter((v) => v.variant !== "Control" && v.significant && v.liftRel > 0)
       .reduce<ExperimentVariantDto | null>(
         (acc, v) => (!acc || v.liftRel > acc.liftRel ? v : acc),
         null
@@ -94,16 +116,16 @@ export async function GET(req: Request) {
 
     experiments.push({
       experimentId,
-      name: head.experimentName,
-      hypothesis: head.hypothesis,
-      primaryMetric: head.primaryMetric,
-      status: head.status,
-      ownerTeam: head.ownerTeam,
-      campaignKey: head.campaignKey,
-      campaignTitle: campaignTitle.get(head.campaignKey) ?? head.campaignKey,
-      window: formatWindow(head.beginDate, head.endDate),
+      name: headDim?.experimentName ?? head.campaignName,
+      hypothesis: headDim?.hypothesisText ?? "",
+      primaryMetric: headDim?.primaryMetric ?? head.primaryEvent,
+      status: headDim?.status ?? "Completed",
+      ownerTeam: headDim?.ownerTeam ?? "Unknown",
+      campaignKey,
+      campaignTitle: head.campaignName || campaignTitle.get(campaignKey) || campaignKey,
+      window: formatWindow(head.windowStart, head.windowEnd),
       variants,
-      bestVariant: best ? best.variant : null,
+      bestVariant: best ? best.variantId : null,
       bestLiftRel: best ? best.liftRel : 0,
     });
   }

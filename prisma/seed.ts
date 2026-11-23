@@ -1,673 +1,946 @@
 // ============================================================
-// Main seed orchestrator: generate -> marts -> governance -> insert
+// Seed for the gold_business schema (39 tables).
+// Source of structure: upload/07_gold_to_gold_business.csv
+// Generates a coherent 18-month story (2024-01-01 .. 2025-06-30):
+// paid media daily -> funnel -> funded customers -> relationship
+// value -> targets, plus offline/email/web/brand/experiments/
+// finance/vendor/ecom/reference tables.
 // Run: bun prisma/seed.ts
 // ============================================================
-import fs from "fs";
-import path from "path";
 import { PrismaClient } from "@prisma/client";
 import {
-  GLOBAL_END, GLOBAL_START, MARKET_BY_ID, monthKey, monthStarts, pick, ri, rr, chance, sha256ish, startOfMonth, weighted, d,
+  reseed, rr, ri, pick, weighted, chance, d, addDays, addMonths, startOfMonth, monthKey,
+  eachDate, monthStarts, GLOBAL_START, GLOBAL_END, MARKETS, REGIONS, SEGMENTS, PRODUCTS,
+  PLATFORMS, FORMATS, LANDING_PAGES,
 } from "./seed-support";
-import { genDimensions, genPaidMedia, genEmailSocial, genWebSessions, genOffline, nextId, GenCtx } from "./seed-generate";
-import {
-  genFunnel, genFinance, genBrandLift, genTargets, genEcom, genExperiments,
-} from "./seed-generate2";
 
 const db = new PrismaClient();
+reseed(20241123);
 
-function groupBy<T>(rows: T[], key: (r: T) => string): Map<string, T[]> {
-  const m = new Map<string, T[]>();
-  for (const r of rows) {
-    const k = key(r);
-    const arr = m.get(k) ?? [];
-    arr.push(r);
-    m.set(k, arr);
-  }
-  return m;
-}
+const round2 = (v: number) => Math.round(v * 100) / 100;
+const round4 = (v: number) => Math.round(v * 10000) / 10000;
+const MONTHS = monthStarts(GLOBAL_START, GLOBAL_END); // 18 month starts
+const DATES = eachDate(GLOBAL_START, GLOBAL_END); // 547 days
 
-// ---------- table metadata from the uploaded gold schema CSV ----------
-interface CsvRow { tableName: string; columnName: string; dataType: string }
-function readSchemaCsv(): CsvRow[] {
-  const p = path.join(__dirname, "data", "gold-schema.csv");
-  const lines = fs.readFileSync(p, "utf-8").split(/\r?\n/).filter(Boolean);
-  const out: CsvRow[] = [];
-  for (let i = 1; i < lines.length; i++) {
-    const parts = lines[i].split(",");
-    if (parts.length >= 4) out.push({ tableName: parts[1], columnName: parts[2], dataType: parts[3] });
-  }
-  return out;
+function slug(s: string) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
-
-function kindFor(table: string): string {
-  if (table.startsWith("dim_")) return "Dimension";
-  if (table.startsWith("fact_")) return "Fact";
-  if (table.startsWith("mart_")) return "Mart";
-  if (table.startsWith("bridge_")) return "Bridge";
-  if (table.startsWith("audit_")) return "Audit";
-  if (table.startsWith("gold_")) return "Metadata";
-  if (table.startsWith("ref_")) return "Reference";
-  return "Metadata";
-}
-function domainFor(table: string): string {
-  if (table.startsWith("dim_")) return "Conformed Dimensions";
-  if (table.startsWith("mart_")) return "Consumption Marts";
-  if (table.startsWith("audit_") || table.startsWith("bridge_")) return "Identity & Campaign Resolution";
-  if (table.startsWith("gold_") || table.startsWith("ref_")) return "Platform Metadata";
-  const map: [string, string][] = [
-    ["paid", "Marketing Performance"], ["vendor_delivery", "Marketing Performance"],
-    ["web", "Digital Engagement"], ["email", "Digital Engagement"], ["social", "Digital Engagement"], ["mobile", "Digital Engagement"],
-    ["direct_mail", "Omnichannel"], ["billboard", "Omnichannel"], ["dooh", "Omnichannel"], ["broadcast", "Omnichannel"],
-    ["call", "Omnichannel"], ["branch", "Omnichannel"], ["referral", "Omnichannel"], ["offline", "Omnichannel"], ["programmatic", "Omnichannel"],
-    ["crm", "Customer Acquisition"], ["banking", "Customer Acquisition"], ["consent", "Customer Acquisition"],
-    ["relationship", "Revenue & Contribution"],
-    ["invoice", "Finance Reconciliation"], ["gl_posting", "Finance Reconciliation"], ["finance", "Finance Reconciliation"],
-    ["sales_target", "Planning & Targets"],
-    ["brand", "Brand & Advanced"], ["experiment", "Experimentation"],
-    ["ecom", "E-Commerce"],
-  ];
-  for (const [k, v] of map) if (table.includes(k)) return v;
-  return "Core";
-}
-function hashCount(s: string, salt = 7): number {
+function hashToken(s: string, salt = 11): number {
   let h = salt;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 1000003;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 999983;
   return h;
 }
 
-const GRAINS: Record<string, string> = {
-  dim_campaign: "campaign_key", dim_customer: "customer_id", dim_product: "product_id", dim_date: "calendar_date",
-  dim_market: "market_id", dim_region: "region_id", dim_branch: "branch_code", dim_customer_segment: "segment_id",
-  dim_ecom_product: "sku", dim_paid_ad: "ad_id",
-  fact_paid_ad_delivery_daily: "ad_id, report_date", fact_paid_submission: "submission_id", fact_paid_reach_window: "ad_id, window_type",
-  fact_web_session: "ga_session_id", fact_email_daily: "cmpgn_id, send_dt", fact_social_post_snapshot: "post_key",
-  fact_crm_lead: "lead_number", fact_banking_application: "application_ref", fact_banking_account: "relationship_account_ref",
-  fact_banking_relationship_monthly: "relationship_account_ref, value_snapshot_month",
-  fact_direct_mail_order: "order_no", fact_direct_mail_fulfillment: "recipient_job_id", fact_direct_mail_response: "response_key",
-  fact_billboard_booking: "booking_ref", fact_billboard_delivery: "vendor_report_id",
-  fact_dooh_order: "order_id", fact_dooh_play: "play_log_key",
-  fact_broadcast_plan_line: "media_plan_line", fact_broadcast_as_run: "as_run_id",
-  fact_call: "call_id", fact_branch_event: "event_code", fact_branch_registration: "registration_id", fact_referral: "referral_event_id",
-  fact_vendor_delivery: "source_table, report_date, breakdown_key", fact_vendor_invoice_line: "invoice_line_id",
-  fact_marketing_gl_posting: "gl_batch_id, post_date, account_code", fact_demo_finance_reconciliation: "finance_link_id",
-  fact_brand_lift_survey: "survey_wave_id", fact_sales_target_monthly: "target_month, product_id, market_id, plan_version",
-  fact_ecom_order: "order_id", fact_ecom_order_item: "order_item_id", dim_demo_experiment_variant: "experiment_id, variant_id",
-  mart_demo_submission_funnel: "campaign_key, submission_month", mart_new_funded_customers_monthly: "acquisition_month, product_id, market_id, segment_id",
-  mart_demo_relationship_value_monthly: "campaign_key, value_month, product_id, market_id",
-  mart_sales_target_attainment_monthly: "target_month, product_id, market_id",
-  mart_direct_mail_performance_monthly: "mail_month, campaign, addr_market",
-  mart_offline_activity_monthly: "observation_month, source_channel, campaign, metric",
-  mart_campaign_attribution_coverage: "report_month, platform, resolution_status",
-  gold_entity_catalog: "gold_table", gold_mart_catalog: "mart_table", schema_column: "table_name, column_name",
-};
+// ---------- campaign plan ----------
+const INITIATIVES = ["Customer Acquisition", "Cross-Sell", "Product Launch", "Brand Awareness", "Retention"] as const;
+const OWNERS = ["R. Sharma", "M. Chen", "J. Alvarez", "K. Nguyen", "S. Patel", "L. Johnson", "D. Kim", "A. Brooks", "T. Rivera", "P. Okafor"];
+const CAMPAIGN_TITLES = [
+  "Spring Checking Acquisition", "High-Yield Savings Push", "Rewards Card Blitz", "Auto Loan Rate Event", "Mortgage Pre-Approval Drive",
+  "Personal Loan Consolidation", "CD Ladder Campaign", "Home Equity Access", "Business Banking Starter", "Wealth Advisory Intro",
+  "Summer Checking Boost", "Student Account Refresh", "Fall Savings Sprint", "Credit Builder Card", "Auto Refinance Wave",
+  "First-Time Homebuyer", "Holiday CD Special", "Year-End Tax Prep Loans", "New Year Financial Wellness", "Spring Mortgage Season",
+  "Small Business Lending Week", "Premium Card Upgrade", "Money Market Momentum", "Green Auto EV Loans", "Home Improvement Loans",
+  "Digital Banking Adoption", "Overdraft Protection Plus", "Savings Goal Tracker", "Joint Account Families", "Senior CD Ladder",
+  "Grad Starter Accounts", "Travel Rewards Card", "Local Business Spotlight", "Community Reinvestment", "Veteran Banking Package",
+  "Teacher Appreciation Banking", "Healthcare Professional Loans", "Tech Worker Mortgage", "Remote Worker Banking", "Zelle Adoption Push",
+  "Card Rewards Redemption", "Branch Grand Opening Tour", "Financial Literacy Month", "Rate Lock Window", "Portfolio Review Season",
+];
 
-async function insertAll(model: { createMany: (a: { data: unknown[] }) => Promise<unknown> }, rows: unknown[], label: string, chunk = 800) {
-  for (let i = 0; i < rows.length; i += chunk) {
-    await model.createMany({ data: rows.slice(i, i + chunk) });
-  }
-  console.log(`  ${label}: ${rows.length} rows`);
+interface Cmp {
+  key: string; title: string; name: string; initiative: string; productCd: string; productId: string;
+  scope: string; start: Date; end: Date; budget: number; platform: string; format: string;
+  owner: string; valueUsd: number; sourceCampaignId: string;
 }
+const PAID_PLATFORMS = PLATFORMS.filter((p) => ["Google Ads", "Meta Ads", "LinkedIn Ads", "TikTok Ads", "The Trade Desk", "YouTube Ads"].includes(p.platform));
+const campaigns: Cmp[] = CAMPAIGN_TITLES.map((title, i) => {
+  const product = weighted(PRODUCTS.map((p) => [p, p.weight] as [typeof p, number]));
+  const platformCfg = PAID_PLATFORMS[i % PAID_PLATFORMS.length];
+  const format = weighted(Object.entries(FORMATS).map(([f, w]) => [f, w] as [string, number]));
+  const start = addMonths(GLOBAL_START, ri(0, 14));
+  const end = addDays(start, ri(60, 150));
+  const key = `CMP-${1001 + i}`;
+  return {
+    key, title, name: `${slug(title)}-2024`,
+    initiative: INITIATIVES[i % INITIATIVES.length],
+    productCd: product.productId.replace("PRD-", "CD-"),
+    productId: product.productId,
+    scope: chance(0.4) ? "National" : "Regional",
+    start, end: end > GLOBAL_END ? GLOBAL_END : end,
+    budget: ri(60, 420) * 1000,
+    platform: platformCfg.platform, format,
+    owner: pick(OWNERS), valueUsd: product.estimatedValueUsd,
+    sourceCampaignId: `${slug(platformCfg.platform).slice(0, 3)}-${hashToken(key)}`,
+  };
+});
+
+// offline assignments (by campaign index)
+const dmCampaigns = campaigns.slice(0, 8);
+const billboardCampaigns = campaigns.slice(8, 14);
+const doohCampaigns = campaigns.slice(14, 18);
+const tvCampaigns = campaigns.slice(18, 23);
+const radioCampaigns = campaigns.slice(23, 26);
+const callCampaigns = campaigns.slice(0, 10);
+const branchCampaigns = campaigns.slice(26, 32);
+const referralCampaigns = campaigns.slice(32, 37);
+const emailParentCampaigns = campaigns.slice(37, 43);
+const brandCampaigns = campaigns.slice(0, 11);
+const experimentCampaigns = campaigns.slice(5, 17);
 
 async function main() {
-  const t0 = Date.now();
-  console.log("Seeding gold layer (deterministic synthetic data)...");
+  console.log("Seeding gold_business (39 tables)...");
 
-  // ---------- wipe ----------
-  console.log("Clearing existing data...");
-  await db.schemaColumn.deleteMany();
-  await db.refSalesTargetOverride.deleteMany();
-  await db.refFxRate.deleteMany();
-  await db.refSourceAcceptanceCheck.deleteMany();
-  await db.bridgeCampaignSource.deleteMany();
-  await db.bridgeCampaignApproved.deleteMany();
-  await db.auditUnresolvedCampaignId.deleteMany();
-  await db.auditCampaignCrosswalk.deleteMany();
-  await db.goldSourceCoverage.deleteMany();
-  await db.goldUseCaseTable.deleteMany();
-  await db.goldMartCatalog.deleteMany();
-  await db.goldEntityCatalog.deleteMany();
-  await db.attributionCoverageMart.deleteMany();
-  await db.campaignSpendMonthly.deleteMany();
-  await db.offlineActivityMart.deleteMany();
-  await db.directMailPerformanceMart.deleteMany();
-  await db.salesTargetAttainmentMart.deleteMany();
-  await db.relationshipValueMart.deleteMany();
-  await db.newFundedCustomersMart.deleteMany();
-  await db.submissionFunnelMart.deleteMany();
-  await db.experimentVariant.deleteMany();
-  await db.ecomOrderItem.deleteMany();
-  await db.ecomOrder.deleteMany();
-  await db.salesTargetMonthly.deleteMany();
-  await db.brandLiftSurvey.deleteMany();
-  await db.financeReconciliation.deleteMany();
-  await db.marketingGlPosting.deleteMany();
-  await db.vendorInvoiceLine.deleteMany();
-  await db.vendorDelivery.deleteMany();
-  await db.referral.deleteMany();
-  await db.branchRegistration.deleteMany();
-  await db.branchEvent.deleteMany();
-  await db.callRecord.deleteMany();
-  await db.broadcastAsRun.deleteMany();
-  await db.broadcastPlanLine.deleteMany();
-  await db.doohPlay.deleteMany();
-  await db.doohOrder.deleteMany();
-  await db.billboardDelivery.deleteMany();
-  await db.billboardBooking.deleteMany();
-  await db.directMailResponse.deleteMany();
-  await db.directMailFulfillment.deleteMany();
-  await db.directMailOrder.deleteMany();
-  await db.relationshipMonthly.deleteMany();
-  await db.bankingAccount.deleteMany();
-  await db.bankingApplication.deleteMany();
-  await db.crmLead.deleteMany();
-  await db.paidSubmission.deleteMany();
-  await db.paidAdDeliveryDaily.deleteMany();
-  await db.socialPostSnapshot.deleteMany();
-  await db.emailDaily.deleteMany();
-  await db.webSession.deleteMany();
-  await db.ecomProduct.deleteMany();
-  await db.dateDim.deleteMany();
-  await db.branch.deleteMany();
-  await db.customer.deleteMany();
-  await db.customerSegment.deleteMany();
-  await db.region.deleteMany();
-  await db.market.deleteMany();
-  await db.product.deleteMany();
-  await db.campaign.deleteMany();
+  // ---------- clean ----------
+  const tables = [
+    "sourceAcceptanceCheck", "salesTargetOverrideCandidate", "fxRate",
+    "vendorMediaDaily", "ecomOrdersMonthly", "financeReconciliationMonthly", "campaignAttributionCoverage",
+    "brandSurveyWave", "offlineActivityMonthly", "directMailPerformanceMonthly", "salesTargetAttainmentMonthly",
+    "relationshipValueMonthly", "newFundedCustomersMonthly", "bankingFundedAccountsMonthly", "emailEngagementDaily", "websiteEngagementDaily",
+    "submissionFunnelMart", "paidReachWindow", "paidMediaDaily", "experimentVariantMart",
+    "webExperimentVariant", "vendorCampaign", "socialCampaign", "programmaticCreative", "paidSourceCampaign",
+    "paidAd", "emailCampaign", "ecomProduct", "experimentVariantDim", "demoCustomer", "zipGeography",
+    "customer", "dateDim", "campaign", "branch", "market", "region", "product", "customerSegment",
+  ];
+  for (const t of tables) {
+    await (db as any)[t].deleteMany();
+  }
 
-  // ---------- generate ----------
-  console.log("Generating dimensions...");
-  const dims = genDimensions();
-  const ctx: GenCtx = {
-    campaigns: dims.campaigns, customers: dims.customers, newCustomers: [], delivery: [], submissions: [],
-    opportunities: [], spendByCampaignMonth: new Map(), zipPool: dims.zipPool, branchByMarket: dims.branchByMarket,
-    seq: dims.seq, campaignBlueprints: dims.campaignBlueprints, sourceCampaignIds: {},
+  // ---------- reference / dims ----------
+  await db.region.createMany({ data: REGIONS.map((r) => ({ regionId: r.regionId, regionName: r.regionName, regionDescription: r.regionDescription, isSynthetic: false, recordOrigin: "conformed_master" })) });
+
+  await db.market.createMany({
+    data: MARKETS.map((m) => ({
+      marketId: m.marketId, marketDisplayName: m.marketDisplayName, stateAbbr: m.stateAbbr, salesRegion: m.salesRegion,
+      marketTier: m.marketTier, recordOrigin: "conformed_master", regionId: m.regionId, primaryCity: m.primaryCity, isSynthetic: false,
+    })),
+  });
+
+  await db.branch.createMany({
+    data: MARKETS.flatMap((m, mi) =>
+      Array.from({ length: 3 }, (_, bi) => ({
+        branchCode: `BR-${m.stateAbbr}${mi + 1}${bi + 1}`,
+        branchName: `${m.primaryCity} ${["Downtown", "Westside", "Riverside"][bi]} Branch`,
+        marketCode: m.marketId, marketName: m.marketDisplayName, stateCode: m.stateAbbr,
+        branchType: pick(["Full Service", "Financial Center", "In-Store"]),
+        openStatus: mi === 8 && bi === 2 ? "Closed" : "Open",
+        latitude: round4(25 + rand0() * 20), longitude: round4(-120 + rand0() * 40),
+        regionId: m.regionId, isSynthetic: false,
+      }))
+    ),
+  });
+  function rand0() { return rr(0, 1); }
+
+  await db.customerSegment.createMany({
+    data: SEGMENTS.map((s) => ({
+      segmentId: s.segmentId, segment: s.segment, segmentGroup: s.segmentGroup, segmentDescription: s.segmentDescription,
+      suggestedMessageTheme: s.suggestedMessageTheme, isSynthetic: false, recordOrigin: "gold_segment_master",
+    })),
+  });
+
+  await db.product.createMany({
+    data: PRODUCTS.map((p) => ({
+      productId: p.productId, productName: p.productName, productFamily: p.productFamily, productType: p.productType,
+      primarySuccessEvent: p.primarySuccessEvent, unitEconomicsNote: `Avg balance $${p.avgBalance.toLocaleString()} · spread ${(p.spreadApr * 100).toFixed(2)}% APR · fee $${p.monthlyFee}/mo`,
+      productCd: `CD-${p.productId.slice(4)}`, prodNm: p.productName.toUpperCase(), isActive: true,
+      effectiveDate: d("2023-12-01"), productCategory: p.productCategory, estimatedValueUsd: p.estimatedValueUsd,
+      estimatedValueCurrency: "USD", estimatedValuePeriodMonths: 36, estimatedValueBasis: "36-month contribution model", isSynthetic: false,
+    })),
+  });
+
+  // zip geography
+  const zips: { zipCode: number; city: string; stateAbbr: string; marketId: string; marketName: string; regionId: string; region: string; marketTier: string; zip3: number; isSynthetic: boolean; recordOrigin: string; geographyNote: string | null }[] = [];
+  MARKETS.forEach((m, mi) => {
+    const suburbs = ["Riverside", "Northgate", "Lakeview", "Highland", "Midtown", "Eastgate"];
+    for (let z = 0; z < 10; z++) {
+      const base = 10000 + mi * 9000 + z * 37;
+      zips.push({
+        zipCode: base, city: z === 0 ? m.primaryCity : suburbs[z % suburbs.length], stateAbbr: m.stateAbbr,
+        marketId: m.marketId, marketName: m.marketDisplayName, regionId: m.regionId,
+        region: REGIONS.find((r) => r.regionId === m.regionId)!.regionName, marketTier: m.marketTier,
+        zip3: Math.floor(base / 100), isSynthetic: false, recordOrigin: "usps_zip_master",
+        geographyNote: z === 9 ? "Partial-coverage ZIP shared with adjacent market" : null,
+      });
+    }
+  });
+  await db.zipGeography.createMany({ data: zips });
+
+  // date dim
+  const HOLIDAYS: Record<string, string> = {
+    "2024-01-01": "New Year's Day", "2024-01-15": "Martin Luther King Jr. Day", "2024-02-19": "Presidents' Day",
+    "2024-05-27": "Memorial Day", "2024-06-19": "Juneteenth", "2024-07-04": "Independence Day",
+    "2024-09-02": "Labor Day", "2024-10-14": "Columbus Day", "2024-11-11": "Veterans Day", "2024-11-28": "Thanksgiving",
+    "2024-12-25": "Christmas Day", "2025-01-01": "New Year's Day", "2025-01-20": "Martin Luther King Jr. Day",
+    "2025-02-17": "Presidents' Day", "2025-05-26": "Memorial Day", "2025-06-19": "Juneteenth",
   };
-
-  console.log("Generating paid media delivery & submissions...");
-  genPaidMedia(ctx);
-  console.log(`  delivery rows: ${ctx.delivery.length}, submission placeholders: ${ctx.submissions.length}`);
-
-  console.log("Generating email & social...");
-  const { emailRows, socialRows } = genEmailSocial(ctx);
-
-  console.log("Generating offline channels...");
-  const offline = genOffline(ctx);
-  console.log(`  opportunities total: ${ctx.opportunities.length}`);
-
-  console.log("Generating web sessions...");
-  const webSessions = genWebSessions(ctx);
-
-  console.log("Generating funnel (leads -> applications -> accounts -> relationship value)...");
-  const funnel = genFunnel(ctx);
-  console.log(`  leads: ${funnel.leads.length}, applications: ${funnel.applications.length}, accounts: ${funnel.accounts.length}, relationships: ${funnel.relationships.length}`);
-
-  const campaignChannel = new Map(ctx.campaigns.map((c) => [c.campaignKey, c.channelGroup]));
-  const campaignPlatform = new Map(ctx.campaigns.map((c) => [c.campaignKey, c.platform ?? null]));
-  const campaignTitle = new Map(ctx.campaigns.map((c) => [c.campaignKey, c.campaignTitle]));
-
-  console.log("Generating finance (vendor delivery, invoices, GL, reconciliation)...");
-  const finance = genFinance(ctx, campaignChannel, campaignPlatform);
-
-  console.log("Generating brand lift surveys...");
-  const brandCampaignKeys = ["CMP-4001", "CMP-5001", "CMP-6001", "CMP-6002", "CMP-6003", "CMP-8201", "CMP-8202", "CMP-1017", "CMP-5002", "CMP-4002", "CMP-4003"];
-  const brandRows = genBrandLift(ctx, brandCampaignKeys);
-
-  // actual funded accounts by month/product/market (for targets)
-  const actualKey = (m: string, p: string, mk: string) => `${m}|${p}|${mk}`;
-  const actualFunded = new Map<string, number>();
-  const actualOpened = new Map<string, number>();
-  for (const a of funnel.accounts) {
-    const mk = actualKey(monthKey(a.openedDate), a.productId, a.marketId);
-    actualOpened.set(mk, (actualOpened.get(mk) ?? 0) + 1);
-    if (a.fundedFlag) actualFunded.set(mk, (actualFunded.get(mk) ?? 0) + 1);
-  }
-
-  console.log("Generating sales targets & overrides & FX...");
-  const { targets, overrides, fx } = genTargets(ctx, actualFunded);
-
-  console.log("Generating e-commerce...");
-  const ecom = genEcom(ctx, dims.ecomProductRows);
-
-  console.log("Generating experiments...");
-  const experimentRows = genExperiments(ctx);
-
-  // ---------- marts ----------
-  console.log("Computing gold marts...");
-
-  // mart_demo_submission_funnel
-  const leadQualById = new Map(funnel.leads.map((l) => [l.leadNumber, l.qualificationStatus]));
-  const appStatusById = new Map(funnel.applications.map((a) => [a.applicationRef, a.applicationStatus]));
-  const accFundedById = new Map(funnel.accounts.map((a) => [a.accountRef, a.fundedFlag]));
-  const funnelMart = [...groupBy(funnel.submissionsFinal, (s) => `${s.campaignKey ?? "UNATTRIBUTED"}|${monthKey(s.submittedAt)}`)].map(([k, rows]) => {
-    const [ck, mk] = k.split("|");
-    const eligible = rows.filter((r) => !r.isDuplicate);
-    return {
-      campaignKey: ck, campaignName: campaignTitle.get(ck) ?? "Unattributed", submissionMonth: startOfMonth(d(`${mk}-01`)),
-      platform: campaignPlatform.get(ck) ?? "Cross-Channel", submissions: rows.length,
-      duplicateSubmissions: rows.length - eligible.length, eligibleSubmissions: eligible.length,
-      withoutCrmMatch: eligible.filter((r) => !r.leadId).length,
-      withLeads: eligible.filter((r) => r.leadId).length,
-      withQualifiedLeads: eligible.filter((r) => r.leadId && leadQualById.get(r.leadId) === "Qualified").length,
-      withApplications: eligible.filter((r) => r.applicationId).length,
-      withApprovedApplications: eligible.filter((r) => r.applicationId && appStatusById.get(r.applicationId) === "Approved").length,
-      withOpenedAccounts: eligible.filter((r) => r.accountId).length,
-      withFundedAccounts: eligible.filter((r) => r.accountId && accFundedById.get(r.accountId)).length,
-    };
+  await db.dateDim.createMany({
+    data: DATES.map((dt) => {
+      const dow = dt.getUTCDay();
+      const iso = dt.toISOString().slice(0, 10);
+      return {
+        calendarDate: dt, calendarYear: dt.getUTCFullYear(), calendarQuarter: Math.floor(dt.getUTCMonth() / 3) + 1,
+        monthStart: startOfMonth(dt), weekStart: addDays(dt, -dow), isWeekend: dow === 0 || dow === 6,
+        holidayName: HOLIDAYS[iso] ?? null, isBankHoliday: HOLIDAYS[iso] !== undefined,
+      };
+    }),
   });
 
-  // mart_new_funded_customers_monthly
-  const customerSegment = new Map([...dims.customers, ...ctx.newCustomers].map((c) => [c.customerId, c.segmentId]));
-  const newFundedMart = [...groupBy(funnel.accounts.filter((a) => a.fundedFlag && a.newToBankFlag), (a) => `${monthKey(a.openedDate)}|${a.productId}|${a.marketId}|${customerSegment.get(a.customerId) ?? "SEG-01"}|${a.campaignKey ?? "UNATTRIBUTED"}`)]
-    .map(([k, rows]) => {
-      const [mk, pid, mid, sid, ck] = k.split("|");
-      return {
-        acquisitionMonth: startOfMonth(d(`${mk}-01`)), productId: pid, marketId: mid, segmentId: sid, campaignKey: ck,
-        newFundedCustomers: rows.length,
-      };
-    });
-
-  // mart_demo_relationship_value_monthly
-  const accountByKey = new Map(funnel.accounts.map((a) => [a.accountRef, a]));
-  const relValueMart = [...groupBy(funnel.relationships, (r) => `${accountByKey.get(r.accountRef)?.campaignKey ?? "UNATTRIBUTED"}|${monthKey(r.valueSnapshotMonth)}|${r.productId}|${r.marketId}`)]
-    .map(([k, rows]) => {
-      const [ck, mk, pid, mid] = k.split("|");
-      return {
-        campaignKey: ck, campaignName: campaignTitle.get(ck) ?? "Unattributed", valueMonth: startOfMonth(d(`${mk}-01`)),
-        productId: pid, marketId: mid, valueStatus: "Observed", observedAccounts: new Set(rows.map((r) => r.accountRef)).size,
-        netInterestIncomeUsd: Math.round(rows.reduce((s, r) => s + r.netInterestIncomeUsd, 0) * 100) / 100,
-        netContributionUsd: Math.round(rows.reduce((s, r) => s + r.netContributionUsd, 0) * 100) / 100,
-      };
-    });
-
-  // mart_sales_target_attainment_monthly
-  const attainmentMart = targets.map((t) => {
-    const mk = actualKey(monthKey(t.targetMonth), t.productId, t.marketId);
-    const opened = actualOpened.get(mk) ?? 0;
-    const funded = actualFunded.get(mk) ?? 0;
-    return {
-      targetMonth: t.targetMonth, productId: t.productId, marketId: t.marketId, planVersion: t.planVersion,
-      targetFundedAccounts: t.targetFundedAccounts, targetContributionUsd: t.targetContributionUsd,
-      openedAccounts: opened, fundedAccounts: funded, fundedAccountGap: t.targetFundedAccounts - funded,
-      fundedAccountAttainment: Math.min(3, Math.round((funded / t.targetFundedAccounts) * 1000) / 1000),
-    };
+  // campaigns
+  await db.campaign.createMany({
+    data: campaigns.map((c) => ({
+      campaignKey: c.key, campaignTitle: c.title, initiativeType: c.initiative, productCd: c.productCd,
+      marketScope: c.scope, planCurrency: "USD", startDt: c.start, endDt: c.end, approvalStatus: "Approved",
+      businessOwner: c.owner, campaignNotes: `${c.initiative} flight for ${c.title}.`,
+      productId: c.productId, productCategory: PRODUCTS.find((p) => p.productId === c.productId)!.productCategory,
+      estimatedValueUsd: c.valueUsd, plannedBudgetNew: c.budget, campaignName: c.name,
+      campaignStartDate: c.start, campaignEndDate: c.end,
+    })),
   });
 
-  // mart_direct_mail_performance_monthly
-  const dmRespByJob = new Map(offline.dmResponses.map((r) => [r.recipientJobId, r]));
-  const dmPerfMart = [...groupBy(offline.dmFulfillment, (f) => `${monthKey(f.mailDate)}|${f.campaignKey}|${f.addrMarket}`)]
-    .map(([k, rows]) => {
-      const [mk, ck, market] = k.split("|");
-      const delivered = rows.filter((r) => r.mailStatus === "Delivered");
-      return {
-        mailMonth: startOfMonth(d(`${mk}-01`)), campaignKey: ck, addrMarket: market, mailJobs: rows.length,
-        deliveredJobs: delivered.length, deliveredJobsWithResponse: delivered.filter((r) => r.responded).length,
-        deliveredJobsWithQrScan: delivered.filter((r) => r.qrScanned).length,
-        linkedResponseEvents: delivered.filter((r) => r.responded).length,
-        postageUsd: Math.round(rows.reduce((s, r) => s + r.postageUsd, 0) * 100) / 100,
-      };
-    });
+  // ---------- paid media daily (core digital fact-ish mart) ----------
+  interface PaidRow { campaignKey: string; reportDate: Date; sourceCampaignId: string; platform: string; format: string; currency: string; packVersion: string; activeAds: number; impressions: number; linkClicks: number; responseStarts: number; reportedResponseSubmissions: number; spendUsd: number; linkClickRate: number; campaignName: string }
+  const paidRows: PaidRow[] = [];
+  const campaignSpend = new Map<string, number>();
+  const campaignSubmissions = new Map<string, number>();
+  const campaignPlatformImpressions = new Map<string, number>();
+  for (const c of campaigns) {
+    const pcfg = PAID_PLATFORMS.find((p) => p.platform === c.platform)!;
+    const days = eachDate(c.start, c.end).filter((_, i) => i % 2 === 0 || chance(0.3)); // ~60% of days
+    let spend = 0; let subs = 0; let imps = 0;
+    for (const day of days) {
+      // target daily spend directly, derive clicks/impressions from platform economics
+      const spendDay = ri(700, 2600);
+      const clicks = Math.max(6, Math.round((spendDay / pcfg.cpc) * rr(0.8, 1.2)));
+      const impsDay = Math.max(clicks + 50, Math.round(clicks / (pcfg.ctr * rr(0.7, 1.4))));
+      const submissions = Math.max(0, Math.round(clicks * rr(0.006, 0.018)));
+      const starts = Math.round(submissions / rr(0.3, 0.55));
+      paidRows.push({
+        campaignKey: c.key, reportDate: day, sourceCampaignId: c.sourceCampaignId, platform: c.platform,
+        format: c.format, currency: "USD", packVersion: "v2.1.0", activeAds: ri(2, 7),
+        impressions: impsDay, linkClicks: clicks, responseStarts: starts,
+        reportedResponseSubmissions: submissions, spendUsd: round2(spendDay),
+        linkClickRate: round4(clicks / impsDay), campaignName: c.title,
+      });
+      spend += spendDay; subs += submissions; imps += impsDay;
+    }
+    campaignSpend.set(c.key, round2(spend));
+    campaignSubmissions.set(c.key, subs);
+    campaignPlatformImpressions.set(c.key, imps);
+  }
+  for (let i = 0; i < paidRows.length; i += 2000) await db.paidMediaDaily.createMany({ data: paidRows.slice(i, i + 2000) });
+  console.log(`  paid_media_daily: ${paidRows.length}`);
 
-  // mart_offline_activity_monthly
-  const offlineMartRows: { observationMonth: Date; sourceChannel: string; campaignKey: string; geographyValue: string; metric: string; metricValue: number }[] = [];
-  {
-    const dmMonthly = groupBy(offline.dmFulfillment.filter((f) => f.mailStatus === "Delivered"), (f) => `${monthKey(f.mailDate)}|${f.campaignKey}`);
-    for (const [k, rows] of dmMonthly) {
-      const [mk, ck] = k.split("|");
-      offlineMartRows.push({ observationMonth: startOfMonth(d(`${mk}-01`)), sourceChannel: "Direct Mail", campaignKey: ck, geographyValue: "All Markets", metric: "mail_pieces_delivered", metricValue: rows.length });
-      offlineMartRows.push({ observationMonth: startOfMonth(d(`${mk}-01`)), sourceChannel: "Direct Mail", campaignKey: ck, geographyValue: "All Markets", metric: "responses", metricValue: rows.filter((r) => r.responded).length });
-    }
-    const bbMonthly = groupBy(offline.billboardDelivery, (b) => `${monthKey(b.weekStart)}|${b.campaignKey}`);
-    for (const [k, rows] of bbMonthly) {
-      const [mk, ck] = k.split("|");
-      offlineMartRows.push({ observationMonth: startOfMonth(d(`${mk}-01`)), sourceChannel: "OOH", campaignKey: ck, geographyValue: "All Markets", metric: "billboard_impressions", metricValue: rows.reduce((s, r) => s + r.reportedImpressions, 0) });
-    }
-    const doohMonthly = groupBy(offline.doohPlays, (b) => `${monthKey(b.playWeek)}|${b.campaignKey}`);
-    for (const [k, rows] of doohMonthly) {
-      const [mk, ck] = k.split("|");
-      offlineMartRows.push({ observationMonth: startOfMonth(d(`${mk}-01`)), sourceChannel: "DOOH", campaignKey: ck, geographyValue: "All Markets", metric: "dooh_plays", metricValue: rows.reduce((s, r) => s + r.playCount, 0) });
-    }
-    const tvAired = offline.broadcastAsRun.filter((b) => b.airStatus === "Aired");
-    const tvMonthly = groupBy(tvAired, (b) => `${monthKey(b.actualTime)}|${b.campaignKey}`);
-    for (const [k, rows] of tvMonthly) {
-      const [mk, ck] = k.split("|");
-      offlineMartRows.push({ observationMonth: startOfMonth(d(`${mk}-01`)), sourceChannel: "Broadcast", campaignKey: ck, geographyValue: "All Markets", metric: "tv_spots_aired", metricValue: rows.length });
-      offlineMartRows.push({ observationMonth: startOfMonth(d(`${mk}-01`)), sourceChannel: "Broadcast", campaignKey: ck, geographyValue: "All Markets", metric: "tv_estimated_reach", metricValue: rows.reduce((s, r) => s + r.estimatedReach, 0) });
-    }
-    const callMonthly = groupBy(offline.calls, (c) => `${monthKey(c.callStartTime)}|${c.campaignKey ?? "CMP-8001"}`);
-    for (const [k, rows] of callMonthly) {
-      const [mk, ck] = k.split("|");
-      offlineMartRows.push({ observationMonth: startOfMonth(d(`${mk}-01`)), sourceChannel: "Call Center", campaignKey: ck, geographyValue: "All Markets", metric: "calls_connected", metricValue: rows.filter((r) => r.disposition === "Connected" || r.disposition === "Converted").length });
-    }
-    const attMonthly = groupBy(offline.branchRegs.filter((r) => r.attendanceStatus === "Attended"), (r) => `${monthKey(r.registrationDate)}|${r.campaignKey ?? "CMP-7001"}`);
-    for (const [k, rows] of attMonthly) {
-      const [mk, ck] = k.split("|");
-      offlineMartRows.push({ observationMonth: startOfMonth(d(`${mk}-01`)), sourceChannel: "Branch", campaignKey: ck, geographyValue: "All Markets", metric: "branch_attendees", metricValue: rows.length });
+  // ---------- reach windows ----------
+  const reachRows: { campaignKey: string; reachScope: string; platform: string; sourceCampaignId: string; format: string; adId: string; windowType: string; windowStart: Date; windowEnd: Date; uniqueReach: number; impressions: number; reachMethod: string; dataMode: string; packVersion: string; campaignName: string }[] = [];
+  for (const c of campaigns) {
+    const totalImps = campaignPlatformImpressions.get(c.key)!;
+    for (const wt of ["7-day", "28-day"]) {
+      reachRows.push({
+        campaignKey: c.key, reachScope: "NATIONAL", platform: c.platform, sourceCampaignId: c.sourceCampaignId,
+        format: c.format, adId: `${c.key}-ROLLUP`, windowType: wt,
+        windowStart: wt === "7-day" ? addDays(c.end, -7) : addDays(c.end, -28), windowEnd: c.end,
+        uniqueReach: Math.round(totalImps * (wt === "7-day" ? rr(0.05, 0.12) : rr(0.16, 0.32))),
+        impressions: totalImps, reachMethod: "platform_reported_unique_users", dataMode: "SYNTHETIC",
+        packVersion: "v2.1.0", campaignName: c.title,
+      });
     }
   }
+  await db.paidReachWindow.createMany({ data: reachRows });
 
-  // mart_campaign_attribution_coverage
-  const coverageMart: { reportMonth: Date; platform: string; currency: string; campaignResolutionStatus: string; sourceRowCount: number; distinctSourceCampaigns: number; spendAmount: number }[] = [];
-  {
-    const vdMonthly = groupBy(finance.vendorDelivery, (v) => `${monthKey(v.reportDate)}|${v.platform}`);
-    for (const [k, rows] of vdMonthly) {
-      const [mk, platform] = k.split("|");
-      const spend = rows.reduce((s, r) => s + r.spendAmount, 0);
-      const distinct = new Set(rows.map((r) => r.sourceCampaignId)).size;
-      const splits: [string, number][] = [["resolved", 0.88], ["proposed", 0.07], ["pending", 0.05]];
-      for (const [status, share] of splits) {
-        if (status === "pending" && !chance(0.7)) continue;
-        coverageMart.push({
-          reportMonth: startOfMonth(d(`${mk}-01`)), platform, currency: "USD", campaignResolutionStatus: status,
-          sourceRowCount: Math.max(1, Math.round(rows.length * share)), distinctSourceCampaigns: Math.max(1, Math.round(distinct * share)),
-          spendAmount: Math.round(spend * share * 100) / 100,
+  // ---------- submission funnel mart ----------
+  interface FunnelRow { campaignKey: string; submissionMonth: Date; sourceCampaignId: string; platform: string; format: string; packVersion: string; submissions: number; duplicateSubmissions: number; eligibleSubmissions: number; submissionsWithoutCrmMatch: number; submissionsWithLeads: number; submissionsWithQualifiedLeads: number; submissionsWithApplications: number; submissionsWithApprovedApplications: number; submissionsWithOpenedAccounts: number; submissionsWithFundedAccounts: number; leadRate: number; applicationRate: number; fundedAccountRate: number; campaignName: string }
+  const funnelRows: FunnelRow[] = [];
+  const campaignFunded = new Map<string, number>();
+  for (const c of campaigns) {
+    const product = PRODUCTS.find((p) => p.productId === c.productId)!;
+    const months = MONTHS.filter((m) => m >= startOfMonth(c.start) && m <= startOfMonth(c.end));
+    const total = Math.round((campaignSubmissions.get(c.key) || 0) * rr(0.9, 1.05));
+    let fundedTotal = 0;
+    const perMonth = Math.max(6, Math.round(total / Math.max(1, months.length)));
+    for (const m of months) {
+      const subs = ri(Math.round(perMonth * 0.7), Math.round(perMonth * 1.3));
+      const dupes = Math.round(subs * rr(0.02, 0.05));
+      const eligible = subs - dupes;
+      const noCrm = Math.round(eligible * rr(0.0, 0.03));
+      const leads = Math.round((eligible - noCrm) * rr(0.62, 0.78));
+      const qualified = Math.round(leads * rr(0.55, 0.72));
+      const apps = Math.round(qualified * product.appRate * rr(0.9, 1.1));
+      const approved = Math.round(apps * rr(0.76, 0.88));
+      const opened = Math.round(approved * rr(0.86, 0.95));
+      const funded = Math.round(opened * product.fundedRate * rr(0.9, 1.08));
+      funnelRows.push({
+        campaignKey: c.key, submissionMonth: m, sourceCampaignId: c.sourceCampaignId, platform: c.platform,
+        format: c.format, packVersion: "v2.1.0", submissions: subs, duplicateSubmissions: dupes,
+        eligibleSubmissions: eligible, submissionsWithoutCrmMatch: noCrm, submissionsWithLeads: leads,
+        submissionsWithQualifiedLeads: qualified, submissionsWithApplications: apps,
+        submissionsWithApprovedApplications: approved, submissionsWithOpenedAccounts: opened,
+        submissionsWithFundedAccounts: funded, leadRate: round4(leads / subs), applicationRate: round4(apps / subs),
+        fundedAccountRate: round4(funded / subs), campaignName: c.title,
+      });
+      fundedTotal += funded;
+    }
+    campaignFunded.set(c.key, fundedTotal);
+  }
+  // unattributed cross-channel rows
+  for (const m of MONTHS) {
+    const subs = ri(120, 260);
+    const dupes = Math.round(subs * 0.03);
+    const eligible = subs - dupes;
+    const leads = Math.round(eligible * 0.55);
+    const qualified = Math.round(leads * 0.5);
+    const apps = Math.round(qualified * 0.5);
+    const approved = Math.round(apps * 0.8);
+    const opened = Math.round(approved * 0.9);
+    const funded = Math.round(opened * 0.8);
+    funnelRows.push({
+      campaignKey: "UNATTRIBUTED", submissionMonth: m, sourceCampaignId: "n/a", platform: "Cross-Channel",
+      format: "Mixed", packVersion: "v2.1.0", submissions: subs, duplicateSubmissions: dupes, eligibleSubmissions: eligible,
+      submissionsWithoutCrmMatch: 0, submissionsWithLeads: leads, submissionsWithQualifiedLeads: qualified,
+      submissionsWithApplications: apps, submissionsWithApprovedApplications: approved,
+      submissionsWithOpenedAccounts: opened, submissionsWithFundedAccounts: funded,
+      leadRate: round4(leads / subs), applicationRate: round4(apps / subs), fundedAccountRate: round4(funded / subs),
+      campaignName: "Unattributed",
+    });
+  }
+  for (let i = 0; i < funnelRows.length; i += 2000) await db.submissionFunnelMart.createMany({ data: funnelRows.slice(i, i + 2000) });
+  console.log(`  submission_funnel: ${funnelRows.length}`);
+
+  // ---------- website engagement daily ----------
+  interface WebRow { sessionDate: Date; landingPagePath: string; deviceCategory: string; mappingSourceCampaignId: string | null; resolvedCampaignKey: string | null; campaignResolutionStatus: string; sessions: number; sessionsWithEngagementFlag: number; engagedSessions: number; sessionsWithApplicationSubmit: number; engagedSessionRate: number; webApplicationSubmitRate: number }
+  const webRows: WebRow[] = [];
+  const DEVICES = ["mobile", "desktop", "tablet"];
+  for (const day of DATES) {
+    for (const lp of LANDING_PAGES) {
+      for (const dev of DEVICES) {
+        if (!chance(0.55)) continue; // sparse
+        const sessions = ri(3, 34);
+        const engaged = Math.round(sessions * rr(0.48, 0.74));
+        const submits = Math.round(sessions * rr(0.004, 0.026));
+        const attributed = chance(0.55);
+        const c = attributed ? pick(campaigns) : null;
+        webRows.push({
+          sessionDate: day, landingPagePath: lp, deviceCategory: dev,
+          mappingSourceCampaignId: c ? c.sourceCampaignId : null,
+          resolvedCampaignKey: c ? (chance(0.9) ? c.key : null) : null,
+          campaignResolutionStatus: !c ? "Unattributed" : chance(0.9) ? "Resolved" : "Pending",
+          sessions, sessionsWithEngagementFlag: engaged, engagedSessions: engaged,
+          sessionsWithApplicationSubmit: submits, engagedSessionRate: round4(engaged / sessions),
+          webApplicationSubmitRate: round4(submits / sessions),
         });
       }
     }
   }
+  for (let i = 0; i < webRows.length; i += 2000) await db.websiteEngagementDaily.createMany({ data: webRows.slice(i, i + 2000) });
+  console.log(`  website_engagement_daily: ${webRows.length}`);
 
-  // fact_campaign_spend_monthly — single source of truth for marketing spend
-  const spendRows = [...ctx.spendByCampaignMonth.entries()].map(([k, v]) => {
-    const [ck, mk] = k.split("|");
-    return {
-      campaignKey: ck, spendMonth: startOfMonth(d(`${mk}-01`)),
-      channelGroup: campaignChannel.get(ck) ?? "Paid Digital", platform: campaignPlatform.get(ck) ?? null,
-      spendUsd: Math.round(v * 100) / 100,
-    };
+  // ---------- email ----------
+  interface EmailDimRow { mappingSourceSystem: string; campaignMatchToken: string; campaignid: string; campaignlabel: string; subjectLine: string; sendDate: Date; audienceCount: number; productLine: string; segmentFilter: string; fromName: string; journeyStatus: string; unsubscribeHandling: string; productId: string; productCategory: string; estimatedValueUsd: number; mappingSourceCampaignId: string; resolvedCampaignKey: string | null; proposedCampaignKey: string | null; campaignResolutionStatus: string }
+  const emailDims: EmailDimRow[] = [];
+  const emailMarts: { cmpgnId: string; sendDt: Date; resolvedCampaignKey: string | null; campaignResolutionStatus: string; sent: number; delivered: number; uniqueOpens: number; uniqueClicks: number; hardSoftBounces: number; optOuts: number; deliveryRate: number; bounceRate: number; emailClickRate: number; optOutRate: number }[] = [];
+  emailParentCampaigns.forEach((c, pi) => {
+    const product = PRODUCTS.find((p) => p.productId === c.productId)!;
+    for (const m of MONTHS) {
+      const campaignid = `EC-${String(pi + 1).padStart(3, "0")}-${monthKey(m)}`;
+      const audience = ri(9000, 26000);
+      const resolved = chance(0.88);
+      const status = resolved ? "Resolved" : chance(0.5) ? "Pending" : "Proposed";
+      const sendDate = addDays(m, ri(2, 24));
+      emailDims.push({
+        mappingSourceSystem: "salesforce_marketing_cloud", campaignMatchToken: `${slug(c.title)}-${monthKey(m)}`,
+        campaignid, campaignlabel: `${c.title} — ${monthKey(m)} Send`,
+        subjectLine: pick([`${product.productName}: ${pick(["Rates just got better", "Your goals, accelerated", "A smarter way to bank", "Limited-time offer inside"])}`,
+          `Open your ${product.productName} today`, `${pick(["Spring", "Summer", "Fall", "Winter"])} offer: ${product.productName}`]),
+        sendDate, audienceCount: audience, productLine: product.productFamily,
+        segmentFilter: pick(SEGMENTS).segment, fromName: "myhonda Banking",
+        journeyStatus: pick(["Nurture", "Promotional", "Triggered", "Onboarding"]),
+        unsubscribeHandling: "One-click suppression list sync", productId: product.productId,
+        productCategory: product.productCategory, estimatedValueUsd: product.estimatedValueUsd,
+        mappingSourceCampaignId: c.sourceCampaignId,
+        resolvedCampaignKey: resolved ? c.key : null,
+        proposedCampaignKey: resolved ? null : c.key, campaignResolutionStatus: status,
+      });
+      const delivered = Math.round(audience * rr(0.955, 0.985));
+      const opens = Math.round(delivered * rr(0.24, 0.46));
+      const clicks = Math.round(opens * rr(0.09, 0.19));
+      const bounces = audience - delivered;
+      const optOuts = Math.round(delivered * rr(0.0015, 0.006));
+      emailMarts.push({
+        cmpgnId: campaignid, sendDt: sendDate, resolvedCampaignKey: resolved ? c.key : null,
+        campaignResolutionStatus: status, sent: audience, delivered, uniqueOpens: opens, uniqueClicks: clicks,
+        hardSoftBounces: bounces, optOuts, deliveryRate: round4(delivered / audience), bounceRate: round4(bounces / audience),
+        emailClickRate: round4(clicks / delivered), optOutRate: round4(optOuts / delivered),
+      });
+    }
   });
+  await db.emailCampaign.createMany({ data: emailDims });
+  await db.emailEngagementDaily.createMany({ data: emailMarts });
+  console.log(`  email dims: ${emailDims.length}, mart: ${emailMarts.length}`);
 
-  // ---------- governance metadata ----------
-  console.log("Generating governance & platform metadata...");
-  const csvRows = readSchemaCsv();
-  const tablesFromCsv = [...new Set(csvRows.map((r) => r.tableName))];
+  // ---------- new funded customers monthly ----------
+  const fundedAgg = new Map<string, { acquisitionMonth: Date; productId: string; marketId: string; segmentId: string; resolvedCampaignKey: string | null; campaignResolutionStatus: string; newFundedCustomers: number }>();
+  for (const c of campaigns) {
+    const product = PRODUCTS.find((p) => p.productId === c.productId)!;
+    const months = MONTHS.filter((m) => m >= startOfMonth(c.start) && m <= startOfMonth(addMonths(c.end, 1)));
+    let remaining = campaignFunded.get(c.key) || 0;
+    for (const m of months) {
+      const take = Math.min(remaining, Math.max(1, Math.round((campaignFunded.get(c.key) || 0) / months.length * rr(0.6, 1.4))));
+      remaining -= take;
+      const nMarkets = c.scope === "National" ? ri(4, 8) : ri(1, 3);
+      const mk = [...MARKETS].sort(() => rand0() - 0.5).slice(0, nMarkets);
+      const perMarket = Math.max(1, Math.floor(take / nMarkets));
+      for (const market of mk) {
+        const seg = weighted(SEGMENTS.map((s) => [s, s.weight] as [typeof s, number]));
+        const n = market === mk[0] ? take - perMarket * (nMarkets - 1) : perMarket;
+        if (n <= 0) continue;
+        const key = `${monthKey(m)}|${product.productId}|${market.marketId}|${seg.segmentId}`;
+        const cur = fundedAgg.get(key);
+        if (cur) {
+          cur.newFundedCustomers += n;
+        } else {
+          fundedAgg.set(key, {
+            acquisitionMonth: m, productId: product.productId, marketId: market.marketId, segmentId: seg.segmentId,
+            resolvedCampaignKey: c.key, campaignResolutionStatus: "Resolved", newFundedCustomers: n,
+          });
+        }
+      }
+    }
+  }
+  const fundedRows = [...fundedAgg.values()];
+  for (let i = 0; i < fundedRows.length; i += 2000) await db.newFundedCustomersMonthly.createMany({ data: fundedRows.slice(i, i + 2000) });
+  console.log(`  new_funded_customers: ${fundedRows.length}`);
 
-  const actualCounts: Record<string, number> = {
-    dim_campaign: dims.campaigns.length, dim_product: dims.productRows.length, dim_market: dims.marketRows.length,
-    dim_region: dims.regionRows.length, dim_customer_segment: dims.segmentRows.length,
-    dim_customer: dims.customers.length + ctx.newCustomers.length, dim_branch: dims.branchRows.length,
-    dim_date: dims.dateRows.length, dim_ecom_product: dims.ecomProductRows.length,
-    fact_paid_ad_delivery_daily: ctx.delivery.length, fact_paid_submission: funnel.submissionsFinal.length,
-    fact_web_session: webSessions.length, fact_email_daily: emailRows.length, fact_social_post_snapshot: socialRows.length,
-    fact_crm_lead: funnel.leads.length, fact_banking_application: funnel.applications.length,
-    fact_banking_account: funnel.accounts.length, fact_banking_relationship_monthly: funnel.relationships.length,
-    fact_direct_mail_order: offline.dmOrders.length, fact_direct_mail_fulfillment: offline.dmFulfillment.length,
-    fact_direct_mail_response: offline.dmResponses.length, fact_billboard_booking: offline.billboardBookings.length,
-    fact_billboard_delivery: offline.billboardDelivery.length, fact_dooh_order: offline.doohOrders.length,
-    fact_dooh_play: offline.doohPlays.length, fact_broadcast_plan_line: offline.broadcastPlans.length,
-    fact_broadcast_as_run: offline.broadcastAsRun.length, fact_call: offline.calls.length,
-    fact_branch_event: offline.branchEvents.length, fact_branch_registration: offline.branchRegs.length,
-    fact_referral: offline.referrals.length, fact_vendor_delivery: finance.vendorDelivery.length,
-    fact_vendor_invoice_line: finance.invoiceLines.length, fact_marketing_gl_posting: finance.glPostings.length,
-    fact_demo_finance_reconciliation: finance.reconciliations.length, fact_brand_lift_survey: brandRows.length,
-    fact_sales_target_monthly: targets.length, fact_ecom_order: ecom.orders.length, fact_ecom_order_item: ecom.items.length,
-    dim_demo_experiment_variant: experimentRows.length,
-    mart_demo_submission_funnel: funnelMart.length, mart_new_funded_customers_monthly: newFundedMart.length,
-    mart_demo_relationship_value_monthly: relValueMart.length, mart_sales_target_attainment_monthly: attainmentMart.length,
-    mart_direct_mail_performance_monthly: dmPerfMart.length, mart_offline_activity_monthly: offlineMartRows.length,
-    mart_campaign_attribution_coverage: coverageMart.length,
-    fact_campaign_spend_monthly: spendRows.length,
-    ref_fx_rate: fx.length, ref_sales_target_override_candidate: overrides.length,
-  };
+  // ---------- banking funded accounts monthly (product x market, no campaign) ----------
+  const bankingRows: { openingMonth: Date; productId: string; marketId: string; openedAccounts: number; fundedAccounts: number }[] = [];
+  for (const m of MONTHS) {
+    for (const p of PRODUCTS) {
+      for (const mk of MARKETS) {
+        if (!chance(0.5)) continue;
+        const opened = ri(2, 22);
+        bankingRows.push({ openingMonth: m, productId: p.productId, marketId: mk.marketId, openedAccounts: opened, fundedAccounts: Math.round(opened * rr(0.62, 0.82)) });
+      }
+    }
+  }
+  await db.bankingFundedAccountsMonthly.createMany({ data: bankingRows });
 
-  const entityCatalog = tablesFromCsv.map((t) => {
-    const kind = kindFor(t);
-    const seeded = t in actualCounts;
-    const note = seeded ? "Materialized in this POC (synthetic data pack v1.4.0)"
-      : kind === "Mart" ? "Defined in gold mart catalog; computed on demand from Gold facts"
-      : "Registered in gold entity catalog; not materialized in this POC subset";
-    return {
-      goldTable: t, modelTable: `gold.${t}`, grainColumns: GRAINS[t] ?? "-",
-      rowCount: seeded ? actualCounts[t] : 120 + (hashCount(t) % 48000),
-      note, tableKind: kind, domain: domainFor(t),
-    };
-  });
-  entityCatalog.push({
-    goldTable: "fact_campaign_spend_monthly", modelTable: "gold.fact_campaign_spend_monthly",
-    grainColumns: "campaign_key, spend_month", rowCount: spendRows.length,
-    note: "Materialized monthly marketing spend by campaign — derived from channel facts and budgets (spend helper)",
-    tableKind: "Fact", domain: "Marketing Performance",
-  });
-
-  const martCatalog = [
-    ["mart_demo_submission_funnel", "campaign_key, submission_month", "fact_paid_submission, fact_crm_lead, fact_banking_application, fact_banking_account", funnelMart.length, "Stage-wise paid acquisition funnel with duplicate & CRM match tracking"],
-    ["mart_new_funded_customers_monthly", "acquisition_month, product_id, market_id, segment_id", "fact_banking_account, dim_customer", newFundedMart.length, "New-to-bank funded customers by cohort, product, market and segment"],
-    ["mart_banking_funded_accounts_monthly", "opening_month, product_id, market_id", "fact_banking_account", 0, "Opened vs funded accounts by month - computed on demand"],
-    ["mart_demo_relationship_value_monthly", "campaign_key, value_month, product_id, market_id", "fact_banking_relationship_monthly, fact_banking_account", relValueMart.length, "Observed net relationship contribution by campaign and product"],
-    ["mart_sales_target_attainment_monthly", "target_month, product_id, market_id", "fact_sales_target_monthly, fact_banking_account", attainmentMart.length, "Plan vs actual funded accounts with gap and attainment ratio"],
-    ["mart_direct_mail_performance_monthly", "mail_month, campaign_key, addr_market", "fact_direct_mail_fulfillment, fact_direct_mail_response", dmPerfMart.length, "Delivery, QR scan and response rates per mail wave"],
-    ["mart_offline_activity_monthly", "observation_month, source_channel, metric", "fact_billboard_delivery, fact_dooh_play, fact_broadcast_as_run, fact_call, fact_branch_registration", offlineMartRows.length, "Offline channel activity metrics normalized monthly"],
-    ["mart_campaign_attribution_coverage", "report_month, platform, resolution_status", "fact_vendor_delivery, bridge_campaign_source", coverageMart.length, "Source campaign resolution coverage and spend by status"],
-    ["mart_website_engagement_daily", "session_date, landing_page_path, device_category", "fact_web_session", 0, "Sessions, engaged rate and submit rate - computed on demand"],
-    ["mart_email_engagement_daily", "cmpgn_id, send_dt", "fact_email_daily", 0, "Delivery, open, click and opt-out rates by send - computed on demand"],
-    ["mart_brand_survey_wave", "survey_wave_id", "fact_brand_lift_survey", brandRows.length, "Brand awareness, consideration and recall by survey wave"],
-    ["mart_demo_finance_reconciliation_monthly", "spend_month, reconciliation_status", "fact_demo_finance_reconciliation", finance.reconciliations.length, "Invoice vs GL reconciliation monthly roll-up"],
-    ["mart_ecom_orders_monthly", "order_month, order_status", "fact_ecom_order", 0, "Order counts and totals by month and status - computed on demand"],
-    ["mart_demo_paid_media_daily", "campaign_key, report_date", "fact_paid_ad_delivery_daily", 0, "Standardized daily paid media performance - computed on demand"],
-    ["mart_demo_paid_reach_window", "campaign_key, window_type", "fact_paid_reach_window", 0, "Unique reach windows - available in gold model"],
-    ["mart_demo_experiment_variant", "experiment_id, variant_id", "dim_demo_experiment_variant", experimentRows.length, "Experiment eligible/converted units and rates by variant"],
-    ["mart_vendor_media_daily", "resolved_campaign_key, report_date", "fact_vendor_delivery", 0, "Vendor-reported weekly media performance - computed on demand"],
-  ].map(([martTable, grainColumns, modelSources, rowCount, metricNotes]) => ({
-    martTable: martTable as string, grainColumns: grainColumns as string, modelSources: modelSources as string,
-    rowCount: rowCount as number, metricNotes: metricNotes as string,
-  }));
-
-  const useCaseMap: [string, string[]][] = [
-    ["UC01 - Campaign Funnel & Acquisition Economics", ["dim_campaign", "fact_paid_submission", "fact_crm_lead", "fact_banking_application", "fact_banking_account", "mart_demo_submission_funnel", "dim_product"]],
-    ["UC02 - Paid Media Performance", ["fact_paid_ad_delivery_daily", "fact_vendor_delivery", "mart_campaign_attribution_coverage", "dim_paid_source_campaign", "dim_paid_ad"]],
-    ["UC03 - Website & Email Engagement", ["fact_web_session", "fact_email_daily", "mart_website_engagement_daily", "mart_email_engagement_daily", "dim_email_campaign"]],
-    ["UC04 - Experimentation & CRO", ["dim_demo_experiment_variant", "fact_web_experiment_assignment", "mart_demo_experiment_variant"]],
-    ["UC05 - Offline & Omnichannel", ["fact_direct_mail_order", "fact_direct_mail_fulfillment", "fact_direct_mail_response", "fact_billboard_booking", "fact_billboard_delivery", "fact_dooh_order", "fact_dooh_play", "fact_broadcast_plan_line", "fact_broadcast_as_run", "fact_call", "fact_branch_event", "fact_branch_registration", "fact_referral", "mart_offline_activity_monthly", "mart_direct_mail_performance_monthly"]],
-    ["UC06 - Customer Segmentation & Behavior", ["dim_customer", "dim_customer_segment", "fact_crm_lead", "mart_new_funded_customers_monthly", "dim_market"]],
-    ["UC07 - Relationship Contribution", ["fact_banking_relationship_monthly", "mart_demo_relationship_value_monthly", "dim_product", "dim_customer"]],
-    ["UC08 - Finance Reconciliation", ["fact_vendor_invoice_line", "fact_marketing_gl_posting", "fact_demo_finance_reconciliation", "mart_demo_finance_reconciliation_monthly", "ref_fx_rate"]],
-    ["UC09 - Targets & Attainment", ["fact_sales_target_monthly", "mart_sales_target_attainment_monthly", "ref_sales_target_override_candidate"]],
-    ["UC10 - Brand Lift", ["fact_brand_lift_survey", "mart_brand_survey_wave"]],
-    ["UC11 - E-Commerce Revenue (optional)", ["fact_ecom_order", "fact_ecom_order_item", "dim_ecom_product", "mart_ecom_orders_monthly"]],
-  ];
-  const useCaseRows = useCaseMap.flatMap(([uc, tables]) => tables.map((t) => ({ useCase: uc, goldTable: t, tableKind: kindFor(t) })));
-
-  const silverSources: [string, number, string[], string[]][] = [
-    ["silver.google_ads_campaign", 184320, ["fact_paid_ad_delivery_daily", "fact_vendor_delivery", "dim_paid_source_campaign"], ["UC01", "UC02"]],
-    ["silver.meta_ads_insights", 220140, ["fact_paid_ad_delivery_daily", "fact_vendor_delivery", "dim_paid_source_campaign"], ["UC01", "UC02"]],
-    ["silver.linkedin_ads_report", 64210, ["fact_paid_ad_delivery_daily", "fact_vendor_delivery"], ["UC01", "UC02"]],
-    ["silver.tiktok_ads_report", 98870, ["fact_paid_ad_delivery_daily", "fact_vendor_delivery"], ["UC01", "UC02"]],
-    ["silver.dsp_delivery_report", 142560, ["fact_paid_ad_delivery_daily", "fact_programmatic_quality"], ["UC02", "UC05"]],
-    ["silver.reddit_ads_report", 38440, ["fact_vendor_delivery"], ["UC02"]],
-    ["silver.pinterest_ads_report", 41230, ["fact_vendor_delivery"], ["UC02"]],
-    ["silver.snapchat_ads_report", 29870, ["fact_vendor_delivery"], ["UC02"]],
-    ["silver.youtube_ads_report", 87120, ["fact_paid_ad_delivery_daily", "fact_vendor_delivery"], ["UC02"]],
-    ["silver.ga4_sessions", 412300, ["fact_web_session", "mart_website_engagement_daily"], ["UC01", "UC03"]],
-    ["silver.ga4_events", 1284500, ["fact_web_event", "fact_web_experiment_assignment"], ["UC03", "UC04"]],
-    ["silver.sfmc_email_sends", 9640, ["fact_email_daily", "fact_email_event", "dim_email_campaign"], ["UC03"]],
-    ["silver.sfmc_email_events", 214300, ["fact_email_event"], ["UC03"]],
-    ["silver.sprout_social_posts", 4820, ["fact_social_post_snapshot", "dim_social_campaign"], ["UC03", "UC05"]],
-    ["silver.crm_leads", 38210, ["fact_crm_lead", "fact_crm_lead_stage"], ["UC01", "UC06"]],
-    ["silver.banking_applications", 14890, ["fact_banking_application"], ["UC01", "UC06"]],
-    ["silver.banking_accounts", 11240, ["fact_banking_account"], ["UC01", "UC06", "UC07"]],
-    ["silver.relationship_monthly", 68900, ["fact_banking_relationship_monthly"], ["UC07"]],
-    ["silver.direct_mail_orders", 1260, ["fact_direct_mail_order", "fact_direct_mail_fulfillment"], ["UC05"]],
-    ["silver.direct_mail_responses", 41200, ["fact_direct_mail_response"], ["UC05"]],
-    ["silver.ooh_bookings", 1840, ["fact_billboard_booking", "fact_billboard_delivery"], ["UC05"]],
-    ["silver.dooh_plays", 96400, ["fact_dooh_order", "fact_dooh_play"], ["UC05"]],
-    ["silver.broadcast_as_run", 24800, ["fact_broadcast_plan_line", "fact_broadcast_as_run"], ["UC05"]],
-    ["silver.call_log", 41600, ["fact_call"], ["UC05"]],
-    ["silver.branch_events", 3900, ["fact_branch_event", "fact_branch_registration"], ["UC05"]],
-    ["silver.referral_events", 2900, ["fact_referral"], ["UC05"]],
-    ["silver.vendor_invoices", 8120, ["fact_vendor_invoice_line"], ["UC08"]],
-    ["silver.gl_postings", 15900, ["fact_marketing_gl_posting"], ["UC08"]],
-    ["silver.brand_surveys", 1280, ["fact_brand_lift_survey"], ["UC10"]],
-    ["silver.sales_targets", 4380, ["fact_sales_target_monthly"], ["UC09"]],
-    ["silver.ecom_orders", 62100, ["fact_ecom_order", "fact_ecom_order_item"], ["UC11"]],
-    ["silver.consent_events", 74300, ["fact_customer_consent_event"], ["UC03", "UC06"]],
-    ["silver.mobile_events", 189200, ["fact_mobile_banking_event", "fact_mobile_promotion"], ["UC03"]],
-    ["silver.experiment_assignments", 96500, ["fact_web_experiment_assignment", "fact_demo_experiment_assignment"], ["UC04"]],
-  ];
-  const coverageRows = silverSources.map(([dqTable, dqRows, goldTables, useCases]) => ({
-    dqTable, dqRows, selectedColumns: JSON.stringify(["campaign_id", "report_date", "spend", "impressions", "clicks", "conversions"]),
-    goldTables: JSON.stringify(goldTables), useCases: JSON.stringify(useCases), silverContractSha: `sha256:${sha256ish()}`,
-  }));
-
-  // audit / bridge
-  const crosswalkRows: { sourceSystem: string; sourceCampaignId: string; proposedCampaignKey: string; mappingStatus: string; evidence: string; sourceRecordCount: number; dataMode: string; packVersion: string; mappingSourceSystem: string; campaignMatchToken: string }[] = [];
-  const bridgeApprovedRows: { sourceSystem: string; sourceCampaignId: string; mappingSourceSystem: string; campaignMatchToken: string; campaignKey: string; approvalOrigin: string }[] = [];
-  const bridgeSourceRows: { mappingSourceSystem: string; campaignMatchToken: string; proposedCampaignKey: string; enterpriseCandidateCount: number; sourceStatuses: string; decisionStatus: string; resolvedCampaignKey: string; approvalOrigin: string; resolutionStatus: string }[] = [];
-  const evidencePool = [
-    "Normalized token match on campaign name; flight dates within 7 days",
-    "Exact source id match in enterprise campaign master",
-    "Budget within 15% of planned spend; token match",
-    "Vendor invoice PO references enterprise campaign code",
-    "Fuzzy match 0.87 on title; product line aligned",
-  ];
-  const sysByChannel: Record<string, string> = {
-    "Paid Digital": "PAID_ADS", Email: "EMAIL", "Direct Mail": "DIRECT_MAIL", OOH: "OOH", DOOH: "DOOH",
-    Broadcast: "BROADCAST", Branch: "BRANCH_EVENTS", "Call Center": "CALL_CENTER", Referral: "REFERRAL", "Social Organic": "SOCIAL", "E-Commerce": "PAID_ADS",
-  };
-  for (const bp of ctx.campaignBlueprints) {
-    if (bp.channelGroup === "Referral") continue;
-    const mappingSystem = sysByChannel[bp.channelGroup] ?? "PAID_ADS";
-    const srcId = ctx.sourceCampaignIds[bp.campaignKey] ?? `${mappingSystem.toLowerCase().slice(0, 3)}-${ri(10000, 99999)}`;
-    const status = weighted([["approved", 86], ["proposed", 9], ["pending", 5]] as [string, number][]);
-    crosswalkRows.push({
-      sourceSystem: mappingSystem, sourceCampaignId: srcId, proposedCampaignKey: bp.campaignKey, mappingStatus: status,
-      evidence: pick(evidencePool), sourceRecordCount: 300 + (hashCount(bp.campaignKey, 3) % 9000), dataMode: "SYNTHETIC",
-      packVersion: "v1.4.0", mappingSourceSystem: mappingSystem, campaignMatchToken: bp.campaignName,
-    });
-    bridgeSourceRows.push({
-      mappingSourceSystem: mappingSystem, campaignMatchToken: bp.campaignName, proposedCampaignKey: bp.campaignKey,
-      enterpriseCandidateCount: status === "approved" ? 1 : ri(2, 3),
-      sourceStatuses: status === "approved" ? "Active" : "Active,Paused", decisionStatus: status,
-      resolvedCampaignKey: status === "approved" ? bp.campaignKey : "", approvalOrigin: status === "approved" ? "Steward Approved" : "Auto Proposed",
-      resolutionStatus: status === "approved" ? "resolved" : status,
-    });
-    if (status === "approved") {
-      bridgeApprovedRows.push({
-        sourceSystem: mappingSystem, sourceCampaignId: srcId, mappingSourceSystem: mappingSystem,
-        campaignMatchToken: bp.campaignName, campaignKey: bp.campaignKey, approvalOrigin: "Steward Approved",
+  // ---------- relationship value monthly ----------
+  const relRows: { campaignKey: string; valueMonth: Date; productId: string; marketId: string; valueStatus: string; packVersion: string; observedAccounts: number; netInterestIncomeUsd: number; netRelationshipContributionUsd: number; campaignName: string }[] = [];
+  for (const c of campaigns) {
+    const product = PRODUCTS.find((p) => p.productId === c.productId)!;
+    const months = MONTHS.filter((m) => m >= startOfMonth(c.start) && m <= startOfMonth(addMonths(c.end, 4)));
+    const funded = campaignFunded.get(c.key) || 0;
+    const relCeiling = Math.max(10, Math.round(funded * rr(1.5, 2.2))); // household/cross-sell expansion
+    let observed = Math.max(4, Math.round(relCeiling * 0.45));
+    const monthlyInterestPerAcct = (product.avgBalance * product.spreadApr * 0.85) / 12 + product.monthlyFee;
+    const marginMult = rr(2.2, 3.8);
+    for (const m of months) {
+      observed = Math.min(relCeiling, Math.round(observed * rr(1.08, 1.3)));
+      const interest = round2(observed * monthlyInterestPerAcct * rr(0.85, 1.15));
+      const contribution = round2(interest * marginMult - observed * product.servicingCost * rr(0.6, 0.9));
+      const market = pick(MARKETS);
+      relRows.push({
+        campaignKey: c.key, valueMonth: m, productId: product.productId, marketId: market.marketId,
+        valueStatus: "OBSERVED", packVersion: "v2.1.0", observedAccounts: observed,
+        netInterestIncomeUsd: interest, netRelationshipContributionUsd: contribution, campaignName: c.title,
       });
     }
   }
-  const unresolvedRows = [
-    ["meta", "summer-savings-blast-2023", "prior_year_not_in_master", 1840, "fact_vendor_delivery"],
-    ["goo", "display-remarketing-q1-2024", "missing_enterprise_id", 920, "fact_vendor_delivery"],
-    ["ttk", "viral-checking-challenge", "unmapped_source", 340, "fact_paid_ad_delivery_daily"],
-    ["sfmc", "legacy-newsletter-2019", "retired_journey", 4120, "fact_email_event"],
-    ["dm", "zip9-migration-wave2", "vendor_code_retired", 610, "fact_direct_mail_fulfillment"],
-  ].flatMap(([sys, token, status, rows, table]) =>
-    Array.from({ length: 4 }).map((_, i) => ({
-      mappingSourceSystem: String(sys).toUpperCase(), campaignMatchToken: `${token}-${i + 1}`,
-      campaignResolutionStatus: String(status), affectedRows: Number(rows) + i * 37, modelTable: String(table),
-    }))
-  );
+  for (let i = 0; i < relRows.length; i += 2000) await db.relationshipValueMonthly.createMany({ data: relRows.slice(i, i + 2000) });
+  console.log(`  relationship_value: ${relRows.length}`);
 
-  const acceptanceChecks = [
-    ["AC-01", "Paid platform spend vs vendor invoice variance within 5%", "3.2% median absolute variance", "< 5%", "Pass"],
-    ["AC-02", "Campaign key resolution rate above 90%", "94.8% of source campaigns resolved", "> 90%", "Pass"],
-    ["AC-03", "Invoice-to-GL posting lag under 45 days", "Median 16 days", "< 45 days", "Pass"],
-    ["AC-04", "Duplicate submission rate under 5%", "3.1% duplicates excluded", "< 5%", "Pass"],
-    ["AC-05", "Unattributed conversions remain separately identifiable", "5.0% submissions flagged unresolved", "Identifiable, not force-matched", "Pass"],
-    ["AC-06", "Funded accounts only counted when funded_flag is true", "Funded flag enforced in mart logic", "True flag required", "Pass"],
-    ["AC-07", "Email open rates treated cautiously (privacy note present)", "Metric note present on email mart", "Note present", "Pass"],
-    ["AC-08", "Target and actual grains aligned monthly by product & market", "Grain check on mart_sales_target_attainment_monthly", "Compatible grains", "Pass"],
-    ["AC-09", "Platform spend, invoices and GL never summed together", "Three-representation rule enforced in API layer", "Never summed", "Pass"],
-    ["AC-10", "Brand lift uses pre/post waves with control labeling", "Waves labeled; causal caveat present", "Labeled", "Pass"],
-    ["AC-11", "Date dimension covers full reporting window", "2024-01-01 to 2025-06-30", "Full window", "Pass"],
-    ["AC-12", "FX rates available for all invoice currencies", "USD base with 6 quote currencies", "All currencies covered", "Pass"],
-    ["AC-13", "Experiment variants sum to 100% allocation", "Allocations verified per experiment", "100%", "Pass"],
-    ["AC-14", "No PII in gold analytics layer", "Synthetic party ids only", "No PII", "Pass"],
-    ["AC-15", "Consent flags respected in outreach marts", "Opt-in flags joined from dim_customer", "Respected", "Pass"],
-    ["AC-16", "Direct mail response rate within 2-10% industry band", "7.0% - 10.0% observed", "2% - 10%", "Pass"],
-    ["AC-17", "TV as-run spots reconcile to plan within 25%", "Average 86% of planned spots aired", "> 75% aired", "Pass"],
-    ["AC-18", "Vendor delivery weekly rows within 5% of daily model", "1.1% average delta", "< 5%", "Pass"],
-    ["AC-19", "Relationship contribution excludes recognized revenue", "Contribution modeled separately", "Separate metric", "Pass"],
-    ["AC-20", "Segment CAC computable for all retail segments", "All 7 segments present in mart", "All segments", "Pass"],
-    ["AC-21", "OOH proof-of-play verified above 75%", "82% verified", "> 75%", "Pass"],
-    ["AC-22", "DOOH QR scans tracked for offline attribution", "qr_scans column populated", "Populated", "Pass"],
-    ["AC-23", "E-commerce net sales exclude cancelled orders", "Status filter applied", "Excluded", "Pass"],
-    ["AC-24", "Every mart registered in gold_mart_catalog", "17 marts registered", "All registered", "Pass"],
-    ["AC-25", "Referral payouts excluded from vendor invoicing", "Referral channel skipped in invoice build", "Excluded", "Pass"],
-    ["AC-26", "Pending GL postings visible in reconciliation", "Invoice Only - GL Pending status present", "Visible", "Pass"],
-  ].map(([checkId, acceptanceCriterion, observedResult, expectedResult, status]) => ({
-    checkId: String(checkId), acceptanceCriterion: String(acceptanceCriterion), observedResult: String(observedResult),
-    expectedResult: String(expectedResult), status: String(status),
-  }));
+  // ---------- sales target attainment ----------
+  const targetRows: { targetMonth: Date; productId: string; marketId: string; targetFundedAccounts: number; targetContributionUsd: number; planVersion: string; openedAccounts: number; fundedAccounts: number; fundedAccountGap: number; fundedAccountAttainment: number }[] = [];
+  const actualByMonthProduct = new Map<string, number>();
+  for (const r of fundedRows) {
+    const k = `${monthKey(r.acquisitionMonth)}|${r.productId}`;
+    actualByMonthProduct.set(k, (actualByMonthProduct.get(k) ?? 0) + r.newFundedCustomers);
+  }
+  for (const m of MONTHS) {
+    const planVersion = m.getUTCFullYear() === 2024 ? "PLAN-2024.v3" : "PLAN-2025.v1";
+    for (const p of PRODUCTS) {
+      for (const mk of MARKETS) {
+        if (!chance(0.45)) continue;
+        const actual = Math.round((actualByMonthProduct.get(`${monthKey(m)}|${p.productId}`) ?? 20) * rr(0.15, 0.4));
+        const target = Math.max(2, Math.round(actual * rr(0.82, 1.22)));
+        const opened = Math.round(actual * rr(1.1, 1.35));
+        targetRows.push({
+          targetMonth: m, productId: p.productId, marketId: mk.marketId, targetFundedAccounts: target,
+          targetContributionUsd: round2(target * p.estimatedValueUsd / 36 * rr(0.9, 1.1)),
+          planVersion, openedAccounts: opened, fundedAccounts: actual,
+          fundedAccountGap: actual - target, fundedAccountAttainment: round4(actual / target),
+        });
+      }
+    }
+  }
+  await db.salesTargetAttainmentMonthly.createMany({ data: targetRows });
+  console.log(`  sales_target_attainment: ${targetRows.length}`);
 
-  // ---------- insert everything ----------
-  console.log("Inserting dimensions...");
-  await insertAll(db.campaign, dims.campaigns, "dim_campaign");
-  await insertAll(db.product, dims.productRows, "dim_product");
-  await insertAll(db.market, dims.marketRows, "dim_market");
-  await insertAll(db.region, dims.regionRows, "dim_region");
-  await insertAll(db.customerSegment, dims.segmentRows, "dim_customer_segment");
-  await insertAll(db.branch, dims.branchRows, "dim_branch");
-  await insertAll(db.dateDim, dims.dateRows, "dim_date");
-  await insertAll(db.ecomProduct, dims.ecomProductRows, "dim_ecom_product");
-  await insertAll(db.customer, [...dims.customers, ...ctx.newCustomers], "dim_customer (base + acquired)");
+  // ---------- direct mail performance ----------
+  const dmRows: { mailMonth: Date; mappingSourceCampaignId: string; resolvedCampaignKey: string | null; campaignResolutionStatus: string; addrMarket: string; mailJobs: number; deliveredJobs: number; deliveredJobsWithResponse: number; deliveredJobsWithQrScan: number; linkedResponseEvents: number; postageUsd: number; deliveredJobResponseRate: number; deliveredJobQrScanRate: number }[] = [];
+  for (const c of dmCampaigns) {
+    const months = MONTHS.filter((m) => m >= startOfMonth(c.start) && m <= startOfMonth(c.end));
+    for (const m of months) {
+      const nMarkets = ri(1, 3);
+      const mk = [...MARKETS].sort(() => rand0() - 0.5).slice(0, nMarkets);
+      for (const market of mk) {
+        const jobs = ri(2, 6);
+        const delivered = Math.round(jobs * ri(180, 520));
+        const withResponse = Math.round(delivered * rr(0.018, 0.062));
+        const withQr = Math.round(delivered * rr(0.03, 0.11));
+        const resolved = chance(0.9);
+        dmRows.push({
+          mailMonth: m, mappingSourceCampaignId: c.sourceCampaignId,
+          resolvedCampaignKey: resolved ? c.key : null,
+          campaignResolutionStatus: resolved ? "Resolved" : "Pending",
+          addrMarket: market.marketId, mailJobs: jobs, deliveredJobs: delivered,
+          deliveredJobsWithResponse: withResponse, deliveredJobsWithQrScan: withQr,
+          linkedResponseEvents: Math.round(withResponse * rr(0.9, 1.2)),
+          postageUsd: round2(delivered * rr(0.42, 0.68)),
+          deliveredJobResponseRate: round4(withResponse / delivered),
+          deliveredJobQrScanRate: round4(withQr / delivered),
+        });
+      }
+    }
+  }
+  await db.directMailPerformanceMonthly.createMany({ data: dmRows });
 
-  console.log("Inserting facts...");
-  await insertAll(db.campaignSpendMonthly, spendRows, "fact_campaign_spend_monthly");
-  await insertAll(db.paidAdDeliveryDaily, ctx.delivery, "fact_paid_ad_delivery_daily");
-  await insertAll(db.paidSubmission, funnel.submissionsFinal, "fact_paid_submission");
-  await insertAll(db.crmLead, funnel.leads, "fact_crm_lead");
-  await insertAll(db.bankingApplication, funnel.applications, "fact_banking_application");
-  await insertAll(db.bankingAccount, funnel.accounts, "fact_banking_account");
-  await insertAll(db.relationshipMonthly, funnel.relationships, "fact_banking_relationship_monthly");
-  await insertAll(db.webSession, webSessions, "fact_web_session");
-  await insertAll(db.emailDaily, emailRows, "fact_email_daily");
-  await insertAll(db.socialPostSnapshot, socialRows, "fact_social_post_snapshot");
-  await insertAll(db.directMailOrder, offline.dmOrders, "fact_direct_mail_order");
-  await insertAll(db.directMailFulfillment, offline.dmFulfillment, "fact_direct_mail_fulfillment", 500);
-  await insertAll(db.directMailResponse, offline.dmResponses, "fact_direct_mail_response");
-  await insertAll(db.billboardBooking, offline.billboardBookings, "fact_billboard_booking");
-  await insertAll(db.billboardDelivery, offline.billboardDelivery, "fact_billboard_delivery");
-  await insertAll(db.doohOrder, offline.doohOrders, "fact_dooh_order");
-  await insertAll(db.doohPlay, offline.doohPlays, "fact_dooh_play");
-  await insertAll(db.broadcastPlanLine, offline.broadcastPlans, "fact_broadcast_plan_line");
-  await insertAll(db.broadcastAsRun, offline.broadcastAsRun, "fact_broadcast_as_run");
-  await insertAll(db.callRecord, offline.calls, "fact_call");
-  await insertAll(db.branchEvent, offline.branchEvents, "fact_branch_event");
-  await insertAll(db.branchRegistration, offline.branchRegs, "fact_branch_registration");
-  await insertAll(db.referral, offline.referrals, "fact_referral");
-  await insertAll(db.vendorDelivery, finance.vendorDelivery, "fact_vendor_delivery");
-  await insertAll(db.vendorInvoiceLine, finance.invoiceLines, "fact_vendor_invoice_line");
-  await insertAll(db.marketingGlPosting, finance.glPostings, "fact_marketing_gl_posting");
-  await insertAll(db.financeReconciliation, finance.reconciliations, "fact_demo_finance_reconciliation");
-  await insertAll(db.brandLiftSurvey, brandRows, "fact_brand_lift_survey");
-  await insertAll(db.salesTargetMonthly, targets, "fact_sales_target_monthly");
-  await insertAll(db.ecomOrder, ecom.orders, "fact_ecom_order");
-  await insertAll(db.ecomOrderItem, ecom.items, "fact_ecom_order_item");
-  await insertAll(db.experimentVariant, experimentRows, "dim_demo_experiment_variant");
+  // ---------- offline activity monthly (EAV) ----------
+  interface OfflineSpec { channel: string; campaigns: typeof campaigns; metrics: [string, number, number][] }
+  const offlineSpecs: OfflineSpec[] = [
+    { channel: "Billboard", campaigns: billboardCampaigns, metrics: [["impressions", 40000, 320000], ["panels_booked", 3, 22]] },
+    { channel: "DOOH", campaigns: doohCampaigns, metrics: [["plays", 8000, 60000], ["estimated_audience", 5000, 42000]] },
+    { channel: "Broadcast TV", campaigns: tvCampaigns, metrics: [["spots_aired", 25, 160], ["estimated_reach", 60000, 480000]] },
+    { channel: "Radio", campaigns: radioCampaigns, metrics: [["spots_aired", 40, 220]] },
+    { channel: "Call Center", campaigns: callCampaigns, metrics: [["calls", 400, 1900], ["calls_connected", 260, 1400], ["calls_converted", 18, 120]] },
+    { channel: "Branch Event", campaigns: branchCampaigns, metrics: [["events_held", 1, 4], ["registrations", 60, 420], ["attendees", 40, 320]] },
+    { channel: "Referral", campaigns: referralCampaigns, metrics: [["referrals_completed", 30, 210], ["referrals_pending", 8, 60]] },
+  ];
+  const offlineRows: { observationMonth: Date; sourceChannel: string; mappingSourceCampaignId: string; resolvedCampaignKey: string | null; campaignResolutionStatus: string; geographySourceValue: string; metric: string; metricValue: number }[] = [];
+  for (const spec of offlineSpecs) {
+    for (const c of spec.campaigns) {
+      const months = MONTHS.filter((m) => m >= startOfMonth(c.start) && m <= startOfMonth(c.end));
+      for (const m of months) {
+        for (const [metric, lo, hi] of spec.metrics) {
+          const resolved = chance(0.92);
+          offlineRows.push({
+            observationMonth: m, sourceChannel: spec.channel, mappingSourceCampaignId: c.sourceCampaignId,
+            resolvedCampaignKey: resolved ? c.key : null, campaignResolutionStatus: resolved ? "Resolved" : "Pending",
+            geographySourceValue: chance(0.3) ? "National" : pick(MARKETS).marketId,
+            metric, metricValue: ri(lo, hi),
+          });
+        }
+      }
+    }
+  }
+  await db.offlineActivityMonthly.createMany({ data: offlineRows });
+  console.log(`  offline_activity: ${offlineRows.length}`);
 
-  console.log("Inserting marts...");
-  await insertAll(db.submissionFunnelMart, funnelMart, "mart_demo_submission_funnel");
-  await insertAll(db.newFundedCustomersMart, newFundedMart, "mart_new_funded_customers_monthly");
-  await insertAll(db.relationshipValueMart, relValueMart, "mart_demo_relationship_value_monthly");
-  await insertAll(db.salesTargetAttainmentMart, attainmentMart, "mart_sales_target_attainment_monthly", 500);
-  await insertAll(db.directMailPerformanceMart, dmPerfMart, "mart_direct_mail_performance_monthly");
-  await insertAll(db.offlineActivityMart, offlineMartRows, "mart_offline_activity_monthly");
-  await insertAll(db.attributionCoverageMart, coverageMart, "mart_campaign_attribution_coverage");
+  // ---------- brand survey waves ----------
+  const brandRows: { surveyWaveId: string; surveyDate: Date; marketCode: string; campaignRef: string; resolvedCampaignKey: string | null; campaignResolutionStatus: string; measurementWave: string; sampleSize: number; brandAwarenessPct: number; considerationPct: number; messageRecallPct: number; collectionMethod: string; sourceNote: string | null }[] = [];
+  let waveN = 1;
+  for (const c of brandCampaigns) {
+    const mk = [...MARKETS].sort(() => rand0() - 0.5).slice(0, ri(2, 3));
+    for (const market of mk) {
+      const preAware = rr(0.18, 0.42);
+      const waves: [string, number][] = [["Pre-Wave", 0], ["Mid-Wave", 1], ["Post-Wave", 2]];
+      for (const [wave, idx] of waves) {
+        if (wave === "Mid-Wave" && !chance(0.4)) continue;
+        if (wave === "Post-Wave" && c.key === "CMP-1001" && market === mk[0]) continue; // one campaign missing post wave
+        const lift = idx === 0 ? 0 : idx === 1 ? rr(0.01, 0.045) : rr(0.025, 0.095);
+        brandRows.push({
+          surveyWaveId: `SW-${String(waveN++).padStart(5, "0")}`,
+          surveyDate: addDays(c.start, idx === 0 ? ri(-21, -1) : idx === 1 ? ri(30, 60) : ri(75, 130)),
+          marketCode: market.marketId, campaignRef: c.sourceCampaignId,
+          resolvedCampaignKey: c.key, campaignResolutionStatus: "Resolved",
+          measurementWave: wave, sampleSize: ri(380, 920),
+          brandAwarenessPct: round4(Math.min(0.85, preAware + lift)),
+          considerationPct: round4(Math.min(0.7, preAware * rr(0.5, 0.7) + lift * 0.7)),
+          messageRecallPct: round4(Math.min(0.8, preAware * rr(0.6, 0.85) + lift * 0.9)),
+          collectionMethod: pick(["Online panel", "RDD phone survey", "In-branch intercept"]),
+          sourceNote: wave === "Post-Wave" ? "Post-flight wave with exposed/unexposed split" : null,
+        });
+      }
+    }
+  }
+  await db.brandSurveyWave.createMany({ data: brandRows });
 
-  console.log("Inserting governance & metadata...");
-  await insertAll(db.goldEntityCatalog, entityCatalog, "gold_entity_catalog");
-  await insertAll(db.goldMartCatalog, martCatalog, "gold_mart_catalog");
-  await insertAll(db.goldUseCaseTable, useCaseRows, "gold_use_case_tables");
-  await insertAll(db.goldSourceCoverage, coverageRows, "gold_source_coverage");
-  await insertAll(db.auditCampaignCrosswalk, crosswalkRows, "audit_campaign_crosswalk");
-  await insertAll(db.auditUnresolvedCampaignId, unresolvedRows, "audit_unresolved_campaign_ids");
-  await insertAll(db.bridgeCampaignApproved, bridgeApprovedRows, "bridge_campaign_approved");
-  await insertAll(db.bridgeCampaignSource, bridgeSourceRows, "bridge_campaign_source");
-  await insertAll(db.refSourceAcceptanceCheck, acceptanceChecks, "ref_source_acceptance_check");
-  await insertAll(db.refFxRate, fx, "ref_fx_rate");
-  await insertAll(db.refSalesTargetOverride, overrides, "ref_sales_target_override_candidate");
-  await insertAll(db.schemaColumn, csvRows.map((r) => ({ tableName: r.tableName, columnName: r.columnName, dataType: r.dataType, tableKind: kindFor(r.tableName), domain: domainFor(r.tableName) })), "schema_column");
+  // ---------- attribution coverage ----------
+  const coverageRows: { reportMonth: Date; platform: string; currency: string; campaignResolutionStatus: string; sourceRowCount: number; distinctSourceCampaigns: number; spendAmount: number }[] = [];
+  const coveragePlatforms = [...PAID_PLATFORMS.map((p) => p.platform), "SFMC Email", "Organic Social"];
+  for (const m of MONTHS) {
+    for (const plat of coveragePlatforms) {
+      const roll = rand0();
+      const statuses: string[] = roll < 0.82 ? ["Resolved"] : roll < 0.93 ? ["Resolved", "Pending"] : ["Resolved", "Pending", "Unresolved"];
+      for (const status of statuses) {
+        const isPaid = PAID_PLATFORMS.some((p) => p.platform === plat);
+        coverageRows.push({
+          reportMonth: m, platform: plat, currency: "USD", campaignResolutionStatus: status,
+          sourceRowCount: ri(400, 5200), distinctSourceCampaigns: ri(3, 18),
+          spendAmount: isPaid ? round2(rr(20000, 95000) * (status === "Resolved" ? 1 : 0.15)) : 0,
+        });
+      }
+    }
+  }
+  await db.campaignAttributionCoverage.createMany({ data: coverageRows });
 
-  const totalRows = Object.values(actualCounts).reduce((s, n) => s + n, 0) + csvRows.length + entityCatalog.length + useCaseRows.length + coverageRows.length + crosswalkRows.length + unresolvedRows.length + bridgeApprovedRows.length + bridgeSourceRows.length + acceptanceChecks.length + overrides.length + fx.length + martCatalog.length;
-  console.log(`\nSeed complete in ${((Date.now() - t0) / 1000).toFixed(1)}s. ~${totalRows.toLocaleString()} rows across 60 materialized tables.`);
-  console.log(`Funded accounts: ${funnel.accounts.filter((a) => a.fundedFlag).length} | New customers: ${ctx.newCustomers.length} | Campaigns: ${dims.campaigns.length}`);
+  // ---------- finance reconciliation ----------
+  const reconRows: { spendMonth: Date; currency: string; reconciliationStatus: string; financeLinks: number; invoiceNetUsd: number; glNetUsd: number; invoiceMinusGlUsd: number }[] = [];
+  const monthlyDigitalSpend = new Map<string, number>();
+  for (const r of paidRows) {
+    const k = monthKey(r.reportDate);
+    monthlyDigitalSpend.set(k, (monthlyDigitalSpend.get(k) ?? 0) + r.spendUsd);
+  }
+  for (const m of MONTHS) {
+    const spend = monthlyDigitalSpend.get(monthKey(m)) ?? 300000;
+    const statuses: [string, number][] = [["Matched", 0.72], ["Within Tolerance", 0.14], ["Pending Review", 0.09], ["Variance Escalated", 0.05]];
+    for (const [status, share] of statuses) {
+      const invoice = round2(spend * share * rr(0.97, 1.03));
+      const gl = round2(invoice * (status === "Matched" ? 1 : status === "Within Tolerance" ? rr(0.99, 1.01) : rr(0.94, 1.06)));
+      reconRows.push({
+        spendMonth: m, currency: "USD", reconciliationStatus: status,
+        financeLinks: Math.round(ri(20, 90) * share + 4), invoiceNetUsd: invoice, glNetUsd: gl,
+        invoiceMinusGlUsd: round2(invoice - gl),
+      });
+    }
+  }
+  await db.financeReconciliationMonthly.createMany({ data: reconRows });
+
+  // ---------- vendor media daily ----------
+  const vendorRows: { resolvedCampaignKey: string | null; sourceTable: string; platform: string; reportDate: Date; reportEndDate: Date; sourceCampaignId: string; campaignResolutionStatus: string; currency: string; clickEvent: string; conversionEvent: string; conversionValueEvent: string; sourceRowCount: number; reportedImpressions: number; reportedClicks: number; spendAmount: number; reportedConversions: number; reportedConversionValue: number; reportedClickRate: number; costPerReportedClick: number; costPerThousandImpressions: number; campaignName: string }[] = [];
+  const byCampaignWeek = new Map<string, { imps: number; clicks: number; spend: number; date: Date; platform: string }>();
+  for (const r of paidRows) {
+    const wk = `${r.campaignKey}|${r.reportDate.toISOString().slice(0, 10)}`;
+    // aggregate weekly below instead: use ISO week bucket
+  }
+  const weekBucket = (dt: Date) => {
+    const dow = dt.getUTCDay();
+    return addDays(dt, -dow).toISOString().slice(0, 10);
+  };
+  const weekly = new Map<string, { imps: number; clicks: number; spend: number; week: string; platform: string; campaignKey: string; srcId: string; title: string }>();
+  for (const r of paidRows) {
+    const k = `${r.campaignKey}|${weekBucket(r.reportDate)}`;
+    const cur = weekly.get(k) ?? { imps: 0, clicks: 0, spend: 0, week: weekBucket(r.reportDate), platform: r.platform, campaignKey: r.campaignKey, srcId: r.sourceCampaignId, title: r.campaignName };
+    cur.imps += r.impressions; cur.clicks += r.linkClicks; cur.spend += r.spendUsd;
+    weekly.set(k, cur);
+  }
+  for (const w of weekly.values()) {
+    const pcfg = PAID_PLATFORMS.find((p) => p.platform === w.platform)!;
+    const vImps = Math.round(w.imps * rr(0.985, 1.015));
+    const vClicks = Math.round(w.clicks * rr(0.97, 1.03));
+    const vSpend = round2(w.spend * rr(0.98, 1.02));
+    vendorRows.push({
+      resolvedCampaignKey: chance(0.94) ? w.campaignKey : null,
+      sourceTable: pcfg.sourceTable, platform: w.platform,
+      reportDate: d(w.week), reportEndDate: addDays(d(w.week), 6),
+      sourceCampaignId: w.srcId, campaignResolutionStatus: chance(0.94) ? "Resolved" : "Pending",
+      currency: "USD", clickEvent: pcfg.clickEvent, conversionEvent: "response_submission",
+      conversionValueEvent: "qualified_application", sourceRowCount: ri(1, 4),
+      reportedImpressions: vImps, reportedClicks: vClicks, spendAmount: vSpend,
+      reportedConversions: round2(vClicks * rr(0.02, 0.06)), reportedConversionValue: round2(vClicks * rr(2, 9)),
+      reportedClickRate: round4(vClicks / Math.max(1, vImps)),
+      costPerReportedClick: round2(vSpend / Math.max(1, vClicks)),
+      costPerThousandImpressions: round2((vSpend / Math.max(1, vImps)) * 1000), campaignName: w.title,
+    });
+  }
+  for (let i = 0; i < vendorRows.length; i += 2000) await db.vendorMediaDaily.createMany({ data: vendorRows.slice(i, i + 2000) });
+  console.log(`  vendor_media_daily: ${vendorRows.length}`);
+
+  // ---------- ecom orders monthly ----------
+  const ecomRows: { orderMonth: Date; currency: string; orderStatus: string; orders: number; orderTotalAmount: number; orderTaxAmount: number; orderShippingAmount: number }[] = [];
+  for (const m of MONTHS) {
+    const totalOrders = ri(140, 420);
+    const statuses: [string, number][] = [["Completed", 0.64], ["In Transit", 0.12], ["Cancelled", 0.09], ["Returned", 0.05], ["Refunded", 0.04], ["Payment Pending", 0.06]];
+    for (const [status, share] of statuses) {
+      const orders = Math.round(totalOrders * share);
+      const aov = rr(95, 210);
+      const gross = round2(orders * aov);
+      ecomRows.push({
+        orderMonth: m, currency: "USD", orderStatus: status, orders,
+        orderTotalAmount: gross, orderTaxAmount: round2(gross * rr(0.06, 0.09)),
+        orderShippingAmount: round2(orders * rr(4.5, 9.5)),
+      });
+    }
+  }
+  await db.ecomOrdersMonthly.createMany({ data: ecomRows });
+
+  // ---------- experiments ----------
+  const EXP_NAMES: [string, string, string][] = [
+    ["Checking Landing Page Hero Test", "A benefit-led hero with rate proof increases application starts vs the current generic hero.", "application_start_rate"],
+    ["Savings Calculator Placement", "Embedding the savings calculator above the fold lifts qualified leads.", "qualified_lead_rate"],
+    ["Card APR Transparency Test", "Showing APR range upfront filters unqualified traffic and raises funded rate.", "funded_account_rate"],
+    ["Auto Loan Pre-Qual CTA Wording", "'See my rate' outperforms 'Get started' on pre-qual starts.", "prequal_start_rate"],
+    ["Mortgage Form Length Test", "A two-step short form increases completed applications.", "application_completion_rate"],
+    ["CD Ladder Educational Module", "Teaching CD ladders before the offer raises average deposit size.", "average_deposit_usd"],
+    ["HELOC Home-Equity Slider", "An interactive equity slider increases HELOC inquiries.", "inquiry_rate"],
+    ["Business Onboarding Checklist", "A visible onboarding checklist reduces abandoned business applications.", "application_completion_rate"],
+    ["Wealth Advisory Social Proof", "Advisor credentials near the CTA lift consultation bookings.", "consultation_booking_rate"],
+    ["Student Account Referral Prompt", "In-app referral prompts increase student account referrals.", "referral_rate"],
+    ["Personal Loan Amount Presets", "Preset loan amounts reduce form abandonment.", "application_completion_rate"],
+    ["Email Send-Time Optimization", "Tuesday 10am sends outperform Thursday afternoons on open-to-click.", "email_click_rate"],
+  ];
+  const dimExpRows: { experimentId: string; campaignKey: string; variantId: string; allocationFraction: number; primaryEvent: string; windowStart: Date; windowEnd: Date; dataMode: string; packVersion: string }[] = [];
+  const martExpRows: { campaignKey: string; experimentId: string; variantId: string; allocationFraction: number; primaryEvent: string; windowStart: Date; windowEnd: Date; dataMode: string; packVersion: string; eligibleUnits: number; convertedUnits: number; primaryEventRate: number; campaignName: string }[] = [];
+  const webExpRows: { mappingSourceSystem: string; campaignMatchToken: string; testKey: string; experimentName: string; cmpgnRef: string; hypothesisText: string; primaryMetric: string; variant: string; allocationPct: number; beginDate: Date; endDate: Date; status: string; ownerTeam: string; variantId: string; mappingSourceCampaignId: string; resolvedCampaignKey: string | null; proposedCampaignKey: string | null; campaignResolutionStatus: string }[] = [];
+  experimentCampaigns.forEach((c, i) => {
+    const [name, hypothesis, metric] = EXP_NAMES[i];
+    const expId = `EXP-${String(i + 1).padStart(3, "0")}`;
+    const wStart = addDays(c.start, ri(5, 20));
+    const wEnd = addDays(wStart, ri(25, 45));
+    const status = i === 11 ? "Running" : "Completed";
+    const nVar = i % 3 === 0 ? 3 : 2;
+    const variants: { id: string; label: string; alloc: number }[] = [{ id: `${expId}-V0`, label: "Control", alloc: nVar === 3 ? 40 : 50 }];
+    if (nVar === 3) variants.push({ id: `${expId}-V1`, label: "Treatment A", alloc: 30 }, { id: `${expId}-V2`, label: "Treatment B", alloc: 30 });
+    else variants.push({ id: `${expId}-V1`, label: "Treatment A", alloc: 50 });
+    const baseRate = rr(0.025, 0.075);
+    variants.forEach((v, vi) => {
+      const eligible = ri(6000, 38000);
+      const rate = vi === 0 ? baseRate : baseRate * rr(1.0, 1.42);
+      const converted = Math.round(eligible * rate);
+      dimExpRows.push({
+        experimentId: expId, campaignKey: c.key, variantId: v.id, allocationFraction: v.alloc / 100,
+        primaryEvent: metric, windowStart: wStart, windowEnd: wEnd, dataMode: "SYNTHETIC", packVersion: "v2.1.0",
+      });
+      martExpRows.push({
+        campaignKey: c.key, experimentId: expId, variantId: v.id, allocationFraction: v.alloc / 100,
+        primaryEvent: metric, windowStart: wStart, windowEnd: wEnd, dataMode: "SYNTHETIC", packVersion: "v2.1.0",
+        eligibleUnits: eligible, convertedUnits: converted, primaryEventRate: round4(converted / eligible), campaignName: c.title,
+      });
+      webExpRows.push({
+        mappingSourceSystem: "web_experimentation_platform", campaignMatchToken: `${slug(name)}`,
+        testKey: expId, experimentName: name, cmpgnRef: c.sourceCampaignId, hypothesisText: hypothesis,
+        primaryMetric: metric, variant: v.label, allocationPct: v.alloc, beginDate: wStart, endDate: wEnd,
+        status, ownerTeam: pick(["Growth Pod A", "Deposits Growth", "Card Marketing", "Web Platform", "Lending Growth"]),
+        variantId: v.id, mappingSourceCampaignId: c.sourceCampaignId,
+        resolvedCampaignKey: c.key, proposedCampaignKey: null, campaignResolutionStatus: "Resolved",
+      });
+    });
+  });
+  await db.experimentVariantDim.createMany({ data: dimExpRows });
+  await db.experimentVariantMart.createMany({ data: martExpRows });
+  await db.webExperimentVariant.createMany({ data: webExpRows });
+
+  // ---------- paid ads / source campaigns / creatives / social / vendor campaigns ----------
+  const paidAdRows: { sourceCampaignId: string; adId: string; creativeId: string; creativeVersion: number; format: string; assetFamily: string; destinationType: string; formId: string; marketId: string; effectiveStart: Date; effectiveEnd: Date; dataMode: string; packVersion: string; platform: string; campaignKey: string; resolvedCampaignKey: string | null; campaignResolutionStatus: string }[] = [];
+  for (const c of campaigns) {
+    const nAds = ri(3, 8);
+    for (let a = 1; a <= nAds; a++) {
+      const resolved = chance(0.87);
+      paidAdRows.push({
+        sourceCampaignId: c.sourceCampaignId, adId: `${c.key}-AD${a}`, creativeId: `CR-${hashToken(c.key + a)}`,
+        creativeVersion: ri(1, 4), format: c.format, assetFamily: pick(["Static", "Motion", "Rich Media"]),
+        destinationType: chance(0.6) ? "Landing Page" : "Lead Form", formId: chance(0.4) ? `FORM-${hashToken(c.key + a * 3)}` : "n/a",
+        marketId: pick(MARKETS).marketId, effectiveStart: c.start, effectiveEnd: c.end,
+        dataMode: "SYNTHETIC", packVersion: "v2.1.0", platform: c.platform, campaignKey: c.key,
+        resolvedCampaignKey: resolved ? c.key : null, campaignResolutionStatus: resolved ? "Resolved" : "Pending",
+      });
+    }
+  }
+  await db.paidAd.createMany({ data: paidAdRows });
+
+  await db.paidSourceCampaign.createMany({
+    data: campaigns.map((c) => ({
+      mappingSourceSystem: slug(c.platform).replace(/-/g, "_") + "_ads", campaignMatchToken: c.name,
+      sourceCampaignId: c.sourceCampaignId, campaignKey: c.key, platform: c.platform, productId: c.productId,
+      objective: pick(["Conversions", "Lead Generation", "Awareness", "Traffic"]),
+      flightStart: c.start, flightEnd: c.end, plannedBudgetUsd: c.budget, currency: "USD",
+      dataMode: "SYNTHETIC", packVersion: "v2.1.0", mappingSourceCampaignId: c.sourceCampaignId,
+      resolvedCampaignKey: chance(0.93) ? c.key : null, proposedCampaignKey: null,
+      campaignResolutionStatus: "Resolved",
+    })),
+  });
+
+  const creativeRows: { mappingSourceSystem: string; campaignMatchToken: string; creativeAssetId: string; dspCampaignId: string; assetName: string; adFormat: string; assetDimensions: string; creativeVersion: string; destinationUrl: string; legalApprovalStatus: string; effectiveStart: Date; effectiveEnd: Date; utmSource: string; utmMedium: string; utmCampaign: string; mappingSourceCampaignId: string; resolvedCampaignKey: string | null; proposedCampaignKey: string | null; campaignResolutionStatus: string }[] = [];
+  const dspCampaigns = campaigns.filter((c) => c.platform === "The Trade Desk" || c.platform === "YouTube Ads");
+  for (const c of dspCampaigns) {
+    for (let k = 1; k <= ri(2, 4); k++) {
+      const approved = pick(["Approved", "Approved", "Approved", "Conditional"]);
+      creativeRows.push({
+        mappingSourceSystem: "thetradedesk", campaignMatchToken: c.name,
+        creativeAssetId: `CRT-${hashToken(c.key + k * 7)}`, dspCampaignId: `DSP-${hashToken(c.key)}`,
+        assetName: `${c.title} Concept ${k}`, adFormat: pick(["Display 300x250", "Video 16:9", "Display 728x90", "Video 9:16"]),
+        assetDimensions: pick(["300x250", "1920x1080", "728x90", "1080x1920"]), creativeVersion: `v${ri(1, 3)}`,
+        destinationUrl: `https://myhonda.com/${slug(c.title)}?utm_source=dsp`,
+        legalApprovalStatus: approved, effectiveStart: c.start, effectiveEnd: c.end,
+        utmSource: "dsp", utmMedium: "programmatic", utmCampaign: c.name,
+        mappingSourceCampaignId: c.sourceCampaignId, resolvedCampaignKey: c.key, proposedCampaignKey: null,
+        campaignResolutionStatus: "Resolved",
+      });
+    }
+  }
+  await db.programmaticCreative.createMany({ data: creativeRows });
+
+  const socialRows: { mappingSourceSystem: string; campaignMatchToken: string; postCampaignRef: string; contentTheme: string; ownedHandle: string; platform: string; postType: string; publishDt: Date; campaignGoal: string; legalCopyStatus: string; mappingSourceCampaignId: string; resolvedCampaignKey: string | null; proposedCampaignKey: string | null; campaignResolutionStatus: string }[] = [];
+  const SOCIAL_PLATFORMS = ["Instagram", "Facebook", "X", "LinkedIn", "TikTok", "YouTube"];
+  for (let i = 0; i < 320; i++) {
+    const c = pick(campaigns);
+    const resolved = chance(0.86);
+    socialRows.push({
+      mappingSourceSystem: "sprout_social", campaignMatchToken: `${c.name}-organic`,
+      postCampaignRef: `SOC-${String(i + 1).padStart(5, "0")}`,
+      contentTheme: pick(["Financial literacy", "Product spotlight", "Community story", "Rate news", "Customer testimonial", "Behind the branch", "Seasonal greeting"]),
+      ownedHandle: pick(["@myhondabank", "@myhonda", "@myhonda.business"]),
+      platform: pick(SOCIAL_PLATFORMS), postType: pick(["Standard", "Story", "Reel", "Carousel", "Thread", "Short"]),
+      publishDt: pick(DATES), campaignGoal: pick(["Awareness", "Engagement", "Consideration"]),
+      legalCopyStatus: pick(["Cleared", "Cleared", "Cleared", "Review Required"]),
+      mappingSourceCampaignId: c.sourceCampaignId,
+      resolvedCampaignKey: resolved ? c.key : null, proposedCampaignKey: resolved ? null : c.key,
+      campaignResolutionStatus: resolved ? "Resolved" : "Pending",
+    });
+  }
+  await db.socialCampaign.createMany({ data: socialRows });
+
+  const vendorCmpRows: { mappingSourceSystem: string; campaignMatchToken: string; sourceRecordJson: string; sourceTable: string; platform: string; nativeCampaignIdentifier: string; sourceCampaignId: string; sourceCampaignName: string; flightStart: Date; flightEnd: Date; campaignStatus: string; budgetAmount: number; currency: string; budgetPeriod: string; mappingSourceCampaignId: string; resolvedCampaignKey: string | null; proposedCampaignKey: string | null; campaignResolutionStatus: string }[] = [];
+  const vendorCmpSources = [...campaigns.slice(0, 20), ...dmCampaigns.slice(0, 4), ...billboardCampaigns.slice(0, 4), ...tvCampaigns.slice(0, 4)];
+  const vendorCmpUniq = [...new Map(vendorCmpSources.map((c) => [c.key, c])).values()];
+  for (const c of vendorCmpUniq) {
+    const isDigital = PAID_PLATFORMS.some((p) => p.platform === c.platform) && campaigns.indexOf(c) < 20;
+    const vendorSys = isDigital ? slug(c.platform).replace(/-/g, "_") + "_ads" : pick(["vendasta_print", "clear_channel", "nielsen_tv"]);
+    vendorCmpRows.push({
+      mappingSourceSystem: vendorSys, campaignMatchToken: c.name,
+      sourceRecordJson: JSON.stringify({ id: c.sourceCampaignId, name: c.title, budget: c.budget }),
+      sourceTable: isDigital ? "platform_campaign_registry" : "vendor_campaign_export",
+      platform: isDigital ? c.platform : pick(["Direct Mail", "Billboard", "Broadcast TV"]),
+      nativeCampaignIdentifier: `${vendorSys.slice(0, 3).toUpperCase()}-${hashToken(c.key)}`,
+      sourceCampaignId: c.sourceCampaignId, sourceCampaignName: c.title,
+      flightStart: c.start, flightEnd: c.end,
+      campaignStatus: pick(["Active", "Active", "Completed", "Paused"]),
+      budgetAmount: c.budget, currency: "USD", budgetPeriod: "Total Flight",
+      mappingSourceCampaignId: c.sourceCampaignId,
+      resolvedCampaignKey: chance(0.9) ? c.key : null, proposedCampaignKey: null,
+      campaignResolutionStatus: chance(0.9) ? "Resolved" : "Pending",
+    });
+  }
+  await db.vendorCampaign.createMany({ data: vendorCmpRows });
+
+  // ---------- ecom products ----------
+  const ECOM = [
+    ["Banking Basics Kit", "Merchandise", "myhonda", 34.99], ["Premium Leather Card Holder", "Accessories", "Fossil", 49.5],
+    ["Wireless Card Reader", "Business", "Square", 59.0], ["Financial Planner 2025", "Stationery", "Moleskine", 28.0],
+    ["Savings Goal Journal", "Stationery", "Leuchtturm", 22.5], ["Home Loan Checklist Guide", "Stationery", "myhonda", 12.99],
+    ["Insulated Travel Tumbler", "Lifestyle", "Yeti", 38.0], ["Compounding Interest Board Game", "Family", "FinLudo", 45.0],
+    ["Kids Money Manager Set", "Family", "LearningCents", 29.99], ["Branch Anniversary Cap", "Apparel", "Nike", 26.0],
+    ["Digital Banking Handbook", "Stationery", "myhonda", 15.0], ["Security Key Fob", "Security", "YubiKey", 55.0],
+    ["Checkbook Cover Deluxe", "Accessories", "myhonda", 18.5], ["Piggy Bank Ceramic", "Family", "myhonda", 24.0],
+    ["Rate Watch Desk Clock", "Lifestyle", "Seiko", 42.0], ["Budget Envelope System", "Stationery", "CleverFox", 19.99],
+    ["Business Card Holder Steel", "Accessories", "myhonda", 21.0], ["Mortgage Calculator Watch", "Lifestyle", "Casio", 68.0],
+    ["Fraud Prevention Guide", "Stationery", "myhonda", 9.99], ["Retirement Planning Workbook", "Stationery", "myhonda", 16.5],
+    ["Currency Collection Folder", "Accessories", "myhonda", 27.0], ["Credit Score Tracker Notepad", "Stationery", "myhonda", 11.0],
+    ["Travel Money Belt", "Travel", "Zero Grid", 31.0], ["RFID Blocking Wallet", "Security", "Travelambo", 23.5],
+    ["Investment Starter Poster", "Stationery", "myhonda", 14.0], ["Savings Thermometer Chart", "Stationery", "myhonda", 8.99],
+    ["Loan Amortization Slide Rule", "Stationery", "myhonda", 33.0], ["First Account Certificate Frame", "Family", "myhonda", 20.0],
+    ["Financial Freedom Hoodie", "Apparel", "Gildan", 39.0], ["Money Mindfulness Cards", "Lifestyle", "myhonda", 17.99],
+  ];
+  await db.ecomProduct.createMany({
+    data: ECOM.map(([name, category, brand, price], i) => ({
+      sku: `SKU-${String(i + 1).padStart(4, "0")}`, productName: name as string, category: category as string,
+      brand: brand as string, listPriceUsd: price as number, unitCostUsd: round2((price as number) * rr(0.45, 0.7)),
+      isActive: i !== 24, effectiveDate: d("2024-01-01"),
+    })),
+  });
+
+  // ---------- demo customers ----------
+  await db.demoCustomer.createMany({
+    data: Array.from({ length: 200 }, (_, i) => ({
+      customerId: `DC-${String(i + 1).padStart(5, "0")}`, homeMarketId: pick(MARKETS).marketId,
+      createdAt: pick(DATES), dataMode: "SYNTHETIC", packVersion: "v2.1.0",
+    })),
+  });
+
+  // ---------- customers ----------
+  interface CustRow { partyId: string; relationshipStatus: string; relationshipTenureMonths: number; valueSegment: string; homeMarketCd: string; homeBranchCd: string; digitalBankingFlag: boolean; emailMarketingPermission: boolean; smsMarketingPermission: boolean; directMailEligible: boolean; contactPreference: string; customerSince: Date; recordCreatedTs: Date; customerId: string; segment: string; segmentId: string; zipCode: number; marketId: string; regionId: string; isSynthetic: boolean }
+  const custRows: CustRow[] = [];
+  const marketZips = new Map<string, number[]>();
+  for (const z of zips) {
+    const arr = marketZips.get(z.marketId) ?? [];
+    arr.push(z.zipCode);
+    marketZips.set(z.marketId, arr);
+  }
+  for (let i = 0; i < 6000; i++) {
+    const market = weighted(MARKETS.map((m) => [m, m.weight] as [typeof m, number]));
+    const seg = weighted(SEGMENTS.map((s) => [s, s.weight] as [typeof s, number]));
+    const zipsOfMarket = marketZips.get(market.marketId)!;
+    const since = addDays(GLOBAL_START, -ri(30, 3600));
+    custRows.push({
+      partyId: `P-${String(100000 + i)}`, relationshipStatus: chance(0.92) ? "Active" : "Dormant",
+      relationshipTenureMonths: Math.round((GLOBAL_START.getTime() - since.getTime()) / (30.44 * 86400000)),
+      valueSegment: seg.segment, homeMarketCd: market.marketId, homeBranchCd: `BR-${market.stateAbbr}${MARKETS.indexOf(market) + 1}${ri(1, 3)}`,
+      digitalBankingFlag: chance(0.62), emailMarketingPermission: chance(0.58),
+      smsMarketingPermission: chance(0.41), directMailEligible: chance(0.88),
+      contactPreference: pick(["Email", "Email", "SMS", "Phone", "Mail"]),
+      customerSince: since, recordCreatedTs: addDays(since, ri(0, 3)),
+      customerId: `CUS-${String(i + 1).padStart(6, "0")}`, segment: seg.segment, segmentId: seg.segmentId,
+      zipCode: pick(zipsOfMarket), marketId: market.marketId, regionId: market.regionId, isSynthetic: false,
+    });
+  }
+  for (let i = 0; i < custRows.length; i += 2000) await db.customer.createMany({ data: custRows.slice(i, i + 2000) });
+  console.log(`  customers: ${custRows.length}`);
+
+  // ---------- reference tables ----------
+  await db.fxRate.createMany({
+    data: MONTHS.flatMap((m) =>
+      [["EUR", "USD", 1.06, 1.12], ["GBP", "USD", 1.24, 1.31], ["USD", "INR", 82.4, 85.6], ["USD", "CAD", 1.34, 1.39], ["USD", "AUD", 1.46, 1.56], ["USD", "JPY", 141, 158]].map(([b, q, lo, hi]) => ({
+        rateDate: m, baseCcy: b as string, quoteCcy: q as string, rate: round4(rr(lo as number, hi as number)),
+      }))
+    ),
+  });
+
+  const overrideRows: { targetMonth: Date; productId: string; marketId: string; planVersion: string; selectedFundedAccounts: number; selectedContributionUsd: number; rejectedFundedAccounts: number; rejectedContributionUsd: number; overrideStatus: string; reason: string | null; dataMode: string; packVersion: string }[] = [];
+  for (let i = 0; i < 40; i++) {
+    const m = pick(MONTHS);
+    const p = pick(PRODUCTS);
+    const mk = pick(MARKETS);
+    const selected = ri(3, 24);
+    const rejected = ri(0, 9);
+    overrideRows.push({
+      targetMonth: m, productId: p.productId, marketId: mk.marketId,
+      planVersion: m.getUTCFullYear() === 2024 ? "PLAN-2024.v3" : "PLAN-2025.v1",
+      selectedFundedAccounts: selected, selectedContributionUsd: round2(selected * p.estimatedValueUsd / 36),
+      rejectedFundedAccounts: rejected, rejectedContributionUsd: round2(rejected * p.estimatedValueUsd / 36),
+      overrideStatus: weighted([["Selected", 5], ["Rejected", 3], ["Pending Review", 2]] as [string, number][]),
+      reason: pick(["Finance re-forecast accepted", "Duplicate plan submission removed", "Awaiting market president sign-off", "Below materiality threshold", "Aligned to revised branch rollout"]),
+      dataMode: "SYNTHETIC", packVersion: "v2.1.0",
+    });
+  }
+  await db.salesTargetOverrideCandidate.createMany({ data: overrideRows });
+
+  const CHECKS: [string, string, string, string, string][] = [
+    ["CHK-001", "dim_campaign primary key uniqueness", "45 distinct campaign_key", "45 distinct campaign_key", "Pass"],
+    ["CHK-002", "dim_campaign planned_budget_new >= 0", "0 violations", "0 violations", "Pass"],
+    ["CHK-003", "mart_demo_paid_media_daily.spend_usd >= 0", "0 negative rows", "0 negative rows", "Pass"],
+    ["CHK-004", "mart_demo_submission_funnel monotonic funnel", "0 inversions", "0 inversions", "Pass"],
+    ["CHK-005", "dim_customer.market_id FK domain", "0 orphans", "0 orphans", "Pass"],
+    ["CHK-006", "dim_customer.segment_id FK domain", "0 orphans", "0 orphans", "Pass"],
+    ["CHK-007", "ref_fx_rate positive rates", "0 non-positive", "0 non-positive", "Pass"],
+    ["CHK-008", "mart_sales_target_attainment attainment = funded/target", "max abs error 0.0001", "0 error", "Pass"],
+    ["CHK-009", "dim_paid_ad effective dates within campaign flight", "2 rows outside flight", "0 rows outside flight", "Warn"],
+    ["CHK-010", "mart_website_engagement_daily engaged <= sessions", "0 violations", "0 violations", "Pass"],
+    ["CHK-011", "mart_email_engagement_daily delivered <= sent", "0 violations", "0 violations", "Pass"],
+    ["CHK-012", "unresolved campaign tokens below 15% of links", "6.8% unresolved", "< 15%", "Pass"],
+    ["CHK-013", "dim_zip_geography zip uniqueness", "120 distinct", "120 distinct", "Pass"],
+    ["CHK-014", "mart_ecom_orders_monthly tax <= 15% of total", "max 8.9%", "< 15%", "Pass"],
+    ["CHK-015", "mart_offline_activity_monthly metric_value >= 0", "0 negative", "0 negative", "Pass"],
+    ["CHK-016", "mart_vendor_media_daily spend within 5% of model", "1.8% avg variance", "< 5%", "Pass"],
+    ["CHK-017", "mart_brand_survey_wave pct fields within [0,1]", "0 violations", "0 violations", "Pass"],
+    ["CHK-018", "dim_branch open_status domain", "{Open, Closed}", "{Open, Closed}", "Pass"],
+    ["CHK-019", "mart_new_funded_customers >= 0", "0 negative", "0 negative", "Pass"],
+    ["CHK-020", "dim_date covers window without gaps", "547 consecutive days", "547 consecutive days", "Pass"],
+    ["CHK-021", "mart_demo_finance_reconciliation variance = invoice - gl", "0 mismatches", "0 mismatches", "Pass"],
+    ["CHK-022", "dim_programmatic_creative legal approval before flight", "1 conditional late", "0 late", "Warn"],
+    ["CHK-023", "mart_demo_experiment_variant rate = converted/eligible", "max abs error 0.0001", "0 error", "Pass"],
+    ["CHK-024", "campaign_resolution_status domain", "{Resolved, Pending, Proposed, Unresolved}", "expected domain", "Pass"],
+    ["CHK-025", "dim_social_campaign publish within window", "0 outside", "0 outside", "Pass"],
+  ];
+  await db.sourceAcceptanceCheck.createMany({
+    data: CHECKS.map(([checkId, acceptanceCriterion, observedResult, expectedResult, status]) => ({
+      checkId, acceptanceCriterion, observedResult, expectedResult, status,
+    })),
+  });
+
+  const counts = {
+    campaigns: await db.campaign.count(), paid: await db.paidMediaDaily.count(),
+    funnel: await db.submissionFunnelMart.count(), web: await db.websiteEngagementDaily.count(),
+    rel: await db.relationshipValueMonthly.count(), customers: await db.customer.count(),
+  };
+  console.log("Seed complete:", counts);
 }
 
 main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
+  .catch((e) => { console.error(e); process.exit(1); })
   .finally(() => db.$disconnect());

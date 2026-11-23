@@ -229,7 +229,7 @@ export function CustomersTab() {
                     {segStats ? (
                       <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
                         <span className="text-slate-500">{fmtPct(segStats.share)} of funded base</span>
-                        <span className="font-medium tabular-nums text-slate-600">{fmtCurrency(segStats.contribution, { compact: true })} contribution</span>
+                        <span className="font-medium tabular-nums text-slate-600">{fmtNumber(segStats.customers)} customers</span>
                       </div>
                     ) : null}
                   </CardContent>

@@ -1,23 +1,34 @@
+// ============================================================
+// GET /api/filters — global filter options (campaigns, platforms,
+// markets, products, segments, date range) + gold_business totals.
+// (FiltersResponse contract; see src/lib/api-types.ts)
+// ============================================================
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { FiltersResponse } from "@/lib/api-types";
+import { parseFilters, campaignChannelGroups } from "@/lib/server/filters";
 import { dateKey } from "@/lib/server/helpers";
+import { GOLD_TABLES } from "@/lib/server/gold-tables";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const [campaigns, markets, products, segments, catalog, dateDim, fundedAccounts] =
+/** Prisma delegate for a PascalCase model name (e.g. "Branch" -> db.branch). */
+function delegateFor(model: string): { count: () => Promise<number> } | undefined {
+  return (db as unknown as Record<string, { count: () => Promise<number> }>)[
+    model.charAt(0).toLowerCase() + model.slice(1)
+  ];
+}
+
+export async function GET(req: Request) {
+  const f = await parseFilters(req); // filters ignored: this endpoint lists all options
+  void f;
+
+  const [campaignRows, platformRows, markets, products, segments, dateAgg, fundedAgg] =
     await Promise.all([
       db.campaign.findMany({
-        orderBy: { campaignKey: "asc" },
-        select: {
-          campaignKey: true,
-          campaignTitle: true,
-          channelGroup: true,
-          initiativeType: true,
-          platform: true,
-        },
+        select: { campaignKey: true, campaignTitle: true, initiativeType: true },
       }),
+      db.paidMediaDaily.findMany({ distinct: ["platform"], select: { platform: true } }),
       db.market.findMany({
         orderBy: { marketId: "asc" },
         select: { marketId: true, marketDisplayName: true, regionId: true },
@@ -30,16 +41,31 @@ export async function GET() {
         orderBy: { segmentId: "asc" },
         select: { segmentId: true, segment: true, segmentGroup: true },
       }),
-      db.goldEntityCatalog.findMany({ select: { rowCount: true } }),
-      db.dateDim.findMany({ select: { calendarDate: true }, orderBy: { calendarDate: "asc" } }),
-      db.bankingAccount.count({ where: { fundedFlag: true } }),
+      db.paidMediaDaily.aggregate({ _min: { reportDate: true }, _max: { reportDate: true } }),
+      db.newFundedCustomersMonthly.aggregate({ _sum: { newFundedCustomers: true } }),
     ]);
 
-  const platforms = Array.from(
-    new Set(campaigns.map((c) => c.platform).filter((p): p is string => p !== null))
-  ).sort();
+  const groups = await campaignChannelGroups();
 
-  const goldRows = catalog.reduce((s, c) => s + c.rowCount, 0);
+  const campaigns = campaignRows
+    .map((c) => ({
+      campaignKey: c.campaignKey,
+      campaignTitle: c.campaignTitle,
+      initiativeType: c.initiativeType,
+      channelGroup: groups.get(c.campaignKey) ?? "Paid Digital",
+    }))
+    .sort((a, b) => (a.campaignKey < b.campaignKey ? -1 : a.campaignKey > b.campaignKey ? 1 : 0));
+
+  const platforms = platformRows.map((p) => p.platform).sort();
+
+  // Row counts across every gold_business table (39 tables).
+  const counts = await Promise.all(
+    Object.values(GOLD_TABLES).map((def) => {
+      const delegate = delegateFor(def.model);
+      return delegate ? delegate.count() : Promise.resolve(0);
+    })
+  );
+  const goldRows = counts.reduce((a, b) => a + b, 0);
 
   const res: FiltersResponse = {
     campaigns,
@@ -48,14 +74,14 @@ export async function GET() {
     products,
     segments,
     dateRange: {
-      min: dateDim.length ? dateKey(dateDim[0].calendarDate) : "2024-01-01",
-      max: dateDim.length ? dateKey(dateDim[dateDim.length - 1].calendarDate) : "2025-06-30",
+      min: dateAgg._min.reportDate ? dateKey(dateAgg._min.reportDate) : "2024-01-01",
+      max: dateAgg._max.reportDate ? dateKey(dateAgg._max.reportDate) : "2025-06-30",
     },
     totals: {
       campaigns: campaigns.length,
-      tables: catalog.length,
+      tables: Object.keys(GOLD_TABLES).length,
       goldRows,
-      fundedAccounts,
+      fundedAccounts: fundedAgg._sum.newFundedCustomers ?? 0,
     },
   };
   return NextResponse.json(res);

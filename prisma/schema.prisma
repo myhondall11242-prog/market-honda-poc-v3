@@ -1,960 +1,724 @@
+// ============================================================
+// myhonda Marketing IQ — gold_business schema
+// Source of truth: upload/07_gold_to_gold_business.csv
+// (catalog media-poc, schema gold_business — 39 tables, 468 columns)
+// Every model maps 1:1 to a table in that file; column @map
+// names are the exact snake_case column names from the CSV.
+// ============================================================
+
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "sqlite"
-  url      = env("DATABASE_URL")
+  url      = "file:../db/custom.db"
 }
 
-// ============================================================
-// DIMENSIONS
-// ============================================================
-
-model Campaign {
-  campaignKey       String   @id
-  campaignTitle     String
-  campaignName      String
-  initiativeType    String
-  productCd         String
-  marketScope       String
-  planCurrency      String   @default("USD")
-  startDt           DateTime
-  endDt             DateTime
-  approvalStatus    String
-  businessOwner     String
-  productCategory   String
-  estimatedValueUsd Float
-  plannedBudget     Float
-  channelGroup      String
-  platform          String?
-  dataMode          String   @default("SYNTHETIC")
-  packVersion       String   @default("v1.4.0")
-
-  @@map("dim_campaign")
-}
-
-model Product {
-  productId            String  @id
-  productName          String
-  productFamily        String
-  productType          String
-  primarySuccessEvent  String
-  productCategory      String
-  estimatedValueUsd    Float
-  isActive             Boolean @default(true)
-
-  @@map("dim_product")
-}
-
-model Market {
-  marketId         String @id
-  marketDisplayName String
-  stateAbbr        String
-  salesRegion      String
-  marketTier       String
-  regionId         String
-  primaryCity      String
-
-  @@map("dim_market")
-}
-
-model Region {
-  regionId          String @id
-  regionName        String
-  regionDescription String
-
-  @@map("dim_region")
-}
-
-model CustomerSegment {
-  segmentId             String @id
-  segment               String
-  segmentGroup          String
-  segmentDescription    String
-  suggestedMessageTheme String
-
-  @@map("dim_customer_segment")
-}
-
-model Customer {
-  customerId                String   @id
-  partyId                   String
-  valueSegment              String
-  relationshipTenureMonths  Int
-  homeMarketCd              String
-  homeBranchCd              String
-  digitalBankingFlag        Boolean  @default(false)
-  emailOptIn                Boolean  @default(false)
-  smsOptIn                  Boolean  @default(false)
-  directMailEligible        Boolean  @default(true)
-  contactPreference         String
-  customerSince             DateTime
-  segmentId                 String
-  zipCode                   Int
-  marketId                  String
-  regionId                  String
-
-  @@map("dim_customer")
-}
+// ---------- conformed dimensions ----------
 
 model Branch {
-  branchCode String  @id
-  branchName String
-  marketCode String
-  stateCode  String
-  branchType String
-  openStatus String
-  latitude   Float
-  longitude  Float
-  regionId   String
+  branchCode   String   @map("branch_code")
+  branchName   String   @map("branch_name")
+  marketCode   String   @map("market_code")
+  marketName   String   @map("market_name")
+  stateCode    String   @map("state_code")
+  branchType   String   @map("branch_type")
+  openStatus   String   @map("open_status")
+  latitude     Float    @map("latitude")
+  longitude    Float    @map("longitude")
+  regionId     String   @map("region_id")
+  isSynthetic  Boolean  @default(false) @map("is_synthetic")
 
+  @@id([branchCode])
   @@map("dim_branch")
 }
 
-model DateDim {
-  calendarDate    DateTime @id
-  calendarYear    Int
-  calendarQuarter Int
-  monthStart      DateTime
-  weekStart       DateTime
-  isWeekend       Boolean
-  holidayName     String?
+model Campaign {
+  campaignKey        String   @map("campaign_key")
+  campaignTitle      String   @map("campaign_title")
+  initiativeType     String   @map("initiative_type")
+  productCd          String   @map("product_cd")
+  marketScope        String   @map("market_scope")
+  planCurrency       String   @default("USD") @map("plan_currency")
+  startDt            DateTime @map("start_dt")
+  endDt              DateTime @map("end_dt")
+  approvalStatus     String   @map("approval_status")
+  businessOwner      String   @map("business_owner")
+  campaignNotes      String?  @map("campaign_notes")
+  productId          String   @map("product_id")
+  productCategory    String   @map("product_category")
+  estimatedValueUsd  Float    @map("estimated_value_usd")
+  plannedBudgetNew   Float    @map("planned_budget_new")
+  campaignName       String   @map("campaign_name")
+  campaignStartDate  DateTime @map("campaign_start_date")
+  campaignEndDate    DateTime @map("campaign_end_date")
 
+  @@id([campaignKey])
+  @@map("dim_campaign")
+}
+
+model Customer {
+  partyId                    String   @map("party_id")
+  relationshipStatus         String   @map("relationship_status")
+  relationshipTenureMonths   Int      @map("relationship_tenure_months")
+  valueSegment               String   @map("value_segment")
+  homeMarketCd               String   @map("home_market_cd")
+  homeBranchCd               String   @map("home_branch_cd")
+  digitalBankingFlag         Boolean  @default(false) @map("digital_banking_flag")
+  emailMarketingPermission   Boolean  @default(false) @map("email_marketing_permission")
+  smsMarketingPermission     Boolean  @default(false) @map("sms_marketing_permission")
+  directMailEligible         Boolean  @default(true) @map("direct_mail_eligible")
+  contactPreference          String   @map("contact_preference")
+  customerSince              DateTime @map("customer_since")
+  recordCreatedTs            DateTime @map("record_created_ts")
+  customerId                 String   @map("customer_id")
+  segment                    String   @map("segment")
+  segmentId                  String   @map("segment_id")
+  zipCode                    Int      @map("zip_code")
+  marketId                   String   @map("market_id")
+  regionId                   String   @map("region_id")
+  isSynthetic                Boolean  @default(false) @map("is_synthetic")
+
+  @@id([customerId])
+  @@map("dim_customer")
+}
+
+model CustomerSegment {
+  segmentId               String  @map("segment_id")
+  segment                 String  @map("segment")
+  segmentGroup            String  @map("segment_group")
+  segmentDescription      String  @map("segment_description")
+  suggestedMessageTheme   String  @map("suggested_message_theme")
+  isSynthetic             Boolean @default(false) @map("is_synthetic")
+  recordOrigin            String  @map("record_origin")
+
+  @@id([segmentId])
+  @@map("dim_customer_segment")
+}
+
+model DateDim {
+  calendarDate     DateTime @map("calendar_date")
+  calendarYear     Int      @map("calendar_year")
+  calendarQuarter  Int      @map("calendar_quarter")
+  monthStart       DateTime @map("month_start")
+  weekStart        DateTime @map("week_start")
+  isWeekend        Boolean  @map("is_weekend")
+  holidayName      String?  @map("holiday_name")
+  isBankHoliday    Boolean  @default(false) @map("is_bank_holiday")
+
+  @@id([calendarDate])
   @@map("dim_date")
 }
 
-model EcomProduct {
-  sku           String  @id
-  productName   String
-  category      String
-  brand         String
-  listPriceUsd  Float
-  unitCostUsd   Float
-  isActive      Boolean @default(true)
+model DemoCustomer {
+  customerId     String   @map("customer_id")
+  homeMarketId   String   @map("home_market_id")
+  createdAt      DateTime @map("created_at")
+  dataMode       String   @map("data_mode")
+  packVersion    String   @map("pack_version")
 
-  @@map("dim_ecom_product")
+  @@id([customerId])
+  @@map("dim_demo_customer")
 }
 
-// ============================================================
-// FACTS — Paid media & submissions
-// ============================================================
-
-model CampaignSpendMonthly {
-  id           Int      @id @default(autoincrement())
-  campaignKey  String
-  spendMonth   DateTime
-  channelGroup String
-  platform     String?
-  spendUsd     Float
-
-  @@index([spendMonth])
-  @@map("fact_campaign_spend_monthly")
-}
-
-model PaidAdDeliveryDaily {
-  id                   Int      @id @default(autoincrement())
-  adId                 String
-  reportDate           DateTime
-  impressions          Int
-  linkClicks           Int
-  reactions            Int
-  comments             Int
-  shares               Int
-  videoStarts          Int
-  videoCompletes       Int
-  responseStarts       Int
-  responseSubmissions  Int
-  spendUsd             Float
-  sourceCampaignId     String
-  platform             String
-  campaignKey          String
-  marketId             String
-  format               String
-
-  @@index([campaignKey, reportDate])
-  @@index([platform])
-  @@map("fact_paid_ad_delivery_daily")
-}
-
-model PaidSubmission {
-  submissionId     String    @id
-  submittedAt      DateTime
-  formId           String
-  responseType     String
-  linkStatus       String
-  isDuplicate      Boolean   @default(false)
-  sourceCampaignId String
-  platform         String
-  campaignKey      String?
-  marketId         String
-  format           String
-  leadId           String?
-  applicationId    String?
-  accountId        String?
-  customerId       String?
-
-  @@index([campaignKey, submittedAt])
-  @@map("fact_paid_submission")
-}
-
-// ============================================================
-// FACTS — Web, email, social
-// ============================================================
-
-model WebSession {
-  sessionId        String   @id
-  sessionStartTime DateTime
-  landingPagePath  String
-  channelGroup     String
-  utmCampaign      String?
-  deviceCategory   String
-  geoRegion        String
-  engagementMsec   Int
-  sessionEngaged   Boolean
-  appSubmitted     Boolean
-  campaignKey      String?
-
-  @@index([sessionStartTime])
-  @@map("fact_web_session")
-}
-
-model EmailDaily {
-  id           Int      @id @default(autoincrement())
-  campaignKey  String
-  cmpgnId      String
-  sendDt       DateTime
-  sent         Int
-  delivered    Int
-  uniqueOpens  Int
-  uniqueClicks Int
-  bounces      Int
-  optOuts      Int
-
-  @@index([campaignKey, sendDt])
-  @@map("fact_email_daily")
-}
-
-model SocialPostSnapshot {
-  postKey           String   @id
-  campaignKey       String
-  platform          String
-  publishedDate     DateTime
-  impressionsReach  Int
-  likesReactions    Int
-  comments          Int
-  shares            Int
-  videoViews        Int
-  linkClicks        Int
-  engagementRate    Float
-
-  @@map("fact_social_post_snapshot")
-}
-
-// ============================================================
-// FACTS — CRM, banking funnel
-// ============================================================
-
-model CrmLead {
-  leadNumber           String    @id
-  campaignKey          String?
-  sourceCampaignId     String?
-  campaignSourceSystem String
-  leadCreatedAt        DateTime
-  productInterest      String
-  leadChannel          String
-  leadMarket           String
-  qualificationStatus  String
-  leadScore            Int
-  salesOwnerTeam       String
-  customerId           String?
-  productId            String?
-
-  @@index([campaignKey, leadCreatedAt])
-  @@map("fact_crm_lead")
-}
-
-model BankingApplication {
-  applicationRef   String   @id
-  campaignKey      String?
-  productCode      String
-  appReceivedTs    DateTime
-  applicationStatus String
-  captureChannel   String
-  marketCd         String
-  originationBranch String
-  requestedAmount  Float
-  customerId       String
-  productId        String
-  marketId         String
-
-  @@index([appReceivedTs])
-  @@map("fact_banking_application")
-}
-
-model BankingAccount {
-  accountRef           String   @id
-  campaignKey          String?
-  productCd            String
-  openedDate           DateTime
-  accountState         String
-  fundedFlag           Boolean
-  currencyCd           String   @default("USD")
-  bookingBranchCode    String
-  newToBankFlag        Boolean
-  customerId           String
-  productId            String
-  marketId             String
-  initialFundingAmount Float
-
-  @@index([openedDate])
-  @@map("fact_banking_account")
-}
-
-model RelationshipMonthly {
-  id                    Int      @id @default(autoincrement())
-  customerId            String
-  accountRef            String
-  valueSnapshotMonth    DateTime
-  productCode           String
-  avgBalanceUsd         Float
-  interestIncomeUsd     Float
-  feeIncomeUsd          Float
-  fundingCostUsd        Float
-  servicingCostUsd      Float
-  netInterestIncomeUsd  Float
-  netContributionUsd    Float
-  dataStatus            String
-  productId             String
-  marketId              String
-
-  @@index([valueSnapshotMonth])
-  @@map("fact_banking_relationship_monthly")
-}
-
-// ============================================================
-// FACTS — Offline & omnichannel
-// ============================================================
-
-model DirectMailOrder {
-  orderNo        String   @id
-  campaignKey    String
-  creativeName   String
-  dropWave       String
-  mailVendor     String
-  mailQuantity   Int
-  postalScope    String
-  dateInHome     DateTime
-  promoCode      String
-  estimatedCost  Float
-
-  @@map("fact_direct_mail_order")
-}
-
-model DirectMailFulfillment {
-  recipientJobId     String   @id
-  orderNo            String
-  campaignKey        String
-  partyRecipient     String
-  addrMarket         String
-  zip3               Int
-  mailDate           DateTime
-  mailStatus         String
-  postageUsd         Float
-  personalizationFlag Boolean
-  qrScanned          Boolean  @default(false)
-  responded          Boolean  @default(false)
-
-  @@index([campaignKey, mailDate])
-  @@map("fact_direct_mail_fulfillment")
-}
-
-model DirectMailResponse {
-  responseKey    String   @id
-  recipientJobId String
-  campaignKey    String
-  responseMethod String
-  responseTs     DateTime
-  promoCode      String
-  outcome        String
-  market         String
-
-  @@map("fact_direct_mail_response")
-}
-
-model BillboardBooking {
-  bookingRef            String   @id
-  campaignKey           String
-  boardAssetId          String
-  vendor                String
-  format                String
-  marketLabel           String
-  startDate             DateTime
-  endDate               DateTime
-  estimatedWeeklyViews  Int
-  rateCard              Float
-
-  @@map("fact_billboard_booking")
-}
-
-model BillboardDelivery {
-  vendorReportId    String   @id
-  bookingRef        String
-  campaignKey       String
-  weekStart         DateTime
-  reportedImpressions Int
-  measurementMethod String
-  proofOfPlay       String
-  marketCode        String
-  estimatedCost     Float
-
-  @@map("fact_billboard_delivery")
-}
-
-model DoohOrder {
-  orderId            String   @id
-  campaignKey        String
-  orderName          String
-  screenNetwork      String
-  marketIds          String
-  creativeId         String
-  flightStart        DateTime
-  flightEnd          DateTime
-  bookedImpressions  Int
-  audiencePackage    String
-  grossCost          Float
-
-  @@map("fact_dooh_order")
-}
-
-model DoohPlay {
-  playLogKey       String   @id
-  orderId          String
-  campaignKey      String
-  screenId         String
-  playWeek         DateTime
-  playCount        Int
-  estimatedAudience Int
-  creative         String
-  qrScans          Int
-  proofStatus      String
-
-  @@map("fact_dooh_play")
-}
-
-model BroadcastPlanLine {
-  mediaPlanLine    String   @id
-  campaignKey      String
-  advertiser       String
-  station          String
-  programTier      String
-  spotLengthSec    Int
-  airStart         DateTime
-  airEnd           DateTime
-  plannedSpots     Int
-  ratingEstimate   Float
-  grossRate        Float
-
-  @@map("fact_broadcast_plan_line")
-}
-
-model BroadcastAsRun {
-  asRunId        String   @id
-  campaignKey    String
-  mediaPlanLine  String
-  station        String
-  program        String
-  scheduledTime  DateTime
-  actualTime     DateTime
-  spotSeconds    Int
-  airStatus      String
-  estimatedReach Int
-  marketCode     String
-
-  @@map("fact_broadcast_as_run")
-}
-
-model CallRecord {
-  callId             String   @id
-  campaignKey        String?
-  dialedNumber       String
-  callStartTime      DateTime
-  durationSeconds    Int
-  disposition        String
-  sourceCampaignCode String
-  market             String
-  customerId         String?
-  leadCreated        Boolean  @default(false)
-
-  @@index([callStartTime])
-  @@map("fact_call")
-}
-
-model BranchEvent {
-  eventCode           String   @id
-  campaignKey         String?
-  eventTitle          String
-  eventType           String
-  branchOrMarket      String
-  eventDate           DateTime
-  registrationVendor  String
-  eventStatus         String
-  marketId            String
-  regionId            String
-  budgetUsd           Float
-
-  @@map("fact_branch_event")
-}
-
-model BranchRegistration {
-  registrationId    String   @id
-  eventCode         String
-  campaignKey       String?
-  registrationDate  DateTime
-  attendanceStatus  String
-  appointmentBooked Boolean
-  followUpNeeded    Boolean
-  marketId          String
-  customerId        String?
-  becameLead        Boolean  @default(false)
-
-  @@map("fact_branch_registration")
-}
-
-model Referral {
-  referralEventId  String   @id
-  campaignKey      String
-  referralOfferCode String
-  referrerParty    String
-  createdDt        DateTime
-  referralChannel  String
-  referralStatus   String
-  market           String
-  customerId       String?
-
-  @@map("fact_referral")
-}
-
-// ============================================================
-// FACTS — Finance & vendor
-// ============================================================
-
-model VendorDelivery {
-  id                     Int      @id @default(autoincrement())
-  sourceTable            String
-  platform               String
-  reportDate             DateTime
-  campaignKey            String
-  sourceCampaignId       String
-  deviceType             String
-  reportedImpressions    Int
-  reportedClicks         Int
-  clickEvent             String
-  spendAmount            Float
-  reportedConversions    Float
-  conversionEvent        String
-  reportedConversionValue Float
-  reportedReach          Int
-
-  @@index([campaignKey, reportDate])
-  @@map("fact_vendor_delivery")
-}
-
-model VendorInvoiceLine {
-  invoiceLineId     String   @id
-  vendorInvoiceNo   String
-  supplierName      String
-  campaignKey       String
-  invoicePeriodStart DateTime
-  invoicePeriodEnd  DateTime
-  invoiceLineType   String
-  currencyCode      String   @default("USD")
-  poNumber          String
-  invoiceStatus     String
-  invoiceReceivedDt DateTime
-  amount            Float
-  taxAmount         Float
-
-  @@map("fact_vendor_invoice_line")
-}
-
-model MarketingGlPosting {
-  id                  Int      @id @default(autoincrement())
-  postDate            DateTime
-  marketingCostCenter String
-  campaignKey         String
-  channelName         String
-  accountCode         Int
-  debitUsd            Float
-  creditUsd           Float
-  postingSource       String
-  periodLabel         DateTime
-
-  @@map("fact_marketing_gl_posting")
-}
-
-model FinanceReconciliation {
-  financeLinkId          String   @id
-  currency               String   @default("USD")
-  spendMonth             DateTime
-  invoiceNetUsd          Float
-  glPostingCount         Int
-  glCampaignCount        Int
-  glNetUsd               Float
-  invoiceMinusGlUsd      Float
-  reconciliationStatus   String
-  campaignKey            String
-
-  @@map("fact_demo_finance_reconciliation")
-}
-
-model BrandLiftSurvey {
-  surveyWaveId      String   @id
-  campaignKey       String
-  surveyDate        DateTime
-  marketCode        String
-  measurementWave   String
-  sampleSize        Int
-  brandAwarenessPct Float
-  considerationPct  Float
-  messageRecallPct  Float
-  collectionMethod  String
-  sourceNote        String
-
-  @@map("fact_brand_lift_survey")
-}
-
-model SalesTargetMonthly {
-  id                     Int      @id @default(autoincrement())
-  targetMonth            DateTime
-  productId              String
-  marketId               String
-  targetFundedAccounts   Int
-  targetContributionUsd  Float
-  planVersion            String
-
-  @@index([targetMonth])
-  @@map("fact_sales_target_monthly")
-}
-
-// ============================================================
-// FACTS — E-commerce
-// ============================================================
-
-model EcomOrder {
-  orderId        String   @id
-  campaignKey    String?
-  gaSessionId    String
-  customerRef    String
-  orderTs        DateTime
-  orderStatus    String
-  currency       String   @default("USD")
-  paymentMethod  String
-  shipZip        Int
-  utmCampaign    String?
-  couponCode     String?
-  orderTotal     Float
-  taxAmount      Float
-  shippingAmount Float
-
-  @@index([orderTs])
-  @@map("fact_ecom_order")
-}
-
-model EcomOrderItem {
-  orderItemId String  @id
-  orderId     String
-  sku         String
-  quantity    Int
-  unitPrice   Float
-  lineDiscount Float
-  salePrice   Float
-
-  @@map("fact_ecom_order_item")
-}
-
-// ============================================================
-// FACTS/DIMS — Experimentation
-// ============================================================
-
-model ExperimentVariant {
-  id             Int      @id @default(autoincrement())
-  experimentId   String
-  experimentName String
-  hypothesis     String
-  primaryMetric  String
-  campaignKey    String
-  variantId      String
-  variant        String
-  allocationPct  Int
-  beginDate      DateTime
-  endDate        DateTime
-  status         String
-  ownerTeam      String
-  eligibleUnits  Int
-  convertedUnits Int
-
+model ExperimentVariantDim {
+  experimentId        String   @map("experiment_id")
+  campaignKey         String   @map("campaign_key")
+  variantId           String   @map("variant_id")
+  allocationFraction  Float    @map("allocation_fraction")
+  primaryEvent        String   @map("primary_event")
+  windowStart         DateTime @map("window_start")
+  windowEnd           DateTime @map("window_end")
+  dataMode            String   @map("data_mode")
+  packVersion         String   @map("pack_version")
+
+  @@id([experimentId, variantId])
   @@map("dim_demo_experiment_variant")
 }
 
-// ============================================================
-// MARTS
-// ============================================================
+model EcomProduct {
+  sku             String   @map("sku")
+  productName     String   @map("product_name")
+  category        String   @map("category")
+  brand           String   @map("brand")
+  listPriceUsd    Float    @map("list_price_usd")
+  unitCostUsd     Float    @map("unit_cost_usd")
+  isActive        Boolean  @default(true) @map("is_active")
+  effectiveDate   DateTime @map("effective_date")
 
-model SubmissionFunnelMart {
-  id                       Int      @id @default(autoincrement())
-  campaignKey              String
-  campaignName             String
-  submissionMonth          DateTime
-  platform                 String
-  submissions              Int
-  duplicateSubmissions     Int
-  eligibleSubmissions      Int
-  withoutCrmMatch          Int
-  withLeads                Int
-  withQualifiedLeads       Int
-  withApplications         Int
-  withApprovedApplications Int
-  withOpenedAccounts       Int
-  withFundedAccounts       Int
-
-  @@index([campaignKey, submissionMonth])
-  @@map("mart_demo_submission_funnel")
+  @@id([sku])
+  @@map("dim_ecom_product")
 }
 
-model NewFundedCustomersMart {
-  id                  Int      @id @default(autoincrement())
-  acquisitionMonth    DateTime
-  productId           String
-  marketId            String
-  segmentId           String
-  campaignKey         String
-  newFundedCustomers  Int
+model EmailCampaign {
+  mappingSourceSystem       String   @map("mapping_source_system")
+  campaignMatchToken        String   @map("campaign_match_token")
+  campaignid                String   @map("campaignid")
+  campaignlabel             String   @map("campaignlabel")
+  subjectLine               String   @map("subject_line")
+  sendDate                  DateTime @map("send_date")
+  audienceCount             Int      @map("audience_count")
+  productLine               String   @map("product_line")
+  segmentFilter             String   @map("segment_filter")
+  fromName                  String   @map("from_name")
+  journeyStatus             String   @map("journey_status")
+  unsubscribeHandling       String   @map("unsubscribe_handling")
+  productId                 String   @map("product_id")
+  productCategory           String   @map("product_category")
+  estimatedValueUsd         Float    @map("estimated_value_usd")
+  mappingSourceCampaignId   String   @map("mapping_source_campaign_id")
+  resolvedCampaignKey       String?  @map("resolved_campaign_key")
+  proposedCampaignKey       String?  @map("proposed_campaign_key")
+  campaignResolutionStatus  String   @map("campaign_resolution_status")
 
-  @@index([acquisitionMonth])
-  @@map("mart_new_funded_customers_monthly")
+  @@id([mappingSourceSystem, campaignid])
+  @@map("dim_email_campaign")
 }
 
-model RelationshipValueMart {
-  id                   Int      @id @default(autoincrement())
-  campaignKey          String
-  campaignName         String
-  valueMonth           DateTime
-  productId            String
-  marketId             String
-  valueStatus          String
-  observedAccounts     Int
-  netInterestIncomeUsd Float
-  netContributionUsd   Float
+model Market {
+  marketId           String  @map("market_id")
+  marketDisplayName  String  @map("market_display_name")
+  stateAbbr          String  @map("state_abbr")
+  salesRegion        String  @map("sales_region")
+  marketTier         String  @map("market_tier")
+  recordOrigin       String  @map("record_origin")
+  regionId           String  @map("region_id")
+  primaryCity        String  @map("primary_city")
+  isSynthetic        Boolean @default(false) @map("is_synthetic")
 
-  @@index([valueMonth])
-  @@map("mart_demo_relationship_value_monthly")
+  @@id([marketId])
+  @@map("dim_market")
 }
 
-model SalesTargetAttainmentMart {
-  id                    Int      @id @default(autoincrement())
-  targetMonth           DateTime
-  productId             String
-  marketId              String
-  planVersion           String
-  targetFundedAccounts  Int
-  targetContributionUsd Float
-  openedAccounts        Int
-  fundedAccounts        Int
-  fundedAccountGap      Int
-  fundedAccountAttainment Float
+model PaidAd {
+  sourceCampaignId          String    @map("source_campaign_id")
+  adId                      String    @map("ad_id")
+  creativeId                String    @map("creative_id")
+  creativeVersion           Int       @map("creative_version")
+  format                    String    @map("format")
+  assetFamily               String    @map("asset_family")
+  destinationType           String    @map("destination_type")
+  formId                    String    @map("form_id")
+  marketId                  String    @map("market_id")
+  effectiveStart            DateTime  @map("effective_start")
+  effectiveEnd              DateTime  @map("effective_end")
+  dataMode                  String    @map("data_mode")
+  packVersion               String    @map("pack_version")
+  platform                  String    @map("platform")
+  campaignKey               String    @map("campaign_key")
+  resolvedCampaignKey       String?   @map("resolved_campaign_key")
+  campaignResolutionStatus  String    @map("campaign_resolution_status")
 
-  @@index([targetMonth])
-  @@map("mart_sales_target_attainment_monthly")
+  @@id([sourceCampaignId, adId])
+  @@map("dim_paid_ad")
 }
 
-model DirectMailPerformanceMart {
-  id                     Int      @id @default(autoincrement())
-  mailMonth              DateTime
-  campaignKey            String
-  addrMarket             String
-  mailJobs               Int
-  deliveredJobs          Int
-  deliveredJobsWithResponse Int
-  deliveredJobsWithQrScan   Int
-  linkedResponseEvents   Int
-  postageUsd             Float
+model PaidSourceCampaign {
+  mappingSourceSystem       String    @map("mapping_source_system")
+  campaignMatchToken        String    @map("campaign_match_token")
+  sourceCampaignId          String    @map("source_campaign_id")
+  campaignKey               String    @map("campaign_key")
+  platform                  String    @map("platform")
+  productId                 String    @map("product_id")
+  objective                 String    @map("objective")
+  flightStart               DateTime  @map("flight_start")
+  flightEnd                 DateTime  @map("flight_end")
+  plannedBudgetUsd          Float     @map("planned_budget_usd")
+  currency                  String    @default("USD") @map("currency")
+  dataMode                  String    @map("data_mode")
+  packVersion               String    @map("pack_version")
+  mappingSourceCampaignId   String    @map("mapping_source_campaign_id")
+  resolvedCampaignKey       String?   @map("resolved_campaign_key")
+  proposedCampaignKey       String?   @map("proposed_campaign_key")
+  campaignResolutionStatus  String    @map("campaign_resolution_status")
 
-  @@map("mart_direct_mail_performance_monthly")
+  @@id([mappingSourceSystem, campaignMatchToken])
+  @@map("dim_paid_source_campaign")
 }
 
-model OfflineActivityMart {
-  id                Int      @id @default(autoincrement())
-  observationMonth  DateTime
-  sourceChannel     String
-  campaignKey       String
-  geographyValue    String
-  metric            String
-  metricValue       Int
+model Product {
+  productId                   String    @map("product_id")
+  productName                 String    @map("product_name")
+  productFamily               String    @map("product_family")
+  productType                 String    @map("product_type")
+  primarySuccessEvent         String    @map("primary_success_event")
+  unitEconomicsNote           String    @map("unit_economics_note")
+  productCd                   String    @map("product_cd")
+  prodNm                      String    @map("prod_nm")
+  isActive                    Boolean   @default(true) @map("is_active")
+  effectiveDate               DateTime  @map("effective_date")
+  productCategory             String    @map("product_category")
+  estimatedValueUsd           Float     @map("estimated_value_usd")
+  estimatedValueCurrency      String    @default("USD") @map("estimated_value_currency")
+  estimatedValuePeriodMonths  Int       @map("estimated_value_period_months")
+  estimatedValueBasis         String    @map("estimated_value_basis")
+  isSynthetic                 Boolean   @default(false) @map("is_synthetic")
 
-  @@map("mart_offline_activity_monthly")
+  @@id([productId])
+  @@map("dim_product")
 }
 
-model AttributionCoverageMart {
-  id                    Int      @id @default(autoincrement())
-  reportMonth           DateTime
-  platform              String
-  currency              String   @default("USD")
-  campaignResolutionStatus String
-  sourceRowCount        Int
-  distinctSourceCampaigns Int
-  spendAmount           Float
+model ProgrammaticCreative {
+  mappingSourceSystem       String   @map("mapping_source_system")
+  campaignMatchToken        String   @map("campaign_match_token")
+  creativeAssetId           String   @map("creative_asset_id")
+  dspCampaignId             String   @map("dsp_campaign_id")
+  assetName                 String   @map("asset_name")
+  adFormat                  String   @map("ad_format")
+  assetDimensions           String   @map("asset_dimensions")
+  creativeVersion           String   @map("creative_version")
+  destinationUrl            String   @map("destination_url")
+  legalApprovalStatus       String   @map("legal_approval_status")
+  effectiveStart            DateTime @map("effective_start")
+  effectiveEnd              DateTime @map("effective_end")
+  utmSource                 String   @map("utm_source")
+  utmMedium                 String   @map("utm_medium")
+  utmCampaign               String   @map("utm_campaign")
+  mappingSourceCampaignId   String   @map("mapping_source_campaign_id")
+  resolvedCampaignKey       String?  @map("resolved_campaign_key")
+  proposedCampaignKey       String?  @map("proposed_campaign_key")
+  campaignResolutionStatus  String   @map("campaign_resolution_status")
 
+  @@id([mappingSourceSystem, creativeAssetId])
+  @@map("dim_programmatic_creative")
+}
+
+model Region {
+  regionId           String  @map("region_id")
+  regionName         String  @map("region_name")
+  regionDescription  String  @map("region_description")
+  isSynthetic        Boolean @default(false) @map("is_synthetic")
+  recordOrigin       String  @map("record_origin")
+
+  @@id([regionId])
+  @@map("dim_region")
+}
+
+model SocialCampaign {
+  mappingSourceSystem       String   @map("mapping_source_system")
+  campaignMatchToken        String   @map("campaign_match_token")
+  postCampaignRef           String   @map("post_campaign_ref")
+  contentTheme              String   @map("content_theme")
+  ownedHandle               String   @map("owned_handle")
+  platform                  String   @map("platform")
+  postType                  String   @map("post_type")
+  publishDt                 DateTime @map("publish_dt")
+  campaignGoal              String   @map("campaign_goal")
+  legalCopyStatus           String   @map("legal_copy_status")
+  mappingSourceCampaignId   String   @map("mapping_source_campaign_id")
+  resolvedCampaignKey       String?  @map("resolved_campaign_key")
+  proposedCampaignKey       String?  @map("proposed_campaign_key")
+  campaignResolutionStatus  String   @map("campaign_resolution_status")
+
+  @@id([mappingSourceSystem, postCampaignRef])
+  @@map("dim_social_campaign")
+}
+
+model VendorCampaign {
+  mappingSourceSystem       String    @map("mapping_source_system")
+  campaignMatchToken        String    @map("campaign_match_token")
+  sourceRecordJson          String    @map("source_record_json")
+  sourceTable               String    @map("source_table")
+  platform                  String    @map("platform")
+  nativeCampaignIdentifier  String    @map("native_campaign_identifier")
+  sourceCampaignId          String    @map("source_campaign_id")
+  sourceCampaignName        String    @map("source_campaign_name")
+  flightStart               DateTime  @map("flight_start")
+  flightEnd                 DateTime  @map("flight_end")
+  campaignStatus            String    @map("campaign_status")
+  budgetAmount              Float     @map("budget_amount")
+  currency                  String    @default("USD") @map("currency")
+  budgetPeriod              String    @map("budget_period")
+  mappingSourceCampaignId   String    @map("mapping_source_campaign_id")
+  resolvedCampaignKey       String?   @map("resolved_campaign_key")
+  proposedCampaignKey       String?   @map("proposed_campaign_key")
+  campaignResolutionStatus  String    @map("campaign_resolution_status")
+
+  @@id([mappingSourceSystem, sourceTable, sourceCampaignId])
+  @@map("dim_vendor_campaign")
+}
+
+model WebExperimentVariant {
+  mappingSourceSystem       String    @map("mapping_source_system")
+  campaignMatchToken        String    @map("campaign_match_token")
+  testKey                   String    @map("test_key")
+  experimentName            String    @map("experiment_name")
+  cmpgnRef                  String    @map("cmpgn_ref")
+  hypothesisText            String    @map("hypothesis_text")
+  primaryMetric             String    @map("primary_metric")
+  variant                   String    @map("variant")
+  allocationPct             Int       @map("allocation_pct")
+  beginDate                 DateTime  @map("begin_date")
+  endDate                   DateTime  @map("end_date")
+  status                    String    @map("status")
+  ownerTeam                 String    @map("owner_team")
+  variantId                 String    @map("variant_id")
+  mappingSourceCampaignId   String    @map("mapping_source_campaign_id")
+  resolvedCampaignKey       String?   @map("resolved_campaign_key")
+  proposedCampaignKey       String?   @map("proposed_campaign_key")
+  campaignResolutionStatus  String    @map("campaign_resolution_status")
+
+  @@id([testKey, variantId])
+  @@map("dim_web_experiment_variant")
+}
+
+model ZipGeography {
+  zipCode         Int     @map("zip_code")
+  city            String  @map("city")
+  stateAbbr       String  @map("state_abbr")
+  marketId        String  @map("market_id")
+  marketName      String  @map("market_name")
+  regionId        String  @map("region_id")
+  region          String  @map("region")
+  marketTier      String  @map("market_tier")
+  zip3            Int     @map("zip3")
+  isSynthetic     Boolean @default(false) @map("is_synthetic")
+  recordOrigin    String  @map("record_origin")
+  geographyNote   String? @map("geography_note")
+
+  @@id([zipCode])
+  @@map("dim_zip_geography")
+}
+
+// ---------- consumption marts ----------
+
+model BankingFundedAccountsMonthly {
+  openingMonth    DateTime @map("opening_month")
+  productId       String   @map("product_id")
+  marketId        String   @map("market_id")
+  openedAccounts  Int      @map("opened_accounts")
+  fundedAccounts  Int      @map("funded_accounts")
+
+  @@id([openingMonth, productId, marketId])
+  @@map("mart_banking_funded_accounts_monthly")
+}
+
+model BrandSurveyWave {
+  surveyWaveId           String   @map("survey_wave_id")
+  surveyDate             DateTime @map("survey_date")
+  marketCode             String   @map("market_code")
+  campaignRef            String   @map("campaign_ref")
+  resolvedCampaignKey    String?  @map("resolved_campaign_key")
+  campaignResolutionStatus String  @map("campaign_resolution_status")
+  measurementWave        String   @map("measurement_wave")
+  sampleSize             Int      @map("sample_size")
+  brandAwarenessPct      Float    @map("brand_awareness_pct")
+  considerationPct       Float    @map("consideration_pct")
+  messageRecallPct       Float    @map("message_recall_pct")
+  collectionMethod       String   @map("collection_method")
+  sourceNote             String?  @map("source_note")
+
+  @@id([surveyWaveId])
+  @@map("mart_brand_survey_wave")
+}
+
+model CampaignAttributionCoverage {
+  reportMonth               DateTime @map("report_month")
+  platform                  String   @map("platform")
+  currency                  String   @default("USD") @map("currency")
+  campaignResolutionStatus  String   @map("campaign_resolution_status")
+  sourceRowCount            Int      @map("source_row_count")
+  distinctSourceCampaigns   Int      @map("distinct_source_campaigns")
+  spendAmount               Float    @map("spend_amount")
+
+  @@id([reportMonth, platform, campaignResolutionStatus])
   @@map("mart_campaign_attribution_coverage")
 }
 
-// ============================================================
-// GOVERNANCE / METADATA
-// ============================================================
+model ExperimentVariantMart {
+  campaignKey                String   @map("campaign_key")
+  experimentId               String   @map("experiment_id")
+  variantId                  String   @map("variant_id")
+  allocationFraction         Float    @map("allocation_fraction")
+  primaryEvent               String   @map("primary_event")
+  windowStart                DateTime @map("window_start")
+  windowEnd                  DateTime @map("window_end")
+  dataMode                   String   @map("data_mode")
+  packVersion                String   @map("pack_version")
+  eligibleUnits              Int      @map("eligible_units")
+  convertedUnits             Int      @map("converted_units")
+  primaryEventRate           Float    @map("primary_event_rate")
+  campaignName               String   @map("campaign_name")
 
-model GoldEntityCatalog {
-  id          Int     @id @default(autoincrement())
-  goldTable   String
-  modelTable  String
-  grainColumns String
-  rowCount    Int
-  note        String
-  tableKind   String
-  domain      String
-
-  @@map("gold_entity_catalog")
+  @@id([experimentId, variantId])
+  @@map("mart_demo_experiment_variant")
 }
 
-model GoldMartCatalog {
-  id           Int    @id @default(autoincrement())
-  martTable    String
-  grainColumns String
-  modelSources String
-  rowCount     Int
-  metricNotes  String
+model FinanceReconciliationMonthly {
+  spendMonth            DateTime @map("spend_month")
+  currency              String   @default("USD") @map("currency")
+  reconciliationStatus  String   @map("reconciliation_status")
+  financeLinks          Int      @map("finance_links")
+  invoiceNetUsd         Float    @map("invoice_net_usd")
+  glNetUsd              Float    @map("gl_net_usd")
+  invoiceMinusGlUsd     Float    @map("invoice_minus_gl_usd")
 
-  @@map("gold_mart_catalog")
+  @@id([spendMonth, currency, reconciliationStatus])
+  @@map("mart_demo_finance_reconciliation_monthly")
 }
 
-model GoldUseCaseTable {
-  id        Int    @id @default(autoincrement())
-  useCase   String
-  goldTable String
-  tableKind String
+model PaidMediaDaily {
+  campaignKey                   String   @map("campaign_key")
+  reportDate                    DateTime @map("report_date")
+  sourceCampaignId              String   @map("source_campaign_id")
+  platform                      String   @map("platform")
+  format                        String   @map("format")
+  currency                      String   @default("USD") @map("currency")
+  packVersion                   String   @map("pack_version")
+  activeAds                     Int      @map("active_ads")
+  impressions                   Int      @map("impressions")
+  linkClicks                    Int      @map("link_clicks")
+  responseStarts                Int      @map("response_starts")
+  reportedResponseSubmissions   Int      @map("reported_response_submissions")
+  spendUsd                      Float    @map("spend_usd")
+  linkClickRate                 Float    @map("link_click_rate")
+  campaignName                  String   @map("campaign_name")
 
-  @@map("gold_use_case_tables")
+  @@id([campaignKey, reportDate, platform, format])
+  @@map("mart_demo_paid_media_daily")
 }
 
-model GoldSourceCoverage {
-  id                  Int    @id @default(autoincrement())
-  dqTable             String
-  dqRows              Int
-  selectedColumns     String
-  goldTables          String
-  useCases            String
-  silverContractSha   String
+model PaidReachWindow {
+  campaignKey             String   @map("campaign_key")
+  reachScope              String   @map("reach_scope")
+  platform                String   @map("platform")
+  sourceCampaignId        String   @map("source_campaign_id")
+  format                  String   @map("format")
+  adId                    String   @map("ad_id")
+  windowType              String   @map("window_type")
+  windowStart             DateTime @map("window_start")
+  windowEnd               DateTime @map("window_end")
+  uniqueReach             Int      @map("unique_reach")
+  impressions             Int      @map("impressions")
+  reachMethod             String   @map("reach_method")
+  dataMode                String   @map("data_mode")
+  packVersion             String   @map("pack_version")
+  campaignName            String   @map("campaign_name")
 
-  @@map("gold_source_coverage")
+  @@id([adId, windowType, reachScope])
+  @@map("mart_demo_paid_reach_window")
 }
 
-model AuditCampaignCrosswalk {
-  id                   Int    @id @default(autoincrement())
-  sourceSystem         String
-  sourceCampaignId     String
-  proposedCampaignKey  String
-  mappingStatus        String
-  evidence             String
-  sourceRecordCount    Int
-  dataMode             String
-  packVersion          String
-  mappingSourceSystem  String
-  campaignMatchToken   String
+model RelationshipValueMonthly {
+  campaignKey                    String   @map("campaign_key")
+  valueMonth                     DateTime @map("value_month")
+  productId                      String   @map("product_id")
+  marketId                       String   @map("market_id")
+  valueStatus                    String   @map("value_status")
+  packVersion                    String   @map("pack_version")
+  observedAccounts               Int      @map("observed_accounts")
+  netInterestIncomeUsd           Float    @map("net_interest_income_usd")
+  netRelationshipContributionUsd Float    @map("net_relationship_contribution_usd")
+  campaignName                   String   @map("campaign_name")
 
-  @@map("audit_campaign_crosswalk")
+  @@id([campaignKey, valueMonth, productId, marketId])
+  @@map("mart_demo_relationship_value_monthly")
 }
 
-model AuditUnresolvedCampaignId {
-  id                       Int    @id @default(autoincrement())
-  mappingSourceSystem      String
-  campaignMatchToken       String
-  campaignResolutionStatus String
-  affectedRows             Int
-  modelTable               String
+model SubmissionFunnelMart {
+  campaignKey                        String   @map("campaign_key")
+  submissionMonth                    DateTime @map("submission_month")
+  sourceCampaignId                   String   @map("source_campaign_id")
+  platform                           String   @map("platform")
+  format                             String   @map("format")
+  packVersion                        String   @map("pack_version")
+  submissions                        Int      @map("submissions")
+  duplicateSubmissions               Int      @map("duplicate_submissions")
+  eligibleSubmissions                Int      @map("eligible_submissions")
+  submissionsWithoutCrmMatch         Int      @map("submissions_without_crm_match")
+  submissionsWithLeads               Int      @map("submissions_with_leads")
+  submissionsWithQualifiedLeads      Int      @map("submissions_with_qualified_leads")
+  submissionsWithApplications        Int      @map("submissions_with_applications")
+  submissionsWithApprovedApplications Int     @map("submissions_with_approved_applications")
+  submissionsWithOpenedAccounts      Int      @map("submissions_with_opened_accounts")
+  submissionsWithFundedAccounts      Int      @map("submissions_with_funded_accounts")
+  leadRate                           Float    @map("lead_rate")
+  applicationRate                    Float    @map("application_rate")
+  fundedAccountRate                  Float    @map("funded_account_rate")
+  campaignName                       String   @map("campaign_name")
 
-  @@map("audit_unresolved_campaign_ids")
+  @@id([campaignKey, submissionMonth, platform, format])
+  @@map("mart_demo_submission_funnel")
 }
 
-model BridgeCampaignApproved {
-  id                   Int    @id @default(autoincrement())
-  sourceSystem         String
-  sourceCampaignId     String
-  mappingSourceSystem  String
-  campaignMatchToken   String
-  campaignKey          String
-  approvalOrigin       String
+model DirectMailPerformanceMonthly {
+  mailMonth                   DateTime @map("mail_month")
+  mappingSourceCampaignId     String   @map("mapping_source_campaign_id")
+  resolvedCampaignKey         String?  @map("resolved_campaign_key")
+  campaignResolutionStatus    String   @map("campaign_resolution_status")
+  addrMarket                  String   @map("addr_market")
+  mailJobs                    Int      @map("mail_jobs")
+  deliveredJobs               Int      @map("delivered_jobs")
+  deliveredJobsWithResponse   Int      @map("delivered_jobs_with_response")
+  deliveredJobsWithQrScan     Int      @map("delivered_jobs_with_qr_scan")
+  linkedResponseEvents        Int      @map("linked_response_events")
+  postageUsd                  Float    @map("postage_usd")
+  deliveredJobResponseRate    Float    @map("delivered_job_response_rate")
+  deliveredJobQrScanRate      Float    @map("delivered_job_qr_scan_rate")
 
-  @@map("bridge_campaign_approved")
+  @@id([mailMonth, mappingSourceCampaignId, addrMarket])
+  @@map("mart_direct_mail_performance_monthly")
 }
 
-model BridgeCampaignSource {
-  id                       Int    @id @default(autoincrement())
-  mappingSourceSystem      String
-  campaignMatchToken       String
-  proposedCampaignKey      String
-  enterpriseCandidateCount Int
-  sourceStatuses           String
-  decisionStatus           String
-  resolvedCampaignKey      String
-  approvalOrigin           String
-  resolutionStatus         String
+model EcomOrdersMonthly {
+  orderMonth           DateTime @map("order_month")
+  currency             String   @default("USD") @map("currency")
+  orderStatus          String   @map("order_status")
+  orders               Int      @map("orders")
+  orderTotalAmount     Float    @map("order_total_amount")
+  orderTaxAmount       Float    @map("order_tax_amount")
+  orderShippingAmount  Float    @map("order_shipping_amount")
 
-  @@map("bridge_campaign_source")
+  @@id([orderMonth, orderStatus])
+  @@map("mart_ecom_orders_monthly")
 }
 
-model RefSourceAcceptanceCheck {
-  checkId             String @id
-  acceptanceCriterion String
-  observedResult      String
-  expectedResult      String
-  status              String
+model EmailEngagementDaily {
+  cmpgnId                  String   @map("cmpgn_id")
+  sendDt                   DateTime @map("send_dt")
+  resolvedCampaignKey      String?  @map("resolved_campaign_key")
+  campaignResolutionStatus String   @map("campaign_resolution_status")
+  sent                     Int      @map("sent")
+  delivered                Int      @map("delivered")
+  uniqueOpens              Int      @map("unique_opens")
+  uniqueClicks             Int      @map("unique_clicks")
+  hardSoftBounces          Int      @map("hard_soft_bounces")
+  optOuts                  Int      @map("opt_outs")
+  deliveryRate             Float    @map("delivery_rate")
+  bounceRate               Float    @map("bounce_rate")
+  emailClickRate           Float    @map("email_click_rate")
+  optOutRate               Float    @map("opt_out_rate")
 
-  @@map("ref_source_acceptance_check")
+  @@id([cmpgnId, sendDt])
+  @@map("mart_email_engagement_daily")
 }
 
-model RefFxRate {
-  id        Int      @id @default(autoincrement())
-  rateDate  DateTime
-  baseCcy   String
-  quoteCcy  String
-  rate      Float
+model NewFundedCustomersMonthly {
+  acquisitionMonth          DateTime @map("acquisition_month")
+  productId                 String   @map("product_id")
+  marketId                  String   @map("market_id")
+  segmentId                 String   @map("segment_id")
+  resolvedCampaignKey       String?  @map("resolved_campaign_key")
+  campaignResolutionStatus  String   @map("campaign_resolution_status")
+  newFundedCustomers        Int      @map("new_funded_customers")
 
+  @@id([acquisitionMonth, productId, marketId, segmentId])
+  @@map("mart_new_funded_customers_monthly")
+}
+
+model OfflineActivityMonthly {
+  observationMonth          DateTime @map("observation_month")
+  sourceChannel             String   @map("source_channel")
+  mappingSourceCampaignId   String   @map("mapping_source_campaign_id")
+  resolvedCampaignKey       String?  @map("resolved_campaign_key")
+  campaignResolutionStatus  String   @map("campaign_resolution_status")
+  geographySourceValue      String   @map("geography_source_value")
+  metric                    String   @map("metric")
+  metricValue               Int      @map("metric_value")
+
+  @@id([observationMonth, sourceChannel, mappingSourceCampaignId, metric])
+  @@map("mart_offline_activity_monthly")
+}
+
+model SalesTargetAttainmentMonthly {
+  targetMonth             DateTime @map("target_month")
+  productId               String   @map("product_id")
+  marketId                String   @map("market_id")
+  targetFundedAccounts    Int      @map("target_funded_accounts")
+  targetContributionUsd   Float    @map("target_contribution_usd")
+  planVersion             String   @map("plan_version")
+  openedAccounts          Int      @map("opened_accounts")
+  fundedAccounts          Int      @map("funded_accounts")
+  fundedAccountGap        Int      @map("funded_account_gap")
+  fundedAccountAttainment Float    @map("funded_account_attainment")
+
+  @@id([targetMonth, productId, marketId, planVersion])
+  @@map("mart_sales_target_attainment_monthly")
+}
+
+model VendorMediaDaily {
+  resolvedCampaignKey       String?   @map("resolved_campaign_key")
+  sourceTable               String    @map("source_table")
+  platform                  String    @map("platform")
+  reportDate                DateTime  @map("report_date")
+  reportEndDate             DateTime  @map("report_end_date")
+  sourceCampaignId          String    @map("source_campaign_id")
+  campaignResolutionStatus  String    @map("campaign_resolution_status")
+  currency                  String    @default("USD") @map("currency")
+  clickEvent                String    @map("click_event")
+  conversionEvent           String    @map("conversion_event")
+  conversionValueEvent      String    @map("conversion_value_event")
+  sourceRowCount            Int       @map("source_row_count")
+  reportedImpressions       Int       @map("reported_impressions")
+  reportedClicks            Int       @map("reported_clicks")
+  spendAmount               Float     @map("spend_amount")
+  reportedConversions       Float     @map("reported_conversions")
+  reportedConversionValue   Float     @map("reported_conversion_value")
+  reportedClickRate         Float     @map("reported_click_rate")
+  costPerReportedClick      Float     @map("cost_per_reported_click")
+  costPerThousandImpressions Float    @map("cost_per_thousand_impressions")
+  campaignName              String    @map("campaign_name")
+
+  @@id([sourceTable, reportDate, sourceCampaignId])
+  @@map("mart_vendor_media_daily")
+}
+
+model WebsiteEngagementDaily {
+  sessionDate                    DateTime @map("session_date")
+  landingPagePath                String   @map("landing_page_path")
+  deviceCategory                 String   @map("device_category")
+  mappingSourceCampaignId        String?  @map("mapping_source_campaign_id")
+  resolvedCampaignKey            String?  @map("resolved_campaign_key")
+  campaignResolutionStatus       String   @map("campaign_resolution_status")
+  sessions                       Int      @map("sessions")
+  sessionsWithEngagementFlag     Int      @map("sessions_with_engagement_flag")
+  engagedSessions                Int      @map("engaged_sessions")
+  sessionsWithApplicationSubmit  Int      @map("sessions_with_application_submit")
+  engagedSessionRate             Float    @map("engaged_session_rate")
+  webApplicationSubmitRate       Float    @map("web_application_submit_rate")
+
+  @@id([sessionDate, landingPagePath, deviceCategory])
+  @@map("mart_website_engagement_daily")
+}
+
+// ---------- reference ----------
+
+model FxRate {
+  rateDate  DateTime @map("rate_date")
+  baseCcy   String   @map("base_ccy")
+  quoteCcy  String   @map("quote_ccy")
+  rate      Float    @map("rate")
+
+  @@id([rateDate, baseCcy, quoteCcy])
   @@map("ref_fx_rate")
 }
 
-model RefSalesTargetOverride {
-  id                        Int      @id @default(autoincrement())
-  targetMonth               DateTime
-  productId                 String
-  marketId                  String
-  planVersion               String
-  selectedFundedAccounts    Int
-  selectedContributionUsd   Float
-  rejectedFundedAccounts    Int
-  rejectedContributionUsd   Float
-  overrideStatus            String
-  reason                    String
+model SalesTargetOverrideCandidate {
+  targetMonth                DateTime @map("target_month")
+  productId                  String   @map("product_id")
+  marketId                   String   @map("market_id")
+  planVersion                String   @map("plan_version")
+  selectedFundedAccounts     Int      @map("selected_funded_accounts")
+  selectedContributionUsd    Float    @map("selected_contribution_usd")
+  rejectedFundedAccounts     Int      @map("rejected_funded_accounts")
+  rejectedContributionUsd    Float    @map("rejected_contribution_usd")
+  overrideStatus             String   @map("override_status")
+  reason                     String?  @map("reason")
+  dataMode                   String   @map("data_mode")
+  packVersion                String   @map("pack_version")
 
+  @@id([targetMonth, productId, marketId, planVersion])
   @@map("ref_sales_target_override_candidate")
 }
 
-model SchemaColumn {
-  id         Int    @id @default(autoincrement())
-  tableName  String
-  columnName String
-  dataType   String
-  tableKind  String
-  domain     String
+model SourceAcceptanceCheck {
+  checkId              String  @map("check_id")
+  acceptanceCriterion  String  @map("acceptance_criterion")
+  observedResult       String  @map("observed_result")
+  expectedResult       String  @map("expected_result")
+  status               String  @map("status")
 
-  @@index([tableName])
-  @@map("schema_column")
+  @@id([checkId])
+  @@map("ref_source_acceptance_check")
 }

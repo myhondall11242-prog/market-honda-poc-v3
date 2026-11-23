@@ -1,45 +1,41 @@
-targetMonth,productId,marketId,planVersion,selectedFundedAccounts,selectedContributionUsd,rejectedFundedAccounts,rejectedContributionUsd,overrideStatus,reason
-2025-02-01,PRD-HELOC,MKT-DAL,PLAN-2025-FINAL,0,0,13,1620,Rejected,Insufficient finance evidence for revision
-2025-01-01,PRD-AUTO,MKT-MIA,PLAN-2025-FINAL,11,5839,0,0,Approved,Market headwind - housing inventory low
-2024-05-01,PRD-WM,MKT-BOS,PLAN-2024-FINAL,0,0,14,1300,Rejected,Regional campaign extension approved by FP&A
-2024-11-01,PRD-PL,MKT-BOS,PLAN-2024-FINAL,0,0,9,7634,Rejected,Rejected - target already reflects latest plan cycle
-2024-08-01,PRD-WM,MKT-MIA,PLAN-2024-FINAL,3,2237,0,0,Approved,Rejected - no supporting pipeline data
-2024-05-01,PRD-CD,MKT-NYC,PLAN-2024-FINAL,0,0,5,2904,Rejected,Market headwind - housing inventory low
-2025-02-01,PRD-CC,MKT-DAL,PLAN-2025-FINAL,10,8848,0,0,Approved,Rejected - no supporting pipeline data
-2024-11-01,PRD-SAV,MKT-DEN,PLAN-2024-FINAL,0,0,10,1037,Rejected,Regional campaign extension approved by FP&A
-2025-03-01,PRD-CHK,MKT-SFO,PLAN-2025-FINAL,10,3053,0,0,Approved,Branch leadership request - seminar series added
-2024-07-01,PRD-CD,MKT-DAL,PLAN-2024-FINAL,0,0,6,6672,Rejected,Seasonal demand adjustment - holiday pull-forward
-2025-01-01,PRD-WM,MKT-NYC,PLAN-2025-FINAL,4,4084,0,0,Approved,Rejected - target already reflects latest plan cycle
-2024-03-01,PRD-HELOC,MKT-BOS,PLAN-2024-FINAL,9,3058,0,0,Approved,Market headwind - housing inventory low
-2024-09-01,PRD-SAV,MKT-DAL,PLAN-2024-FINAL,0,0,12,2628,Rejected,Insufficient finance evidence for revision
-2024-07-01,PRD-AUTO,MKT-HOU,PLAN-2024-FINAL,3,8567,0,0,Approved,Regional campaign extension approved by FP&A
-2024-05-01,PRD-MTG,MKT-DEN,PLAN-2024-FINAL,0,0,2,2784,Rejected,Rejected - no supporting pipeline data
-2024-09-01,PRD-AUTO,MKT-SEA,PLAN-2024-FINAL,12,1889,0,0,Approved,Rejected - target already reflects latest plan cycle
-2025-04-01,PRD-MTG,MKT-SEA,PLAN-2025-FINAL,0,0,4,8872,Rejected,Seasonal demand adjustment - holiday pull-forward
-2024-06-01,PRD-WM,MKT-PHX,PLAN-2024-FINAL,0,0,3,5364,Rejected,Regional campaign extension approved by FP&A
-2024-06-01,PRD-CHK,MKT-PHX,PLAN-2024-FINAL,4,2377,0,0,Approved,Rejected - target already reflects latest plan cycle
-2025-06-01,PRD-HELOC,MKT-DEN,PLAN-2025-FINAL,5,8015,0,0,Approved,Rejected - target already reflects latest plan cycle
-2025-04-01,PRD-WM,MKT-SFO,PLAN-2025-FINAL,2,2627,0,0,Approved,Rejected - no supporting pipeline data
-2025-02-01,PRD-MTG,MKT-MIA,PLAN-2025-FINAL,7,7216,0,0,Approved,Seasonal demand adjustment - holiday pull-forward
-2025-04-01,PRD-BIZ,MKT-SFO,PLAN-2025-FINAL,0,0,12,1319,Rejected,Insufficient finance evidence for revision
-2025-01-01,PRD-CC,MKT-LAX,PLAN-2025-FINAL,11,4764,0,0,Approved,Regional campaign extension approved by FP&A
-2025-01-01,PRD-AUTO,MKT-MIA,PLAN-2025-FINAL,6,598,0,0,Approved,Regional campaign extension approved by FP&A
-2024-06-01,PRD-CC,MKT-DAL,PLAN-2024-FINAL,0,0,10,1550,Rejected,Insufficient finance evidence for revision
-2024-10-01,PRD-PL,MKT-PHX,PLAN-2024-FINAL,3,5449,0,0,Approved,Market headwind - housing inventory low
-2024-07-01,PRD-PL,MKT-SFO,PLAN-2024-FINAL,3,8207,0,0,Approved,Upward revision after Q overperformance
-2025-02-01,PRD-HELOC,MKT-ATL,PLAN-2025-FINAL,0,0,4,5008,Rejected,Branch leadership request - seminar series added
-2025-06-01,PRD-MTG,MKT-DAL,PLAN-2025-FINAL,2,2865,0,0,Approved,Seasonal demand adjustment - holiday pull-forward
-2025-05-01,PRD-CHK,MKT-ATL,PLAN-2025-FINAL,12,7449,0,0,Approved,Upward revision after Q overperformance
-2025-03-01,PRD-MTG,MKT-MIA,PLAN-2025-FINAL,14,5595,0,0,Approved,Upward revision after Q overperformance
-2025-05-01,PRD-MTG,MKT-DAL,PLAN-2025-FINAL,8,2930,0,0,Approved,Regional campaign extension approved by FP&A
-2025-06-01,PRD-CHK,MKT-ATL,PLAN-2025-FINAL,0,0,3,1280,Rejected,Rejected - target already reflects latest plan cycle
-2025-05-01,PRD-HELOC,MKT-ATL,PLAN-2025-FINAL,0,0,6,2657,Rejected,Upward revision after Q overperformance
-2024-04-01,PRD-CC,MKT-SEA,PLAN-2024-FINAL,14,6843,0,0,Approved,Insufficient finance evidence for revision
-2024-08-01,PRD-SAV,MKT-DAL,PLAN-2024-FINAL,0,0,10,1348,Rejected,Regional campaign extension approved by FP&A
-2024-11-01,PRD-CHK,MKT-PHX,PLAN-2024-FINAL,13,8263,0,0,Approved,Rejected - no supporting pipeline data
-2024-09-01,PRD-AUTO,MKT-CHI,PLAN-2024-FINAL,0,0,8,8128,Rejected,Regional campaign extension approved by FP&A
-2024-09-01,PRD-PL,MKT-HOU,PLAN-2024-FINAL,0,0,12,7286,Rejected,Rejected - target already reflects latest plan cycle
-2024-06-01,PRD-AUTO,MKT-LAX,PLAN-2024-FINAL,2,4058,0,0,Approved,Rejected - no supporting pipeline data
-2024-10-01,PRD-HELOC,MKT-BOS,PLAN-2024-FINAL,0,0,3,3856,Rejected,Rejected - target already reflects latest plan cycle
-2025-06-01,PRD-SAV,MKT-SEA,PLAN-2025-FINAL,14,7866,0,0,Approved,Rejected - no supporting pipeline data
-2025-04-01,PRD-CHK,MKT-BOS,PLAN-2025-FINAL,0,0,9,4592,Rejected,Upward revision after Q overperformance
+target_month,product_id,market_id,plan_version,selected_funded_accounts,selected_contribution_usd,rejected_funded_accounts,rejected_contribution_usd,override_status,reason,data_mode,pack_version
+2025-03-01,PRD-AUTO,MKT-NYC,PLAN-2025.v1,12,247.33,0,0,Selected,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-12-01,PRD-CC,MKT-SEA,PLAN-2024.v3,18,251,5,69.72,Rejected,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-07-01,PRD-HELOC,MKT-CHI,PLAN-2024.v3,23,518.78,3,67.67,Selected,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-09-01,PRD-BIZ,MKT-LAX,PLAN-2024.v3,10,101.67,6,61,Rejected,Duplicate plan submission removed,SYNTHETIC,v2.1.0
+2024-04-01,PRD-MTG,MKT-NYC,PLAN-2024.v3,10,1452.78,9,1307.5,Rejected,Below materiality threshold,SYNTHETIC,v2.1.0
+2024-08-01,PRD-CD,MKT-CHI,PLAN-2024.v3,21,138.83,4,26.44,Selected,Below materiality threshold,SYNTHETIC,v2.1.0
+2025-01-01,PRD-AUTO,MKT-SFO,PLAN-2025.v1,21,432.83,7,144.28,Pending Review,Awaiting market president sign-off,SYNTHETIC,v2.1.0
+2025-04-01,PRD-PL,MKT-NYC,PLAN-2025.v1,8,187.78,0,0,Selected,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-11-01,PRD-CHK,MKT-ATL,PLAN-2024.v3,23,88.17,7,26.83,Pending Review,Awaiting market president sign-off,SYNTHETIC,v2.1.0
+2024-02-01,PRD-HELOC,MKT-DAL,PLAN-2024.v3,4,90.22,1,22.56,Pending Review,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-03-01,PRD-CHK,MKT-DEN,PLAN-2024.v3,8,30.67,8,30.67,Pending Review,Aligned to revised branch rollout,SYNTHETIC,v2.1.0
+2024-01-01,PRD-CC,MKT-NYC,PLAN-2024.v3,7,97.61,9,125.5,Rejected,Awaiting market president sign-off,SYNTHETIC,v2.1.0
+2024-11-01,PRD-HELOC,MKT-MIA,PLAN-2024.v3,16,360.89,9,203,Selected,Below materiality threshold,SYNTHETIC,v2.1.0
+2024-11-01,PRD-SAV,MKT-CHI,PLAN-2024.v3,23,112.44,4,19.56,Rejected,Aligned to revised branch rollout,SYNTHETIC,v2.1.0
+2025-06-01,PRD-WM,MKT-SEA,PLAN-2025.v1,16,1182.22,0,0,Rejected,Below materiality threshold,SYNTHETIC,v2.1.0
+2025-05-01,PRD-CC,MKT-ATL,PLAN-2025.v1,16,223.11,2,27.89,Selected,Duplicate plan submission removed,SYNTHETIC,v2.1.0
+2024-08-01,PRD-BIZ,MKT-SFO,PLAN-2024.v3,24,244,1,10.17,Pending Review,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2025-03-01,PRD-CC,MKT-NYC,PLAN-2025.v1,3,41.83,1,13.94,Selected,Aligned to revised branch rollout,SYNTHETIC,v2.1.0
+2024-06-01,PRD-PL,MKT-PHX,PLAN-2024.v3,22,516.39,9,211.25,Rejected,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-03-01,PRD-PL,MKT-HOU,PLAN-2024.v3,3,70.42,6,140.83,Pending Review,Duplicate plan submission removed,SYNTHETIC,v2.1.0
+2024-01-01,PRD-WM,MKT-PHX,PLAN-2024.v3,8,591.11,0,0,Selected,Below materiality threshold,SYNTHETIC,v2.1.0
+2024-06-01,PRD-CHK,MKT-DAL,PLAN-2024.v3,15,57.5,1,3.83,Pending Review,Duplicate plan submission removed,SYNTHETIC,v2.1.0
+2024-01-01,PRD-WM,MKT-NYC,PLAN-2024.v3,15,1108.33,5,369.44,Selected,Awaiting market president sign-off,SYNTHETIC,v2.1.0
+2025-06-01,PRD-CD,MKT-CHI,PLAN-2025.v1,7,46.28,2,13.22,Selected,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-09-01,PRD-WM,MKT-NYC,PLAN-2024.v3,17,1256.11,1,73.89,Selected,Duplicate plan submission removed,SYNTHETIC,v2.1.0
+2025-02-01,PRD-CHK,MKT-SFO,PLAN-2025.v1,17,65.17,8,30.67,Rejected,Below materiality threshold,SYNTHETIC,v2.1.0
+2025-05-01,PRD-CC,MKT-CHI,PLAN-2025.v1,16,223.11,0,0,Selected,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-05-01,PRD-MTG,MKT-PHX,PLAN-2024.v3,15,2179.17,0,0,Rejected,Below materiality threshold,SYNTHETIC,v2.1.0
+2024-11-01,PRD-CD,MKT-SEA,PLAN-2024.v3,7,46.28,0,0,Rejected,Duplicate plan submission removed,SYNTHETIC,v2.1.0
+2024-04-01,PRD-CD,MKT-DEN,PLAN-2024.v3,17,112.39,9,59.5,Selected,Aligned to revised branch rollout,SYNTHETIC,v2.1.0
+2024-12-01,PRD-HELOC,MKT-ATL,PLAN-2024.v3,22,496.22,9,203,Selected,Below materiality threshold,SYNTHETIC,v2.1.0
+2024-02-01,PRD-MTG,MKT-CHI,PLAN-2024.v3,22,3196.11,3,435.83,Selected,Below materiality threshold,SYNTHETIC,v2.1.0
+2025-06-01,PRD-CHK,MKT-SFO,PLAN-2025.v1,15,57.5,1,3.83,Selected,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-02-01,PRD-AUTO,MKT-NYC,PLAN-2024.v3,20,412.22,6,123.67,Rejected,Aligned to revised branch rollout,SYNTHETIC,v2.1.0
+2025-02-01,PRD-AUTO,MKT-HOU,PLAN-2025.v1,22,453.44,4,82.44,Selected,Awaiting market president sign-off,SYNTHETIC,v2.1.0
+2025-05-01,PRD-MTG,MKT-PHX,PLAN-2025.v1,11,1598.06,7,1016.94,Rejected,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-06-01,PRD-CC,MKT-DAL,PLAN-2024.v3,22,306.78,3,41.83,Pending Review,Duplicate plan submission removed,SYNTHETIC,v2.1.0
+2024-07-01,PRD-CHK,MKT-LAX,PLAN-2024.v3,13,49.83,7,26.83,Pending Review,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-08-01,PRD-CHK,MKT-BOS,PLAN-2024.v3,23,88.17,7,26.83,Rejected,Finance re-forecast accepted,SYNTHETIC,v2.1.0
+2024-06-01,PRD-HELOC,MKT-HOU,PLAN-2024.v3,6,135.33,7,157.89,Rejected,Awaiting market president sign-off,SYNTHETIC,v2.1.0

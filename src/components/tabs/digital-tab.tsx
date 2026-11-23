@@ -13,9 +13,10 @@ import {
   PieChart, Pie, Cell,
 } from "recharts";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import {
   Globe, MousePointerClick, FileCheck2, Mail, MailOpen, MailCheck, MailWarning, MailX, Send,
-  Share2, Users, Heart, Zap, MessagesSquare, TriangleAlert,
+  Share2, MessagesSquare, Link2, ShieldCheck, TriangleAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -29,12 +30,32 @@ function fmtDay(iso: string): string {
   return m ? `${m} ${Number(parts[2])}` : iso;
 }
 
+/** Small status pill: emerald when positive, amber when warning, slate otherwise. */
+function toneBadge(value: string, positive: string[], warning: string[]) {
+  const cls = positive.includes(value)
+    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+    : warning.includes(value)
+      ? "border-amber-200 bg-amber-50 text-amber-700"
+      : "text-slate-500";
+  return (
+    <Badge variant="outline" className={cn("text-[10.5px]", cls)}>
+      {value}
+    </Badge>
+  );
+}
+
 export function DigitalTab() {
   const { data, isLoading } = useAnalyticsQuery<DigitalResponse>("digital");
   const wk = data?.webKpis;
   const ek = data?.emailKpis;
   const sk = data?.socialKpis;
   const webSubmitRate = wk?.submitRate ?? 0;
+
+  const attribution = data?.attribution ?? [];
+  const attributionTotal = attribution.reduce((sum, a) => sum + a.sessions, 0);
+
+  const socialPlatform = data?.socialPlatform ?? [];
+  const socialPostsTotal = socialPlatform.reduce((sum, p) => sum + p.posts, 0);
 
   const landingCols: Column<DigitalResponse["landingPages"][number]>[] = [
     {
@@ -88,12 +109,46 @@ export function DigitalTab() {
     },
   ];
 
-  const socialCols: Column<DigitalResponse["socialPlatform"][number]>[] = [
-    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-slate-700">{r.platform}</span> },
-    { key: "posts", header: "Posts", align: "right", cell: (r) => fmtNumber(r.posts) },
-    { key: "reach", header: "Reach", align: "right", cell: (r) => fmtNumber(r.reach, { compact: true }) },
-    { key: "engagements", header: "Engagements", align: "right", cell: (r) => fmtNumber(r.engagements, { compact: true }) },
-    { key: "engagementRate", header: "Eng. rate", align: "right", cell: (r) => fmtPct(r.engagementRate, 2) },
+  const socialPlatformCols: Column<DigitalResponse["socialPlatform"][number]>[] = [
+    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-slate-700">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "posts", header: "Posts", align: "right", cell: (r) => fmtNumber(r.posts), sortValue: (r) => r.posts },
+    {
+      key: "share",
+      header: "Share of posts",
+      align: "right",
+      cell: (r) => fmtPct(socialPostsTotal > 0 ? r.posts / socialPostsTotal : 0, 1),
+      sortValue: (r) => (socialPostsTotal > 0 ? r.posts / socialPostsTotal : 0),
+    },
+  ];
+
+  const socialCampaignCols: Column<DigitalResponse["socialCampaigns"][number]>[] = [
+    {
+      key: "postRef",
+      header: "Post",
+      cell: (r) => (
+        <div className="min-w-0">
+          <p className="font-medium text-slate-700">{r.postRef}</p>
+          <p className="text-[11px] text-slate-400">{r.theme}</p>
+        </div>
+      ),
+      sortValue: (r) => r.postRef,
+    },
+    { key: "platform", header: "Platform", cell: (r) => <span className="text-slate-600">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "postType", header: "Type", cell: (r) => r.postType, sortValue: (r) => r.postType },
+    { key: "publishDate", header: "Published", cell: (r) => <span className="text-slate-500">{fmtDate(r.publishDate)}</span>, sortValue: (r) => r.publishDate },
+    { key: "goal", header: "Goal", cell: (r) => r.goal, sortValue: (r) => r.goal },
+    {
+      key: "campaignTitle",
+      header: "Campaign",
+      cell: (r) => (
+        <span className="block max-w-[180px] truncate font-medium text-slate-700" title={r.campaignTitle}>
+          {r.campaignTitle}
+        </span>
+      ),
+      sortValue: (r) => r.campaignTitle,
+    },
+    { key: "legalStatus", header: "Legal", cell: (r) => toneBadge(r.legalStatus, ["Cleared"], ["Review Required"]), sortValue: (r) => r.legalStatus },
+    { key: "resolutionStatus", header: "Resolution", cell: (r) => toneBadge(r.resolutionStatus, ["Resolved"], ["Pending"]), sortValue: (r) => r.resolutionStatus },
   ];
 
   return (
@@ -120,12 +175,12 @@ export function DigitalTab() {
         />
         <KpiCard label="Email Click Rate" value={fmtPct(ek?.clickRate, 2)} icon={MousePointerClick} loading={isLoading} accent="rose" description="clicks / delivered" />
         <KpiCard
-          label="Social Reach"
-          value={fmtNumber(sk?.reach, { compact: true })}
+          label="Social Posts"
+          value={fmtNumber(sk?.posts)}
           icon={Share2}
           loading={isLoading}
           accent="slate"
-          description={sk ? `${fmtNumber(sk.posts)} posts published` : undefined}
+          description={sk ? `${fmtNumber(sk.platforms)} platforms active` : undefined}
         />
       </div>
 
@@ -203,24 +258,45 @@ export function DigitalTab() {
               )}
             </ChartCard>
 
-            <ChartCard title="Sessions by channel" subtitle="Default channel group traffic with engaged rate" loading={isLoading}>
-              {data?.channels?.length ? (
-                <div className="h-60">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={data.channels} margin={{ top: 5, right: 4, bottom: 0, left: 0 }}>
-                      <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="channel" {...AXIS} interval={0} angle={-18} textAnchor="end" height={52} tick={{ fontSize: 10, fill: "#64748b" }} />
-                      <YAxis yAxisId="left" tickFormatter={(v: number) => fmtNumber(v, { compact: true })} {...AXIS} width={52} />
-                      <YAxis yAxisId="right" orientation="right" tickFormatter={(v: number) => fmtPct(v, 0)} {...AXIS} width={40} />
-                      <Tooltip content={<ChartTooltip valueFormatter={(v, n) => (n.includes("rate") ? fmtPct(v) : fmtNumber(v))} />} cursor={{ fill: "rgba(148,163,184,0.1)" }} />
-                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} iconType="circle" iconSize={7} />
-                      <Bar yAxisId="left" dataKey="sessions" name="Sessions" fill={CHART_COLORS[0]} radius={[3, 3, 0, 0]} maxBarSize={30} />
-                      <Line yAxisId="right" dataKey="engagedRate" name="Engaged rate" stroke={CHART_COLORS[1]} strokeWidth={2} dot={{ r: 2.5 }} />
-                    </ComposedChart>
-                  </ResponsiveContainer>
+            <ChartCard title="Session attribution" subtitle="Campaign-attributed vs unattributed sessions with engagement quality" loading={isLoading}>
+              {attribution.length ? (
+                <div className="space-y-4 py-1">
+                  {attribution.map((a, i) => {
+                    const share = attributionTotal > 0 ? a.sessions / attributionTotal : 0;
+                    return (
+                      <div key={a.status}>
+                        <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                          <span className="text-xs font-medium text-slate-600">{a.status}</span>
+                          <span className="flex items-center gap-1.5 text-xs tabular-nums text-slate-500">
+                            {fmtNumber(a.sessions)} sessions
+                            <span className="rounded bg-slate-100 px-1 py-0.5 text-[10px] font-semibold text-slate-500">{fmtPct(share, 0)}</span>
+                          </span>
+                        </div>
+                        <div className="h-6 overflow-hidden rounded-md bg-slate-100">
+                          <div
+                            role="img"
+                            aria-label={`${a.status}: ${fmtNumber(a.sessions)} sessions, ${fmtPct(share, 0)} of total`}
+                            className={cn(
+                              "h-full rounded-md transition-all duration-500",
+                              i === 0 ? "bg-gradient-to-r from-teal-600 to-teal-400" : "bg-slate-400"
+                            )}
+                            style={{ width: `${Math.max(1.5, share * 100)}%` }}
+                          />
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                          <span>
+                            Engaged rate <span className="font-semibold tabular-nums text-slate-700">{fmtPct(a.engagedRate)}</span>
+                          </span>
+                          <span>
+                            Submit rate <span className="font-semibold tabular-nums text-slate-700">{fmtPct(a.submitRate, 2)}</span>
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               ) : (
-                <EmptyState message="No channel data in range" />
+                <EmptyState message="No attribution data in range" />
               )}
             </ChartCard>
           </div>
@@ -288,29 +364,27 @@ export function DigitalTab() {
 
         {/* ---------------- Social ---------------- */}
         <TabsContent value="social" className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-            <KpiCard label="Posts" value={fmtNumber(sk?.posts)} icon={MessagesSquare} loading={isLoading} accent="teal" />
-            <KpiCard label="Total Reach" value={fmtNumber(sk?.reach, { compact: true })} icon={Users} loading={isLoading} accent="cyan" />
-            <KpiCard label="Engagements" value={fmtNumber(sk?.engagements, { compact: true })} icon={Heart} loading={isLoading} accent="rose" />
-            <KpiCard label="Engagement Rate" value={fmtPct(sk?.engagementRate, 2)} icon={Zap} loading={isLoading} accent="amber" description="engagements / reach" />
-            <KpiCard label="Link Clicks" value={fmtNumber(sk?.linkClicks, { compact: true })} icon={MousePointerClick} loading={isLoading} accent="violet" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <KpiCard label="Social Posts" value={fmtNumber(sk?.posts)} icon={MessagesSquare} loading={isLoading} accent="teal" description="organic posts published" />
+            <KpiCard label="Platforms Active" value={fmtNumber(sk?.platforms)} icon={Share2} loading={isLoading} accent="cyan" description="distinct social platforms" />
+            <KpiCard label="Resolved to Campaign" value={fmtPct(sk?.resolvedRate)} icon={Link2} loading={isLoading} accent="amber" description="posts linked to a campaign" />
+            <KpiCard label="Legal Cleared" value={fmtPct(sk?.clearedRate)} icon={ShieldCheck} loading={isLoading} accent="violet" description="posts through legal review" />
           </div>
 
           <div className="grid gap-4 xl:grid-cols-5">
-            <ChartCard title="Platform reach and engagement" subtitle="Organic reach with engagement rate overlay" className="xl:col-span-2" loading={isLoading}>
-              {data?.socialPlatform?.length ? (
+            <ChartCard title="Posts by platform" subtitle="Share of published posts across active platforms" className="xl:col-span-2" loading={isLoading}>
+              {socialPlatform.length ? (
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={data.socialPlatform} margin={{ top: 5, right: 4, bottom: 0, left: 0 }}>
-                      <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="platform" {...AXIS} interval="preserveEnd" minTickGap={6} tick={{ fontSize: 10, fill: "#64748b" }} />
-                      <YAxis yAxisId="left" tickFormatter={(v: number) => fmtNumber(v, { compact: true })} {...AXIS} width={48} />
-                      <YAxis yAxisId="right" orientation="right" tickFormatter={(v: number) => fmtPct(v, 0)} {...AXIS} width={40} />
-                      <Tooltip content={<ChartTooltip valueFormatter={(v, n) => (n.includes("rate") ? fmtPct(v, 2) : fmtNumber(v))} />} cursor={{ fill: "rgba(148,163,184,0.1)" }} />
-                      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} iconType="circle" iconSize={7} />
-                      <Bar yAxisId="left" dataKey="reach" name="Reach" fill={CHART_COLORS[0]} radius={[3, 3, 0, 0]} maxBarSize={30} />
-                      <Line yAxisId="right" dataKey="engagementRate" name="Engagement rate" stroke={CHART_COLORS[1]} strokeWidth={2} dot={{ r: 2.5 }} />
-                    </ComposedChart>
+                    <PieChart>
+                      <Pie data={socialPlatform} dataKey="posts" nameKey="platform" innerRadius="50%" outerRadius="75%" paddingAngle={2} strokeWidth={2}>
+                        {socialPlatform.map((_, i) => (
+                          <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip content={<ChartTooltip valueFormatter={(v) => `${fmtNumber(v)} posts`} />} />
+                      <Legend wrapperStyle={{ fontSize: 10.5 }} iconType="circle" iconSize={7} />
+                    </PieChart>
                   </ResponsiveContainer>
                 </div>
               ) : (
@@ -318,19 +392,38 @@ export function DigitalTab() {
               )}
             </ChartCard>
 
-            <ChartCard title="Platform scorecard" subtitle="Posts, reach and engagement by platform" className="xl:col-span-3" loading={isLoading}>
+            <ChartCard title="Platform scorecard" subtitle="Published posts and share by platform" className="xl:col-span-3" loading={isLoading}>
               <DataTable
-                columns={socialCols}
-                rows={data?.socialPlatform ?? []}
+                columns={socialPlatformCols}
+                rows={socialPlatform}
                 loading={isLoading}
-                maxHeight="max-h-72"
+                maxHeight="max-h-64"
                 dense
-                initialSort={{ key: "reach", dir: "desc" }}
+                initialSort={{ key: "posts", dir: "desc" }}
                 rowKey={(r) => r.platform}
                 emptyMessage="No platform data in range"
               />
             </ChartCard>
           </div>
+
+          <ChartCard
+            title="Social campaign registry"
+            subtitle="Post metadata with campaign resolution and legal review status"
+            loading={isLoading}
+            noPadding
+            contentClassName="px-4 pb-4 pt-1"
+          >
+            <DataTable
+              columns={socialCampaignCols}
+              rows={data?.socialCampaigns ?? []}
+              loading={isLoading}
+              maxHeight="max-h-80"
+              dense
+              initialSort={{ key: "publishDate", dir: "desc" }}
+              rowKey={(r) => r.postRef}
+              emptyMessage="No social campaigns in range"
+            />
+          </ChartCard>
         </TabsContent>
       </Tabs>
     </div>

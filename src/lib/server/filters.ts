@@ -1,12 +1,15 @@
 // ============================================================
 // Global query-param filter parsing + per-table Prisma where
-// builders. Shared by every analytics API route.
+// builders for the gold_business schema (39 tables from
+// upload/07_gold_to_gold_business.csv). Shared by every
+// analytics API route.
 //
-// Filter semantics (per task contract):
-//  - daily facts:  date column within [from 00:00, to 23:59:59]
-//  - monthly tables: month-start within month-start(from)..month-start(to)
-//  - PaidSubmission / WebSession always include NULL campaignKey rows
-//    ("unattributed") when a campaign filter is applied.
+// Filter semantics:
+//  - daily marts:   date column within [from 00:00, to 23:59:59]
+//  - monthly marts: month-start within month-start(from)..month-start(to)
+//  - mart_demo_website_engagement_daily keeps NULL resolved_campaign_key
+//    rows ("unattributed") when a campaign filter is applied;
+//    mart_demo_submission_funnel keeps its UNATTRIBUTED sentinel rows.
 // ============================================================
 
 import { db } from "@/lib/db";
@@ -21,8 +24,6 @@ export interface FilterParams {
   market?: string;
   product?: string;
   segment?: string;
-  /** dim_market.stateAbbr for the selected market (join helper). */
-  marketState?: string;
   /** dim_market.marketDisplayName for the selected market (join helper). */
   marketDisplay?: string;
 }
@@ -53,10 +54,7 @@ export async function parseFilters(req: Request): Promise<FilterParams> {
   };
   if (f.market) {
     const m = await db.market.findUnique({ where: { marketId: f.market } });
-    if (m) {
-      f.marketState = m.stateAbbr;
-      f.marketDisplay = m.marketDisplayName;
-    }
+    if (m) f.marketDisplay = m.marketDisplayName;
   }
   return f;
 }
@@ -81,95 +79,50 @@ export function monthRange(f: FilterParams): Prisma.DateTimeFilter | undefined {
 
 // ---------- per-table where builders ----------
 
-/** fact_campaign_spend_monthly — campaign + platform + month. */
-export function spendWhere(f: FilterParams): Prisma.CampaignSpendMonthlyWhereInput {
-  const w: Prisma.CampaignSpendMonthlyWhereInput = {};
+/** mart_demo_paid_media_daily — campaign + platform + day. */
+export function paidMediaWhere(f: FilterParams): Prisma.PaidMediaDailyWhereInput {
+  const w: Prisma.PaidMediaDailyWhereInput = {};
   if (f.campaign) w.campaignKey = f.campaign;
   if (f.platform) w.platform = f.platform;
-  const m = monthRange(f);
-  if (m) w.spendMonth = m;
-  return w;
-}
-
-/** fact_paid_ad_delivery_daily — campaign + platform + market + day. */
-export function deliveryWhere(f: FilterParams): Prisma.PaidAdDeliveryDailyWhereInput {
-  const w: Prisma.PaidAdDeliveryDailyWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
-  if (f.platform) w.platform = f.platform;
-  if (f.market) w.marketId = f.market;
   const d = dayRange(f);
   if (d) w.reportDate = d;
   return w;
 }
 
-/** fact_paid_submission — campaign (incl. unattributed) + platform + market + day. */
-export function submissionWhere(f: FilterParams): Prisma.PaidSubmissionWhereInput {
-  const w: Prisma.PaidSubmissionWhereInput = {};
-  if (f.campaign) w.OR = [{ campaignKey: f.campaign }, { campaignKey: null }];
+/** mart_demo_submission_funnel — campaign (incl. UNATTRIBUTED) + platform + month. */
+export function funnelWhere(f: FilterParams): Prisma.SubmissionFunnelMartWhereInput {
+  const w: Prisma.SubmissionFunnelMartWhereInput = {};
+  if (f.campaign) w.OR = [{ campaignKey: f.campaign }, { campaignKey: "UNATTRIBUTED" }];
   if (f.platform) w.platform = f.platform;
-  if (f.market) w.marketId = f.market;
-  const d = dayRange(f);
-  if (d) w.submittedAt = d;
-  return w;
-}
-
-/** fact_crm_lead — campaign + product + day (no market column). */
-export function leadWhere(f: FilterParams): Prisma.CrmLeadWhereInput {
-  const w: Prisma.CrmLeadWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
-  if (f.product) w.productId = f.product;
-  const d = dayRange(f);
-  if (d) w.leadCreatedAt = d;
-  return w;
-}
-
-/** fact_banking_application — campaign + product + market + day. */
-export function applicationWhere(f: FilterParams): Prisma.BankingApplicationWhereInput {
-  const w: Prisma.BankingApplicationWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
-  if (f.product) w.productId = f.product;
-  if (f.market) w.marketId = f.market;
-  const d = dayRange(f);
-  if (d) w.appReceivedTs = d;
-  return w;
-}
-
-/** fact_banking_account — campaign + product + market + day. */
-export function accountWhere(f: FilterParams): Prisma.BankingAccountWhereInput {
-  const w: Prisma.BankingAccountWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
-  if (f.product) w.productId = f.product;
-  if (f.market) w.marketId = f.market;
-  const d = dayRange(f);
-  if (d) w.openedDate = d;
-  return w;
-}
-
-/** fact_banking_relationship_monthly — product + market + month. */
-export function relationshipWhere(f: FilterParams): Prisma.RelationshipMonthlyWhereInput {
-  const w: Prisma.RelationshipMonthlyWhereInput = {};
-  if (f.product) w.productId = f.product;
-  if (f.market) w.marketId = f.market;
   const m = monthRange(f);
-  if (m) w.valueSnapshotMonth = m;
+  if (m) w.submissionMonth = m;
   return w;
 }
 
-/** mart_demo_relationship_value_monthly — campaign + product + market + month. */
-export function relationshipMartWhere(f: FilterParams): Prisma.RelationshipValueMartWhereInput {
-  const w: Prisma.RelationshipValueMartWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
-  if (f.product) w.productId = f.product;
-  if (f.market) w.marketId = f.market;
-  const m = monthRange(f);
-  if (m) w.valueMonth = m;
+/** mart_website_engagement_daily — campaign (incl. unattributed NULLs) + day. */
+export function webWhere(f: FilterParams): Prisma.WebsiteEngagementDailyWhereInput {
+  const w: Prisma.WebsiteEngagementDailyWhereInput = {};
+  if (f.campaign) {
+    w.OR = [{ resolvedCampaignKey: f.campaign }, { resolvedCampaignKey: null }];
+  }
+  const d = dayRange(f);
+  if (d) w.sessionDate = d;
+  return w;
+}
+
+/** mart_email_engagement_daily — campaign + day. */
+export function emailMartWhere(f: FilterParams): Prisma.EmailEngagementDailyWhereInput {
+  const w: Prisma.EmailEngagementDailyWhereInput = {};
+  if (f.campaign) w.resolvedCampaignKey = f.campaign;
+  const d = dayRange(f);
+  if (d) w.sendDt = d;
   return w;
 }
 
 /** mart_new_funded_customers_monthly — campaign + product + market + segment + month. */
-export function newFundedWhere(f: FilterParams): Prisma.NewFundedCustomersMartWhereInput {
-  const w: Prisma.NewFundedCustomersMartWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
+export function newFundedWhere(f: FilterParams): Prisma.NewFundedCustomersMonthlyWhereInput {
+  const w: Prisma.NewFundedCustomersMonthlyWhereInput = {};
+  if (f.campaign) w.resolvedCampaignKey = f.campaign;
   if (f.product) w.productId = f.product;
   if (f.market) w.marketId = f.market;
   if (f.segment) w.segmentId = f.segment;
@@ -178,9 +131,30 @@ export function newFundedWhere(f: FilterParams): Prisma.NewFundedCustomersMartWh
   return w;
 }
 
+/** mart_demo_relationship_value_monthly — campaign + product + market + month. */
+export function relWhere(f: FilterParams): Prisma.RelationshipValueMonthlyWhereInput {
+  const w: Prisma.RelationshipValueMonthlyWhereInput = {};
+  if (f.campaign) w.campaignKey = f.campaign;
+  if (f.product) w.productId = f.product;
+  if (f.market) w.marketId = f.market;
+  const m = monthRange(f);
+  if (m) w.valueMonth = m;
+  return w;
+}
+
+/** mart_banking_funded_accounts_monthly — product + market + month. */
+export function bankingWhere(f: FilterParams): Prisma.BankingFundedAccountsMonthlyWhereInput {
+  const w: Prisma.BankingFundedAccountsMonthlyWhereInput = {};
+  if (f.product) w.productId = f.product;
+  if (f.market) w.marketId = f.market;
+  const m = monthRange(f);
+  if (m) w.openingMonth = m;
+  return w;
+}
+
 /** mart_sales_target_attainment_monthly — product + market + month. */
-export function targetWhere(f: FilterParams): Prisma.SalesTargetAttainmentMartWhereInput {
-  const w: Prisma.SalesTargetAttainmentMartWhereInput = {};
+export function targetWhere(f: FilterParams): Prisma.SalesTargetAttainmentMonthlyWhereInput {
+  const w: Prisma.SalesTargetAttainmentMonthlyWhereInput = {};
   if (f.product) w.productId = f.product;
   if (f.market) w.marketId = f.market;
   const m = monthRange(f);
@@ -188,67 +162,126 @@ export function targetWhere(f: FilterParams): Prisma.SalesTargetAttainmentMartWh
   return w;
 }
 
-/** fact_email_daily — campaign + day. */
-export function emailWhere(f: FilterParams): Prisma.EmailDailyWhereInput {
-  const w: Prisma.EmailDailyWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
-  const d = dayRange(f);
-  if (d) w.sendDt = d;
+/** mart_direct_mail_performance_monthly — campaign + month. */
+export function dmWhere(f: FilterParams): Prisma.DirectMailPerformanceMonthlyWhereInput {
+  const w: Prisma.DirectMailPerformanceMonthlyWhereInput = {};
+  if (f.campaign) w.resolvedCampaignKey = f.campaign;
+  const m = monthRange(f);
+  if (m) w.mailMonth = m;
   return w;
 }
 
-/** fact_web_session — campaign (incl. unattributed) + day; market via geoRegion=stateAbbr. */
-export function webSessionWhere(f: FilterParams): Prisma.WebSessionWhereInput {
-  const w: Prisma.WebSessionWhereInput = {};
-  if (f.campaign) w.OR = [{ campaignKey: f.campaign }, { campaignKey: null }];
-  if (f.market && f.marketState) w.geoRegion = f.marketState;
-  const d = dayRange(f);
-  if (d) w.sessionStartTime = d;
+/** mart_offline_activity_monthly — campaign (incl. unresolved) + month. */
+export function offlineWhere(f: FilterParams): Prisma.OfflineActivityMonthlyWhereInput {
+  const w: Prisma.OfflineActivityMonthlyWhereInput = {};
+  if (f.campaign) w.OR = [{ resolvedCampaignKey: f.campaign }, { resolvedCampaignKey: null }];
+  const m = monthRange(f);
+  if (m) w.observationMonth = m;
   return w;
 }
 
-/** fact_ecom_order — campaign + day. */
-export function ecomOrderWhere(f: FilterParams): Prisma.EcomOrderWhereInput {
-  const w: Prisma.EcomOrderWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
-  const d = dayRange(f);
-  if (d) w.orderTs = d;
-  return w;
-}
-
-/** fact_vendor_delivery — campaign + platform + day (used by paid-media). */
-export function vendorDeliveryWhere(f: FilterParams): Prisma.VendorDeliveryWhereInput {
-  const w: Prisma.VendorDeliveryWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
+/** mart_vendor_media_daily — campaign + platform + day. */
+export function vendorWhere(f: FilterParams): Prisma.VendorMediaDailyWhereInput {
+  const w: Prisma.VendorMediaDailyWhereInput = {};
+  if (f.campaign) w.resolvedCampaignKey = f.campaign;
   if (f.platform) w.platform = f.platform;
   const d = dayRange(f);
   if (d) w.reportDate = d;
   return w;
 }
 
-/** fact_demo_finance_reconciliation — campaign + month. */
-export function reconWhere(f: FilterParams): Prisma.FinanceReconciliationWhereInput {
-  const w: Prisma.FinanceReconciliationWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
+/** mart_campaign_attribution_coverage — platform + month. */
+export function coverageWhere(f: FilterParams): Prisma.CampaignAttributionCoverageWhereInput {
+  const w: Prisma.CampaignAttributionCoverageWhereInput = {};
+  if (f.platform) w.platform = f.platform;
+  const m = monthRange(f);
+  if (m) w.reportMonth = m;
+  return w;
+}
+
+/** mart_demo_finance_reconciliation_monthly — month. */
+export function reconWhere(f: FilterParams): Prisma.FinanceReconciliationMonthlyWhereInput {
+  const w: Prisma.FinanceReconciliationMonthlyWhereInput = {};
   const m = monthRange(f);
   if (m) w.spendMonth = m;
   return w;
 }
 
-/** fact_vendor_invoice_line — campaign + day (received). */
-export function invoiceWhere(f: FilterParams): Prisma.VendorInvoiceLineWhereInput {
-  const w: Prisma.VendorInvoiceLineWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
-  const d = dayRange(f);
-  if (d) w.invoiceReceivedDt = d;
+/** mart_ecom_orders_monthly — month. */
+export function ecomWhere(f: FilterParams): Prisma.EcomOrdersMonthlyWhereInput {
+  const w: Prisma.EcomOrdersMonthlyWhereInput = {};
+  const m = monthRange(f);
+  if (m) w.orderMonth = m;
   return w;
 }
 
-/** fact_marketing_gl_posting — campaign + month (period). */
-export function glWhere(f: FilterParams): Prisma.MarketingGlPostingWhereInput {
-  const w: Prisma.MarketingGlPostingWhereInput = {};
-  if (f.campaign) w.campaignKey = f.campaign;
-  const m = monthRange(f);
-  if (m) w.periodLabel = m;
+/** mart_brand_survey_wave — campaign. */
+export function brandWhere(f: FilterParams): Prisma.BrandSurveyWaveWhereInput {
+  const w: Prisma.BrandSurveyWaveWhereInput = {};
+  if (f.campaign) w.resolvedCampaignKey = f.campaign;
   return w;
+}
+
+// ---------- channel grouping ----------
+
+/** Map an advertising platform to a business channel group. */
+export function channelGroupForPlatform(platform: string): string {
+  switch (platform) {
+    case "Google Ads":
+      return "Paid Search";
+    case "Meta Ads":
+    case "TikTok Ads":
+    case "Reddit Ads":
+    case "Pinterest Ads":
+    case "Snapchat Ads":
+      return "Paid Social";
+    case "LinkedIn Ads":
+      return "B2B Social";
+    case "The Trade Desk":
+    case "YouTube Ads":
+      return "Programmatic & Video";
+    default:
+      return platform;
+  }
+}
+
+/**
+ * Build campaignKey -> channelGroup across the gold_business marts:
+ * offline channels win (Direct Mail / Out-of-Home / Broadcast / Call Center),
+ * otherwise the campaign's dominant paid platform decides.
+ */
+export async function campaignChannelGroups(): Promise<Map<string, string>> {
+  const [dmRows, offlineRows, paidRows] = await Promise.all([
+    db.directMailPerformanceMonthly.findMany({ select: { resolvedCampaignKey: true } }),
+    db.offlineActivityMonthly.findMany({ select: { resolvedCampaignKey: true, sourceChannel: true } }),
+    db.paidMediaDaily.findMany({ select: { campaignKey: true, platform: true, spendUsd: true } }),
+  ]);
+  const groups = new Map<string, string>();
+  const spendByPlatform = new Map<string, Map<string, number>>();
+  for (const r of paidRows) {
+    const byPlat = spendByPlatform.get(r.campaignKey) ?? new Map<string, number>();
+    byPlat.set(r.platform, (byPlat.get(r.platform) ?? 0) + r.spendUsd);
+    spendByPlatform.set(r.campaignKey, byPlat);
+  }
+  for (const [key, byPlat] of spendByPlatform) {
+    const top = [...byPlat.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (top) groups.set(key, channelGroupForPlatform(top[0]));
+  }
+  const channelRank: Record<string, number> = {
+    "Direct Mail": 4, "Out-of-Home": 3, "Broadcast": 3, "Radio": 3, "Branch Event": 2, "Referral": 2, "Call Center": 1,
+  };
+  const bestOffline = new Map<string, { channel: string; rank: number }>();
+  for (const r of offlineRows) {
+    if (!r.resolvedCampaignKey) continue;
+    const rank = channelRank[r.sourceChannel] ?? 1;
+    const cur = bestOffline.get(r.resolvedCampaignKey);
+    if (!cur || rank > cur.rank) bestOffline.set(r.resolvedCampaignKey, { channel: r.sourceChannel, rank });
+  }
+  for (const [key, v] of bestOffline) {
+    groups.set(key, v.channel === "Radio" ? "Broadcast" : v.channel === "Billboard" || v.channel === "DOOH" ? "Out-of-Home" : v.channel);
+  }
+  for (const r of dmRows) {
+    if (r.resolvedCampaignKey) groups.set(r.resolvedCampaignKey, "Direct Mail");
+  }
+  return groups;
 }

@@ -1,234 +1,172 @@
+// ============================================================
+// GET /api/contribution — Relationship value & marketing ROI
+// (ContributionResponse contract; see src/lib/api-types.ts)
+// Sources (gold_business): mart_demo_relationship_value_monthly,
+// mart_demo_paid_media_daily, mart_new_funded_customers_monthly,
+// dim_product, dim_market.
+// ============================================================
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { ContributionResponse } from "@/lib/api-types";
-import {
-  parseFilters,
-  spendWhere,
-  relationshipWhere,
-  relationshipMartWhere,
-  newFundedWhere,
-} from "@/lib/server/filters";
-import {
-  monthKey,
-  monthAxis,
-  safeDiv,
-  round2,
-  round4,
-  groupBy,
-  bump,
-  sumBy,
-} from "@/lib/server/helpers";
+import { parseFilters, relWhere, paidMediaWhere, newFundedWhere } from "@/lib/server/filters";
+import { monthKey, safeDiv, round2, round4, groupBy, bump, sumBy } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
-
-/** Months elapsed between two "YYYY-MM" keys, inclusive of the end month (min 1). */
-function monthsInclusive(fromKey: string, toKey: string): number {
-  const [fy, fm] = fromKey.split("-").map(Number);
-  const [ty, tm] = toKey.split("-").map(Number);
-  if (!Number.isFinite(fy) || !Number.isFinite(fm) || !Number.isFinite(ty) || !Number.isFinite(tm)) return 1;
-  return Math.max(1, (ty - fy) * 12 + (tm - fm) + 1);
-}
 
 export async function GET(req: Request) {
   const f = await parseFilters(req);
 
-  const [relRows, martRows, spendRows, cohortRows, products, markets, campaigns] =
-    await Promise.all([
-      db.relationshipMonthly.findMany({
-        where: relationshipWhere(f),
-        select: {
-          customerId: true,
-          valueSnapshotMonth: true,
-          productId: true,
-          marketId: true,
-          interestIncomeUsd: true,
-          feeIncomeUsd: true,
-          netContributionUsd: true,
-        },
-      }),
-      db.relationshipValueMart.findMany({
-        where: relationshipMartWhere(f),
-        select: {
-          campaignKey: true,
-          campaignName: true,
-          valueMonth: true,
-          netContributionUsd: true,
-        },
-      }),
-      db.campaignSpendMonthly.findMany({
-        where: spendWhere(f),
-        select: { campaignKey: true, spendMonth: true, spendUsd: true },
-      }),
-      db.newFundedCustomersMart.findMany({
-        where: newFundedWhere(f),
-        select: { acquisitionMonth: true },
-      }),
-      db.product.findMany({ select: { productId: true, productName: true } }),
-      db.market.findMany({ select: { marketId: true, marketDisplayName: true } }),
-      db.campaign.findMany({ select: { campaignKey: true, campaignTitle: true } }),
-    ]);
+  const [relRows, paidRows, nfRows, products, markets] = await Promise.all([
+    db.relationshipValueMonthly.findMany({
+      where: relWhere(f),
+      select: {
+        campaignKey: true,
+        valueMonth: true,
+        productId: true,
+        marketId: true,
+        observedAccounts: true,
+        netInterestIncomeUsd: true,
+        netRelationshipContributionUsd: true,
+        campaignName: true,
+      },
+    }),
+    db.paidMediaDaily.findMany({
+      where: paidMediaWhere(f),
+      select: { campaignKey: true, reportDate: true, spendUsd: true },
+    }),
+    db.newFundedCustomersMonthly.findMany({
+      where: newFundedWhere(f),
+      select: { productId: true, marketId: true, newFundedCustomers: true },
+    }),
+    db.product.findMany({ select: { productId: true, productName: true } }),
+    db.market.findMany({ select: { marketId: true, marketDisplayName: true } }),
+  ]);
 
-  const productMap = new Map(products.map((p) => [p.productId, p]));
-  const marketMap = new Map(markets.map((m) => [m.marketId, m]));
-  const campaignMap = new Map(campaigns.map((c) => [c.campaignKey, c]));
-
-  // ---------- monthly maps ----------
-  const interestM = new Map<string, number>();
-  const feesM = new Map<string, number>();
-  const netM = new Map<string, number>();
-  for (const r of relRows) {
-    const k = monthKey(r.valueSnapshotMonth);
-    bump(interestM, k, r.interestIncomeUsd);
-    bump(feesM, k, r.feeIncomeUsd);
-    bump(netM, k, r.netContributionUsd);
-  }
-  const spendM = new Map<string, number>();
-  for (const r of spendRows) bump(spendM, monthKey(r.spendMonth), r.spendUsd);
-  const contribM = new Map<string, number>();
-  for (const r of martRows) bump(contribM, monthKey(r.valueMonth), r.netContributionUsd);
+  const productName = new Map(products.map((p) => [p.productId, p.productName]));
+  const marketName = new Map(markets.map((m) => [m.marketId, m.marketDisplayName]));
 
   // ---------- KPIs ----------
-  const netContribution = sumBy(relRows, (r) => r.netContributionUsd);
-  const custIds = new Set(relRows.map((r) => r.customerId));
-  const perCustomer = safeDiv(netContribution, custIds.size);
-  const interestIncome = sumBy(relRows, (r) => r.interestIncomeUsd);
-  const feeIncome = sumBy(relRows, (r) => r.feeIncomeUsd);
-  const spend = sumBy(spendRows, (r) => r.spendUsd);
-  const roi = safeDiv(netContribution - spend, spend);
-  const observedMonths = new Set(relRows.map((r) => monthKey(r.valueSnapshotMonth))).size;
-  const estimated36m = observedMonths > 0 ? (netContribution / observedMonths) * 36 : 0;
+  const netContribution = sumBy(relRows, (r) => r.netRelationshipContributionUsd);
+  const interestIncome = sumBy(relRows, (r) => r.netInterestIncomeUsd);
+  const spend = sumBy(paidRows, (r) => r.spendUsd);
+  const monthsCount = new Set(relRows.map((r) => monthKey(r.valueMonth))).size;
 
-  // payback: first month (1-based) where cumulative net >= cumulative spend
-  const payAxis = monthAxis(
-    f.from,
-    f.to,
-    [
-      ...spendRows.map((r) => r.spendMonth),
-      ...relRows.map((r) => r.valueSnapshotMonth),
-    ]
-  );
-  let cumNet = 0;
-  let cumSpend = 0;
-  let paybackMonths = -1;
-  for (let i = 0; i < payAxis.length; i++) {
-    const k = monthKey(payAxis[i]);
-    cumNet += netM.get(k) ?? 0;
-    cumSpend += spendM.get(k) ?? 0;
-    if ((cumNet > 0 || cumSpend > 0) && cumNet >= cumSpend) {
-      paybackMonths = i + 1;
-      break;
+  // Customers: per campaign, observed accounts at the campaign's
+  // latest valueMonth (one row per campaign-month in this mart).
+  const lastMonthByCampaign = new Map<string, number>();
+  for (const r of relRows) {
+    const cur = lastMonthByCampaign.get(r.campaignKey);
+    if (cur === undefined || r.valueMonth.getTime() > cur) {
+      lastMonthByCampaign.set(r.campaignKey, r.valueMonth.getTime());
     }
   }
-  if (paybackMonths === -1) {
-    paybackMonths = netContribution > 0 ? round2(observedMonths * safeDiv(spend, netContribution)) : -1;
-  }
-
-  // ---------- monthly ----------
-  const axis = monthAxis(
-    f.from,
-    f.to,
-    relRows.map((r) => r.valueSnapshotMonth)
+  const customers = sumBy(
+    relRows.filter((r) => lastMonthByCampaign.get(r.campaignKey) === r.valueMonth.getTime()),
+    (r) => r.observedAccounts
   );
-  const monthly = axis.map((m) => {
-    const k = monthKey(m);
-    return {
-      month: k,
-      interest: round2(interestM.get(k) ?? 0),
-      fees: round2(feesM.get(k) ?? 0),
-      net: round2(netM.get(k) ?? 0),
-    };
-  });
 
-  // ---------- byProduct ----------
-  const prodGroup = groupBy(relRows, (r) => r.productId);
-  const byProduct = Array.from(prodGroup.entries())
+  const monthlyRate = safeDiv(netContribution, monthsCount);
+  const kpis: ContributionResponse["kpis"] = {
+    netContribution: round2(netContribution),
+    perCustomer: round2(safeDiv(netContribution, customers)),
+    interestIncome: round2(interestIncome),
+    otherIncome: round2(netContribution - interestIncome),
+    roi: round4(safeDiv(netContribution - spend, spend)),
+    estimated36m: round2(safeDiv(netContribution * 36, monthsCount)),
+    paybackMonths: round2(safeDiv(spend, monthlyRate)),
+  };
+
+  // ---------- monthly (interest / other / net) ----------
+  const monthly = Array.from(groupBy(relRows, (r) => monthKey(r.valueMonth)).entries())
+    .map(([month, rows]) => {
+      const interest = sumBy(rows, (r) => r.netInterestIncomeUsd);
+      const net = sumBy(rows, (r) => r.netRelationshipContributionUsd);
+      return {
+        month,
+        interest: round2(interest),
+        other: round2(net - interest),
+        net: round2(net),
+      };
+    })
+    .sort((a, b) => a.month.localeCompare(b.month));
+
+  // ---------- by product ----------
+  const nfByProduct = new Map<string, number>();
+  for (const r of nfRows) bump(nfByProduct, r.productId, r.newFundedCustomers);
+  const byProduct = Array.from(groupBy(relRows, (r) => r.productId).entries())
     .map(([productId, rows]) => {
-      const customers = new Set(rows.map((r) => r.customerId)).size;
-      const contribution = sumBy(rows, (r) => r.netContributionUsd);
+      const contribution = sumBy(rows, (r) => r.netRelationshipContributionUsd);
+      const observed = sumBy(rows, (r) => r.observedAccounts);
       return {
         productId,
-        product: productMap.get(productId)?.productName ?? productId,
-        customers,
-        monthlyPerCustomer: round2(safeDiv(safeDiv(contribution, customers), observedMonths)),
+        product: productName.get(productId) ?? productId,
+        customers: nfByProduct.get(productId) ?? 0,
+        monthlyPerCustomer: round2(safeDiv(contribution, observed)),
         contribution: round2(contribution),
       };
     })
     .sort((a, b) => b.contribution - a.contribution);
 
-  // ---------- byMarket ----------
-  const mktGroup = groupBy(relRows, (r) => r.marketId);
-  const byMarket = Array.from(mktGroup.entries())
+  // ---------- by market ----------
+  const nfByMarket = new Map<string, number>();
+  for (const r of nfRows) bump(nfByMarket, r.marketId, r.newFundedCustomers);
+  const byMarket = Array.from(groupBy(relRows, (r) => r.marketId).entries())
     .map(([marketId, rows]) => ({
       marketId,
-      market: marketMap.get(marketId)?.marketDisplayName ?? marketId,
-      contribution: round2(sumBy(rows, (r) => r.netContributionUsd)),
-      customers: new Set(rows.map((r) => r.customerId)).size,
+      market: marketName.get(marketId) ?? marketId,
+      contribution: round2(sumBy(rows, (r) => r.netRelationshipContributionUsd)),
+      customers: nfByMarket.get(marketId) ?? 0,
     }))
     .sort((a, b) => b.contribution - a.contribution);
 
-  // ---------- byCampaign + scatter ----------
-  const spendByCmp = new Map<string, number>();
-  for (const r of spendRows) bump(spendByCmp, r.campaignKey, r.spendUsd);
-  const cmpGroup = groupBy(martRows, (r) => r.campaignKey);
-  const byCampaign = Array.from(cmpGroup.entries())
+  // ---------- by campaign + scatter ----------
+  const spendByCampaign = new Map<string, number>();
+  for (const r of paidRows) bump(spendByCampaign, r.campaignKey, r.spendUsd);
+  const byCampaign = Array.from(groupBy(relRows, (r) => r.campaignKey).entries())
     .map(([campaignKey, rows]) => {
-      const cSpend = spendByCmp.get(campaignKey) ?? 0;
-      const contribution = sumBy(rows, (r) => r.netContributionUsd);
+      const contribution = sumBy(rows, (r) => r.netRelationshipContributionUsd);
+      const campaignSpend = spendByCampaign.get(campaignKey) ?? 0;
       const campaignMonths = new Set(rows.map((r) => monthKey(r.valueMonth))).size;
       return {
         campaignKey,
-        campaignTitle:
-          campaignMap.get(campaignKey)?.campaignTitle ?? rows[0]?.campaignName ?? campaignKey,
-        spend: round2(cSpend),
+        campaignTitle: rows[0].campaignName,
+        spend: round2(campaignSpend),
         contribution: round2(contribution),
-        roi: round4(safeDiv(contribution - cSpend, cSpend)),
-        estimated36m: round2(campaignMonths > 0 ? (contribution / campaignMonths) * 36 : 0),
+        roi: round4(safeDiv(contribution - campaignSpend, campaignSpend)),
+        estimated36m: round2(safeDiv(contribution * 36, campaignMonths)),
       };
     })
     .sort((a, b) => b.contribution - a.contribution);
 
-  const scatter = byCampaign.map((r) => ({
-    campaignKey: r.campaignKey,
-    campaignTitle: r.campaignTitle,
-    spend: r.spend,
-    contribution: r.contribution,
-    roi: r.roi,
+  const scatter = byCampaign.map((c) => ({
+    campaignKey: c.campaignKey,
+    campaignTitle: c.campaignTitle,
+    spend: c.spend,
+    contribution: c.contribution,
+    roi: c.roi,
   }));
 
-  // ---------- cohort ----------
-  const cohortMonths = Array.from(
-    new Set(cohortRows.map((r) => monthKey(r.acquisitionMonth)))
-  ).sort();
-  const allMonthKeys = new Set<string>([
-    ...spendM.keys(),
-    ...contribM.keys(),
-    ...cohortMonths,
-  ]);
-  const firstDataMonth = Array.from(allMonthKeys).sort()[0];
-  const cohort = cohortMonths.map((k) => {
-    let cumSpendK = 0;
-    let cumContribK = 0;
-    for (const [mk, v] of spendM) if (mk <= k) cumSpendK += v;
-    for (const [mk, v] of contribM) if (mk <= k) cumContribK += v;
-    const monthsElapsed = firstDataMonth ? monthsInclusive(firstDataMonth, k) : 1;
+  // ---------- cohort (cumulative spend vs contribution by month) ----------
+  const spendByMonth = new Map<string, number>();
+  for (const r of paidRows) bump(spendByMonth, monthKey(r.reportDate), r.spendUsd);
+  const contribByMonth = new Map<string, number>();
+  for (const r of relRows) bump(contribByMonth, monthKey(r.valueMonth), r.netRelationshipContributionUsd);
+  const cohortMonths = Array.from(new Set(relRows.map((r) => monthKey(r.valueMonth)))).sort();
+  let cumSpend = 0;
+  let cumContribution = 0;
+  const cohort = cohortMonths.map((cohortMonth, i) => {
+    cumSpend += spendByMonth.get(cohortMonth) ?? 0;
+    cumContribution += contribByMonth.get(cohortMonth) ?? 0;
     return {
-      cohortMonth: k,
-      cumulativeSpend: round2(cumSpendK),
-      cumulativeContribution: round2(cumContribK),
-      estimated36m: round2((cumContribK / monthsElapsed) * 36),
+      cohortMonth,
+      cumulativeSpend: round2(cumSpend),
+      cumulativeContribution: round2(cumContribution),
+      estimated36m: round2(safeDiv(cumContribution * 36, i + 1)),
     };
   });
 
   const res: ContributionResponse = {
-    kpis: {
-      netContribution: round2(netContribution),
-      perCustomer: round2(perCustomer),
-      interestIncome: round2(interestIncome),
-      feeIncome: round2(feeIncome),
-      roi: round4(roi),
-      estimated36m: round2(estimated36m),
-      paybackMonths,
-    },
+    kpis,
     monthly,
     byProduct,
     byMarket,

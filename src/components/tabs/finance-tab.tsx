@@ -1,19 +1,18 @@
 "use client";
 
-import { useMemo } from "react";
 import { useAnalyticsQuery } from "@/lib/api";
 import type { FinanceResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
 import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
-import { CHART_COLORS, AXIS, GRID_STROKE, NEUTRAL } from "@/lib/chart-theme";
-import { fmtCurrency, fmtNumber, fmtPct, fmtMonth, fmtDate, safeDiv } from "@/lib/format";
+import { CHART_COLORS, AXIS, GRID_STROKE, NEUTRAL, GOOD, BAD } from "@/lib/chart-theme";
+import { fmtCurrency, fmtNumber, fmtPct, fmtMonth } from "@/lib/format";
 import {
-  ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
-  PieChart, Pie, Cell,
+  ResponsiveContainer, ComposedChart, BarChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  Cell, LabelList,
 } from "recharts";
-import { DollarSign, ReceiptText, BookOpenCheck, Scale, CheckCheck, Hourglass } from "lucide-react";
+import { CreditCard, Receipt, BookOpenCheck, Scale, CheckCircle2, Hourglass } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -77,51 +76,31 @@ function varianceTone(v: number): string {
   return "text-slate-500";
 }
 
-/** Tone by variance magnitude relative to a base amount (e.g. invoiced total). */
-function magnitudeTone(v: number, base: number): string {
-  const mag = Math.abs(safeDiv(v, base));
-  if (mag < 0.005) return "text-emerald-600";
-  if (mag < 0.02) return "text-amber-600";
-  return "text-rose-600";
-}
-
 function reconStatusClass(status: string): string {
   const s = status.toLowerCase();
   if (s.includes("unmatched")) return "border-rose-200 bg-rose-50 text-rose-700";
   if (s.includes("matched")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (s.includes("pending") || s.includes("invoice only")) return "border-amber-200 bg-amber-50 text-amber-700";
-  if (s.includes("platform only") || s.includes("missing")) return "border-rose-200 bg-rose-50 text-rose-700";
+  if (s.includes("pending") || s.includes("review")) return "border-amber-200 bg-amber-50 text-amber-700";
+  if (s.includes("variance") || s.includes("escalat")) return "border-rose-200 bg-rose-50 text-rose-700";
+  if (s.includes("tolerance")) return "border-cyan-200 bg-cyan-50 text-cyan-700";
   return "border-slate-200 bg-slate-100 text-slate-600";
 }
 
-function invoiceStatusClass(status: string): string {
+function lineResolutionClass(status: string): string {
   const s = status.toLowerCase();
-  if (s.includes("disput")) return "border-rose-200 bg-rose-50 text-rose-700";
+  if (s.includes("unresolv") || s.includes("unmatch")) return "border-rose-200 bg-rose-50 text-rose-700";
+  if (s.includes("resolv") || s.includes("match")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
   if (s.includes("pend")) return "border-amber-200 bg-amber-50 text-amber-700";
-  if (s.includes("paid")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
   return "border-slate-200 bg-slate-100 text-slate-600";
 }
 
-function lineTypeClass(lineType: string): string {
-  const s = lineType.toLowerCase();
-  if (s.includes("media")) return "border-cyan-200 bg-cyan-50 text-cyan-700";
-  if (s.includes("fee")) return "border-amber-200 bg-amber-50 text-amber-700";
-  if (s.includes("production") || s.includes("creative")) return "border-violet-200 bg-violet-50 text-violet-700";
-  return "border-slate-200 bg-slate-100 text-slate-600";
-}
-
-function fmtPeriod(period: string): string {
-  return /^\d{4}-\d{2}$/.test(period) ? fmtMonth(period) : period;
+function sourceTableLabel(sourceTable: string): string {
+  return sourceTable.length > 20 ? `${sourceTable.slice(0, 19)}…` : sourceTable;
 }
 
 export function FinanceTab() {
   const { data, isLoading } = useAnalyticsQuery<FinanceResponse>("finance");
   const k = data?.kpis;
-
-  const glTop = useMemo(
-    () => [...(data?.gl ?? [])].sort((a, b) => b.debit - a.debit).slice(0, 15),
-    [data?.gl]
-  );
 
   const varianceCols: Column<FinanceResponse["varianceByCampaign"][number]>[] = [
     {
@@ -148,50 +127,47 @@ export function FinanceTab() {
     },
   ];
 
-  const invoiceCols: Column<FinanceResponse["invoices"][number]>[] = [
-    { key: "invoiceNo", header: "Invoice #", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.invoiceNo}</span> },
-    { key: "supplier", header: "Supplier", cell: (r) => <span className="font-medium text-slate-700">{r.supplier}</span>, sortValue: (r) => r.supplier },
+  const vendorLineCols: Column<FinanceResponse["vendorLines"][number]>[] = [
+    { key: "sourceTable", header: "Source", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.sourceTable}</span> },
+    { key: "platform", header: "Platform", cell: (r) => <span className="text-slate-600">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "period", header: "Period", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.period}</span> },
     { key: "campaignTitle", header: "Campaign", cell: (r) => <span className="block max-w-[150px] truncate text-slate-600">{r.campaignTitle}</span> },
-    { key: "period", header: "Period", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{fmtPeriod(r.period)}</span> },
+    { key: "spend", header: "Spend", align: "right", cell: (r) => fmtCurrency(r.spend, { compact: true }), sortValue: (r) => r.spend },
+    { key: "impressions", header: "Impressions", align: "right", cell: (r) => fmtNumber(r.impressions, { compact: true }), sortValue: (r) => r.impressions },
+    { key: "clicks", header: "Clicks", align: "right", cell: (r) => fmtNumber(r.clicks, { compact: true }), sortValue: (r) => r.clicks },
+    { key: "cpc", header: "CPC", align: "right", cell: (r) => fmtCurrency(r.cpc), sortValue: (r) => r.cpc },
     {
-      key: "lineType", header: "Line Type", cell: (r) => (
-        <Badge variant="outline" className={cn("text-[10px]", lineTypeClass(r.lineType))}>{r.lineType}</Badge>
+      key: "status", header: "Resolution", cell: (r) => (
+        <Badge variant="outline" className={cn("text-[10px]", lineResolutionClass(r.status))}>{r.status}</Badge>
       ),
     },
-    { key: "amount", header: "Amount", align: "right", cell: (r) => fmtCurrency(r.amount, { compact: true }), sortValue: (r) => r.amount },
-    {
-      key: "status", header: "Status", cell: (r) => (
-        <Badge variant="outline" className={cn("text-[10px]", invoiceStatusClass(r.status))}>{r.status}</Badge>
-      ),
-    },
-    { key: "received", header: "Received", align: "right", cell: (r) => <span className="text-slate-500">{fmtDate(r.received)}</span>, sortValue: (r) => r.received },
-  ];
-
-  const glCols: Column<FinanceResponse["gl"][number]>[] = [
-    { key: "month", header: "Month", cell: (r) => <span className="text-slate-600">{fmtMonth(r.month)}</span>, sortValue: (r) => r.month },
-    { key: "account", header: "Account", cell: (r) => <span className="font-mono text-[11px] text-slate-600">{r.account}</span> },
-    { key: "debit", header: "Debit", align: "right", cell: (r) => fmtCurrency(r.debit, { compact: true }), sortValue: (r) => r.debit },
-    { key: "credit", header: "Credit", align: "right", cell: (r) => fmtCurrency(r.credit, { compact: true }), sortValue: (r) => r.credit },
   ];
 
   return (
     <div className="space-y-4">
       {/* KPI row */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <KpiCard label="Platform Spend" value={fmtCurrency(k?.platformSpend, { compact: true })} icon={DollarSign} loading={isLoading} accent="slate" description="vendor platform totals" />
-        <KpiCard label="Invoiced" value={fmtCurrency(k?.invoiced, { compact: true })} icon={ReceiptText} loading={isLoading} accent="cyan" description="net invoice lines" />
+        <KpiCard label="Platform Spend" value={fmtCurrency(k?.platformSpend, { compact: true })} icon={CreditCard} loading={isLoading} accent="slate" description="vendor platform totals" />
+        <KpiCard label="Invoiced" value={fmtCurrency(k?.invoiced, { compact: true })} icon={Receipt} loading={isLoading} accent="cyan" description="net invoice lines" />
         <KpiCard label="GL Posted" value={fmtCurrency(k?.glPosted, { compact: true })} icon={BookOpenCheck} loading={isLoading} accent="violet" description="posted to general ledger" />
         <KpiValueCard
           label="Invoice−GL Variance"
           value={fmtCurrency(k?.invoiceGlVariance, { compact: true })}
-          valueClassName={k ? magnitudeTone(k.invoiceGlVariance, k.invoiced || k.glPosted || 1) : undefined}
+          valueClassName={k ? varianceTone(k.invoiceGlVariance) : undefined}
           icon={Scale}
           accent="amber"
           description="invoice net minus GL posted"
           loading={isLoading}
         />
-        <KpiCard label="Reconciliation Rate" value={fmtPct(k?.reconciliationRate)} icon={CheckCheck} loading={isLoading} accent="teal" description="invoice lines matched to GL" />
-        <KpiCard label="Pending Invoices" value={fmtNumber(k?.pendingInvoices)} icon={Hourglass} loading={isLoading} accent="rose" description="awaiting GL posting" />
+        <KpiCard label="Reconciliation Rate" value={fmtPct(k?.reconciliationRate)} icon={CheckCircle2} loading={isLoading} accent="teal" description="share of finance links matched" />
+        <KpiCard
+          label="Pending Links"
+          value={fmtNumber(k?.pendingLinks)}
+          icon={Hourglass}
+          loading={isLoading}
+          accent="rose"
+          description={`open variance ${fmtCurrency(k?.openVarianceUsd, { compact: true })}`}
+        />
       </div>
 
       {/* Three-way reconciliation + status mix */}
@@ -275,74 +251,109 @@ export function FinanceTab() {
         />
       </ChartCard>
 
-      {/* Vendor invoices + GL postings */}
+      {/* Vendor media lines + GL vs invoice */}
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard
-          title="Vendor invoices"
-          subtitle="Invoice register with supplier, campaign and payment status"
+          title="Vendor media lines"
+          subtitle="Raw vendor delivery lines by source report with campaign linkage resolution"
           loading={isLoading}
           noPadding
           contentClassName="px-4 pb-4 pt-1"
         >
           <DataTable
-            columns={invoiceCols}
-            rows={data?.invoices ?? []}
+            columns={vendorLineCols}
+            rows={data?.vendorLines ?? []}
             loading={isLoading}
-            maxHeight="max-h-80"
+            maxHeight="max-h-96"
             dense
-            initialSort={{ key: "received", dir: "desc" }}
-            rowKey={(r) => r.invoiceNo}
-            emptyMessage="No invoices in range"
+            initialSort={{ key: "spend", dir: "desc" }}
+            rowKey={(r, i) => `${r.sourceTable}-${r.period}-${i}`}
+            emptyMessage="No vendor media lines in range"
           />
         </ChartCard>
 
-        <ChartCard title="GL postings by account" subtitle="Debit mix by GL account with monthly posting detail" loading={isLoading}>
-          {data?.accountMix?.length || glTop.length ? (
-            <div className="space-y-3 pt-1">
-              {data?.accountMix?.length ? (
-                <div className="h-52">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={data.accountMix}
-                        dataKey="debit"
-                        nameKey="account"
-                        innerRadius="52%"
-                        outerRadius="78%"
-                        paddingAngle={2}
-                        strokeWidth={2}
-                      >
-                        {data.accountMix.map((_, i) => (
-                          <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip content={<ChartTooltip valueFormatter={(v) => fmtCurrency(v, { compact: true })} />} />
-                      <Legend wrapperStyle={{ fontSize: 10.5 }} iconType="circle" iconSize={7} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : null}
-              {glTop.length ? (
-                <div>
-                  <Separator className="mb-2 bg-slate-100" />
-                  <p className="mb-1.5 text-[10px] font-semibold tracking-[0.1em] text-slate-400 uppercase">Monthly postings — top 15 by debit</p>
-                  <DataTable
-                    columns={glCols}
-                    rows={glTop}
-                    maxHeight="max-h-48"
-                    dense
-                    initialSort={{ key: "debit", dir: "desc" }}
-                    rowKey={(r, i) => `${r.month}-${r.account}-${i}`}
-                    emptyMessage="No GL postings"
+        <ChartCard
+          title="GL vs invoice by month"
+          subtitle="Posted GL net vs invoiced net by month with invoice−GL variance bars"
+          loading={isLoading}
+        >
+          {data?.glMonthly?.length ? (
+            <div className="h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={data.glMonthly} margin={{ top: 5, right: 5, bottom: 0, left: 0 }}>
+                  <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="month" tickFormatter={fmtMonth} {...AXIS} interval="preserveStartEnd" />
+                  <YAxis yAxisId="left" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} width={62} />
+                  <YAxis yAxisId="right" orientation="right" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} width={56} />
+                  <Tooltip
+                    content={<ChartTooltip valueFormatter={(v) => fmtCurrency(v, { compact: true })} labelFormatter={(l) => fmtMonth(String(l))} />}
+                    cursor={{ fill: "rgba(148,163,184,0.08)" }}
                   />
-                </div>
-              ) : null}
+                  <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={7} />
+                  <Bar yAxisId="right" dataKey="variance" name="Variance" radius={[3, 3, 0, 0]} maxBarSize={14}>
+                    {data.glMonthly.map((m, i) => (
+                      <Cell key={i} fill={m.variance >= 0 ? GOOD : BAD} />
+                    ))}
+                  </Bar>
+                  <Line yAxisId="left" dataKey="invoiceNet" name="Invoiced net" stroke={CHART_COLORS[1]} strokeWidth={2.5} dot={false} />
+                  <Line yAxisId="left" dataKey="glNet" name="GL posted" stroke={CHART_COLORS[3]} strokeWidth={2.5} dot={false} />
+                </ComposedChart>
+              </ResponsiveContainer>
             </div>
           ) : (
-            <EmptyState message="No GL postings in range" />
+            <EmptyState message="No GL postings in the selected range" />
           )}
         </ChartCard>
       </div>
+
+      {/* Spend by source table */}
+      <ChartCard
+        title="Spend by source table"
+        subtitle="Vendor media spend and row counts by reporting source table"
+        loading={isLoading}
+      >
+        {data?.sourceMix?.length ? (
+          <div className="space-y-3 pt-1">
+            <div className="h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.sourceMix} layout="vertical" margin={{ top: 5, right: 64, bottom: 0, left: 0 }}>
+                  <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} />
+                  <YAxis
+                    type="category"
+                    dataKey="sourceTable"
+                    width={128}
+                    {...AXIS}
+                    tick={{ fontSize: 10, fill: "#64748b" }}
+                    tickFormatter={(v: string) => sourceTableLabel(v)}
+                    interval={0}
+                  />
+                  <Tooltip content={<ChartTooltip valueFormatter={(v) => fmtCurrency(v, { compact: true })} />} cursor={{ fill: "rgba(148,163,184,0.08)" }} />
+                  <Bar dataKey="spend" name="Spend" radius={[0, 3, 3, 0]} maxBarSize={18}>
+                    {data.sourceMix.map((_, i) => (
+                      <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                    ))}
+                    <LabelList dataKey="spend" position="right" fontSize={10} fill="#475569" formatter={(v) => (typeof v === "number" ? fmtCurrency(v, { compact: true }) : String(v))} />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div>
+              <Separator className="mb-2 bg-slate-100" />
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6">
+                {data.sourceMix.map((s) => (
+                  <div key={s.sourceTable} className="rounded-md border border-slate-100 bg-slate-50/60 px-2 py-1.5">
+                    <p className="truncate font-mono text-[10px] text-slate-500" title={s.sourceTable}>{sourceTableLabel(s.sourceTable)}</p>
+                    <p className="mt-0.5 text-xs font-semibold text-slate-700 tabular-nums">{fmtNumber(s.rows)} rows</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <EmptyState message="No source tables in range" />
+        )}
+      </ChartCard>
     </div>
   );
 }

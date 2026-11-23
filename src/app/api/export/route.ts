@@ -1,22 +1,33 @@
+// ============================================================
+// GET /api/export                  -> exportable gold_business tables + row counts
+// GET /api/export?table=dim_campaign -> CSV attachment with that
+//    table's rows (snake_case headers in registry column order).
+// Registry: GOLD_TABLES (table -> { model, fields: snake->camel }).
+// ============================================================
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { GOLD_TABLES } from "@/lib/server/gold-tables";
 
 export const dynamic = "force-dynamic";
 
-type Delegate = { findMany: (...args: any[]) => Promise<Record<string, unknown>[]>; count: () => Promise<number> };
+type Delegate = {
+  findMany: () => Promise<Record<string, unknown>[]>;
+  count: () => Promise<number>;
+};
 
+/** Dates print as YYYY-MM-DD at UTC midnight, full ISO otherwise. */
 function csvEscape(v: unknown): string {
   if (v === null || v === undefined) return "";
   let s: string;
   if (v instanceof Date) {
     const midnight =
-      v.getUTCHours() === 0 && v.getUTCMinutes() === 0 && v.getUTCSeconds() === 0 && v.getUTCMilliseconds() === 0;
+      v.getUTCHours() === 0 &&
+      v.getUTCMinutes() === 0 &&
+      v.getUTCSeconds() === 0 &&
+      v.getUTCMilliseconds() === 0;
     s = midnight ? v.toISOString().slice(0, 10) : v.toISOString();
   } else if (typeof v === "boolean") {
     s = v ? "true" : "false";
-  } else if (typeof v === "number") {
-    s = String(v);
   } else {
     s = String(v);
   }
@@ -24,20 +35,13 @@ function csvEscape(v: unknown): string {
   return s;
 }
 
-function toCsv(headers: string[], rows: Record<string, unknown>[]): string {
-  const lines = [headers.join(",")];
-  for (const r of rows) lines.push(headers.map((h) => csvEscape(r[h])).join(","));
-  return lines.join("\n") + "\n";
-}
-
+/** Prisma delegate for a PascalCase model name (e.g. "Branch" -> db.branch). */
 function delegateFor(model: string): Delegate | null {
-  return (db as any)[model.charAt(0).toLowerCase() + model.slice(1)] ?? null;
+  return (db as unknown as Record<string, Delegate>)[
+    model.charAt(0).toLowerCase() + model.slice(1)
+  ] ?? null;
 }
 
-/**
- * GET /api/export                  -> list of exportable gold tables (the materialized ones)
- * GET /api/export?table=dim_campaign -> CSV attachment with that table's sample rows
- */
 export async function GET(req: Request) {
   const table = new URL(req.url).searchParams.get("table");
 
@@ -46,7 +50,7 @@ export async function GET(req: Request) {
     for (const [t, def] of Object.entries(GOLD_TABLES).sort(([a], [b]) => a.localeCompare(b))) {
       const delegate = delegateFor(def.model);
       const rows = delegate ? await delegate.count() : 0;
-      tables.push({ table: t, columns: def.columns.length, rows });
+      tables.push({ table: t, columns: Object.keys(def.fields).length, rows });
     }
     return NextResponse.json({
       tables,
@@ -68,7 +72,11 @@ export async function GET(req: Request) {
   }
 
   const rows = await delegate.findMany();
-  const csv = toCsv(def.columns, rows);
+  // Registry order: snake_case header -> camelCase Prisma field.
+  const entries = Object.entries(def.fields);
+  const lines = [entries.map(([snake]) => snake).join(",")];
+  for (const r of rows) lines.push(entries.map(([, camel]) => csvEscape(r[camel])).join(","));
+  const csv = lines.join("\n") + "\n";
 
   return new NextResponse(csv, {
     status: 200,

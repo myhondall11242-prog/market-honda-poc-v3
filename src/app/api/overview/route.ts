@@ -1,17 +1,28 @@
+// ============================================================
+// GET /api/overview — control-tower KPIs, monthly trends, channel
+// mix, funnel, platform table, top campaigns, attainment, data
+// quality and computed insights. (OverviewResponse contract)
+//
+// Sources (gold_business): mart_demo_paid_media_daily,
+// mart_demo_submission_funnel, mart_demo_relationship_value_monthly,
+// mart_sales_target_attainment_monthly,
+// mart_demo_finance_reconciliation_monthly,
+// mart_campaign_attribution_coverage,
+// mart_direct_mail_performance_monthly, dim_campaign.
+// ============================================================
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { OverviewResponse } from "@/lib/api-types";
 import {
   parseFilters,
-  spendWhere,
-  deliveryWhere,
-  submissionWhere,
-  leadWhere,
-  applicationWhere,
-  accountWhere,
-  relationshipMartWhere,
+  paidMediaWhere,
+  funnelWhere,
+  relWhere,
   targetWhere,
   reconWhere,
+  coverageWhere,
+  dmWhere,
+  campaignChannelGroups,
 } from "@/lib/server/filters";
 import {
   monthKey,
@@ -31,107 +42,90 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const f = await parseFilters(req);
 
-  const [
-    spendRows,
-    deliveryRows,
-    subRows,
-    leadRows,
-    appRows,
-    accountRows,
-    martRows,
-    targetRows,
-    campaigns,
-    crosswalk,
-    unresolved,
-    reconRows,
-    fundedRefs,
-  ] = await Promise.all([
-    db.campaignSpendMonthly.findMany({
-      where: spendWhere(f),
-      select: { campaignKey: true, spendMonth: true, channelGroup: true, spendUsd: true },
-    }),
-    db.paidAdDeliveryDaily.findMany({
-      where: deliveryWhere(f),
-      select: {
-        platform: true,
-        impressions: true,
-        linkClicks: true,
-        spendUsd: true,
-        responseSubmissions: true,
-      },
-    }),
-    db.paidSubmission.findMany({
-      where: submissionWhere(f),
-      select: { platform: true, leadId: true, applicationId: true, accountId: true },
-    }),
-    db.crmLead.findMany({ where: leadWhere(f), select: { leadCreatedAt: true } }),
-    db.bankingApplication.findMany({
-      where: applicationWhere(f),
-      select: { appReceivedTs: true },
-    }),
-    db.bankingAccount.findMany({
-      where: { ...accountWhere(f), fundedFlag: true },
-      select: { openedDate: true, campaignKey: true },
-    }),
-    db.relationshipValueMart.findMany({
-      where: relationshipMartWhere(f),
-      select: { campaignKey: true, valueMonth: true, netContributionUsd: true },
-    }),
-    db.salesTargetAttainmentMart.findMany({
-      where: targetWhere(f),
-      select: { targetFundedAccounts: true, fundedAccounts: true },
-    }),
-    db.campaign.findMany({
-      select: { campaignKey: true, campaignTitle: true, channelGroup: true },
-    }),
-    db.auditCampaignCrosswalk.findMany({ select: { mappingStatus: true } }),
-    db.auditUnresolvedCampaignId.findMany({ select: { affectedRows: true } }),
-    db.financeReconciliation.findMany({
-      where: reconWhere(f),
-      select: { reconciliationStatus: true, invoiceNetUsd: true, invoiceMinusGlUsd: true },
-    }),
-    db.bankingAccount.findMany({
-      where: { fundedFlag: true },
-      select: { accountRef: true },
-    }),
-  ]);
+  const [paidRows, funnelRows, relRows, targetRows, reconRows, coverageRows, dmRows, campaigns] =
+    await Promise.all([
+      db.paidMediaDaily.findMany({
+        where: paidMediaWhere(f),
+        select: {
+          campaignKey: true,
+          reportDate: true,
+          platform: true,
+          spendUsd: true,
+          impressions: true,
+          linkClicks: true,
+          reportedResponseSubmissions: true,
+        },
+      }),
+      db.submissionFunnelMart.findMany({
+        where: funnelWhere(f),
+        select: {
+          campaignKey: true,
+          submissionMonth: true,
+          platform: true,
+          submissions: true,
+          submissionsWithLeads: true,
+          submissionsWithApplications: true,
+          submissionsWithFundedAccounts: true,
+        },
+      }),
+      db.relationshipValueMonthly.findMany({
+        where: relWhere(f),
+        select: { campaignKey: true, valueMonth: true, netRelationshipContributionUsd: true },
+      }),
+      db.salesTargetAttainmentMonthly.findMany({
+        where: targetWhere(f),
+        select: { targetFundedAccounts: true, fundedAccounts: true },
+      }),
+      db.financeReconciliationMonthly.findMany({
+        where: reconWhere(f),
+        select: { reconciliationStatus: true, financeLinks: true, invoiceMinusGlUsd: true },
+      }),
+      db.campaignAttributionCoverage.findMany({
+        where: coverageWhere(f),
+        select: { campaignResolutionStatus: true, sourceRowCount: true },
+      }),
+      db.directMailPerformanceMonthly.findMany({
+        where: dmWhere(f),
+        select: { postageUsd: true },
+      }),
+      db.campaign.findMany({ select: { campaignKey: true, campaignTitle: true } }),
+    ]);
 
-  const campaignMap = new Map(campaigns.map((c) => [c.campaignKey, c]));
-  const fundedSet = new Set(fundedRefs.map((r) => r.accountRef));
+  const groups = await campaignChannelGroups();
+  const campaignTitle = new Map(campaigns.map((c) => [c.campaignKey, c.campaignTitle]));
 
   // ---------- KPIs ----------
-  const spend = sumBy(spendRows, (r) => r.spendUsd);
-  const impressions = sumBy(deliveryRows, (r) => r.impressions);
-  const clicks = sumBy(deliveryRows, (r) => r.linkClicks);
-  const submissions = subRows.length;
-  const leads = leadRows.length;
-  const applications = appRows.length;
-  const fundedAccounts = accountRows.length;
-  const contribution = sumBy(martRows, (r) => r.netContributionUsd);
+  const spend = sumBy(paidRows, (r) => r.spendUsd);
+  const impressions = sumBy(paidRows, (r) => r.impressions);
+  const clicks = sumBy(paidRows, (r) => r.linkClicks);
+  const submissions = sumBy(funnelRows, (r) => r.submissions);
+  const leads = sumBy(funnelRows, (r) => r.submissionsWithLeads);
+  const applications = sumBy(funnelRows, (r) => r.submissionsWithApplications);
+  const fundedAccounts = sumBy(funnelRows, (r) => r.submissionsWithFundedAccounts);
+  const contribution = sumBy(relRows, (r) => r.netRelationshipContributionUsd);
   const cac = safeDiv(spend, fundedAccounts);
   const roi = safeDiv(contribution - spend, spend);
 
   // ---------- monthly series ----------
   const spendM = new Map<string, number>();
+  for (const r of paidRows) bump(spendM, monthKey(r.reportDate), r.spendUsd);
   const leadsM = new Map<string, number>();
   const appsM = new Map<string, number>();
   const fundedM = new Map<string, number>();
+  for (const r of funnelRows) {
+    const k = monthKey(r.submissionMonth);
+    bump(leadsM, k, r.submissionsWithLeads);
+    bump(appsM, k, r.submissionsWithApplications);
+    bump(fundedM, k, r.submissionsWithFundedAccounts);
+  }
   const contribM = new Map<string, number>();
-  for (const r of spendRows) bump(spendM, monthKey(r.spendMonth), r.spendUsd);
-  for (const r of leadRows) bump(leadsM, monthKey(r.leadCreatedAt), 1);
-  for (const r of appRows) bump(appsM, monthKey(r.appReceivedTs), 1);
-  for (const r of accountRows) bump(fundedM, monthKey(r.openedDate), 1);
-  for (const r of martRows) bump(contribM, monthKey(r.valueMonth), r.netContributionUsd);
+  for (const r of relRows) bump(contribM, monthKey(r.valueMonth), r.netRelationshipContributionUsd);
 
-  const dataMonths = [
-    ...spendRows.map((r) => r.spendMonth),
-    ...leadRows.map((r) => r.leadCreatedAt),
-    ...appRows.map((r) => r.appReceivedTs),
-    ...accountRows.map((r) => r.openedDate),
-    ...martRows.map((r) => r.valueMonth),
-  ];
-  const axis = monthAxis(f.from, f.to, dataMonths);
-
+  const axis = monthAxis(f.from, f.to, [
+    ...paidRows.map((r) => r.reportDate),
+    ...funnelRows.map((r) => r.submissionMonth),
+    ...relRows.map((r) => r.valueMonth),
+  ]);
   const monthly = axis.map((m) => {
     const k = monthKey(m);
     return {
@@ -146,8 +140,9 @@ export async function GET(req: Request) {
 
   // ---------- deltas: last month present vs previous ----------
   const cacM = new Map<string, number>();
-  const cacMonths = new Set([...spendM.keys(), ...fundedM.keys()]);
-  for (const k of cacMonths) cacM.set(k, safeDiv(spendM.get(k) ?? 0, fundedM.get(k) ?? 0));
+  for (const k of new Set([...spendM.keys(), ...fundedM.keys()])) {
+    cacM.set(k, safeDiv(spendM.get(k) ?? 0, fundedM.get(k) ?? 0));
+  }
   const deltas = {
     spend: seriesDelta(spendM),
     leads: seriesDelta(leadsM),
@@ -157,12 +152,17 @@ export async function GET(req: Request) {
   };
 
   // ---------- channel mix ----------
+  // Paid spend via campaign -> channel group; Direct Mail postage added
+  // separately (its spend never flows through the paid media mart).
   const spendByChannel = new Map<string, number>();
-  for (const r of spendRows) bump(spendByChannel, r.channelGroup, r.spendUsd);
+  for (const r of paidRows) {
+    bump(spendByChannel, groups.get(r.campaignKey) ?? "Paid Digital", r.spendUsd);
+  }
+  bump(spendByChannel, "Direct Mail", sumBy(dmRows, (r) => r.postageUsd));
   const fundedByChannel = new Map<string, number>();
-  for (const r of accountRows) {
-    const ch = (r.campaignKey && campaignMap.get(r.campaignKey)?.channelGroup) || "Unattributed";
-    bump(fundedByChannel, ch, 1);
+  for (const r of funnelRows) {
+    if (r.campaignKey === "UNATTRIBUTED") continue;
+    bump(fundedByChannel, groups.get(r.campaignKey) ?? "Paid Digital", r.submissionsWithFundedAccounts);
   }
   const channelMix = Array.from(
     new Set([...spendByChannel.keys(), ...fundedByChannel.keys()])
@@ -179,19 +179,14 @@ export async function GET(req: Request) {
     })
     .sort((a, b) => b.spend - a.spend);
 
-  // ---------- funnel (submission chain) ----------
-  const funnelLeads = subRows.filter((r) => r.leadId !== null).length;
-  const funnelApps = subRows.filter((r) => r.applicationId !== null).length;
-  const funnelFunded = subRows.filter(
-    (r) => r.accountId !== null && fundedSet.has(r.accountId)
-  ).length;
+  // ---------- funnel (paid delivery + submission chain) ----------
   const stageData: { stage: string; value: number }[] = [
     { stage: "Impressions", value: impressions },
     { stage: "Clicks", value: clicks },
     { stage: "Submissions", value: submissions },
-    { stage: "Leads", value: funnelLeads },
-    { stage: "Applications", value: funnelApps },
-    { stage: "Funded accounts", value: funnelFunded },
+    { stage: "Leads", value: leads },
+    { stage: "Applications", value: applications },
+    { stage: "Funded accounts", value: fundedAccounts },
   ];
   const funnel = stageData.map((s, i) => ({
     stage: s.stage,
@@ -200,17 +195,15 @@ export async function GET(req: Request) {
   }));
 
   // ---------- platform table ----------
-  const delByPlatform = groupBy(deliveryRows, (r) => r.platform);
-  const fundedSubsByPlatform = new Map<string, number>();
-  for (const r of subRows) {
-    if (r.accountId && fundedSet.has(r.accountId)) bump(fundedSubsByPlatform, r.platform, 1);
-  }
-  const platformTable = Array.from(delByPlatform.entries())
+  const paidByPlatform = groupBy(paidRows, (r) => r.platform);
+  const fundedByPlatform = new Map<string, number>();
+  for (const r of funnelRows) bump(fundedByPlatform, r.platform, r.submissionsWithFundedAccounts);
+  const platformTable = Array.from(paidByPlatform.entries())
     .map(([platform, rows]) => {
       const pSpend = sumBy(rows, (r) => r.spendUsd);
       const pImpr = sumBy(rows, (r) => r.impressions);
       const pClicks = sumBy(rows, (r) => r.linkClicks);
-      const pFunded = fundedSubsByPlatform.get(platform) ?? 0;
+      const pFunded = fundedByPlatform.get(platform) ?? 0;
       return {
         platform,
         spend: round2(pSpend),
@@ -219,7 +212,7 @@ export async function GET(req: Request) {
         ctr: round4(safeDiv(pClicks, pImpr)),
         cpc: round2(safeDiv(pSpend, pClicks)),
         cpm: round2(safeDiv(pSpend, pImpr) * 1000),
-        submissions: sumBy(rows, (r) => r.responseSubmissions),
+        submissions: sumBy(rows, (r) => r.reportedResponseSubmissions),
         fundedAccounts: pFunded,
         cac: round2(safeDiv(pSpend, pFunded)),
       };
@@ -228,25 +221,25 @@ export async function GET(req: Request) {
 
   // ---------- top campaigns ----------
   const spendByCmp = new Map<string, number>();
+  for (const r of paidRows) bump(spendByCmp, r.campaignKey, r.spendUsd);
   const fundedByCmp = new Map<string, number>();
-  const contribByCmp = new Map<string, number>();
-  for (const r of spendRows) bump(spendByCmp, r.campaignKey, r.spendUsd);
-  for (const r of accountRows) {
-    if (r.campaignKey) bump(fundedByCmp, r.campaignKey, 1);
+  for (const r of funnelRows) {
+    if (r.campaignKey === "UNATTRIBUTED") continue;
+    bump(fundedByCmp, r.campaignKey, r.submissionsWithFundedAccounts);
   }
-  for (const r of martRows) bump(contribByCmp, r.campaignKey, r.netContributionUsd);
+  const contribByCmp = new Map<string, number>();
+  for (const r of relRows) bump(contribByCmp, r.campaignKey, r.netRelationshipContributionUsd);
 
-  const cmpKeys = Array.from(
+  const campaignStats = Array.from(
     new Set([...spendByCmp.keys(), ...fundedByCmp.keys(), ...contribByCmp.keys()])
-  );
-  const campaignStats = cmpKeys.map((k) => {
+  ).map((k) => {
     const cSpend = spendByCmp.get(k) ?? 0;
     const cFunded = fundedByCmp.get(k) ?? 0;
     const cContrib = contribByCmp.get(k) ?? 0;
     return {
       campaignKey: k,
-      campaignTitle: campaignMap.get(k)?.campaignTitle ?? k,
-      channelGroup: campaignMap.get(k)?.channelGroup ?? "Unknown",
+      campaignTitle: campaignTitle.get(k) ?? k,
+      channelGroup: groups.get(k) ?? "Paid Digital",
       spend: round2(cSpend),
       fundedAccounts: cFunded,
       cac: round2(safeDiv(cSpend, cFunded)),
@@ -269,15 +262,23 @@ export async function GET(req: Request) {
   };
 
   // ---------- data quality ----------
-  const crossApproved = crosswalk.filter((c) => c.mappingStatus === "approved").length;
-  const reconMatched = reconRows.filter((r) => r.reconciliationStatus === "Matched").length;
+  const resolvedRowCount = sumBy(
+    coverageRows.filter((r) => r.campaignResolutionStatus === "Resolved"),
+    (r) => r.sourceRowCount
+  );
+  const totalRowCount = sumBy(coverageRows, (r) => r.sourceRowCount);
+  const pendingLinks = totalRowCount - resolvedRowCount;
+  const resolvedPct = safeDiv(resolvedRowCount, totalRowCount);
+  const financeLinksTotal = sumBy(reconRows, (r) => r.financeLinks);
+  const financeLinksMatched = sumBy(
+    reconRows.filter((r) => r.reconciliationStatus === "Matched"),
+    (r) => r.financeLinks
+  );
   const openVarianceUsd = sumBy(
     reconRows.filter((r) => r.reconciliationStatus !== "Matched"),
     (r) => Math.abs(r.invoiceMinusGlUsd)
   );
-  const pendingLinks = sumBy(unresolved, (r) => r.affectedRows);
-  const resolvedPct = safeDiv(crossApproved, crosswalk.length);
-  const reconciliationRate = safeDiv(reconMatched, reconRows.length);
+  const reconciliationRate = safeDiv(financeLinksMatched, financeLinksTotal);
   const dataQuality = {
     resolvedPct: round4(resolvedPct),
     pendingLinks,

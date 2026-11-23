@@ -1,246 +1,349 @@
+// ============================================================
+// GET /api/governance — campaign resolution crosswalk, source
+// coverage, acceptance checks, use-case/table map, KPI dictionary,
+// lineage layers and FX rates.
+// (GovernanceResponse contract; see src/lib/api-types.ts)
+// Query params are intentionally ignored.
+// Sources: the 7 resolution-bearing dims
+// (dim_email_campaign, dim_paid_ad, dim_paid_source_campaign,
+// dim_programmatic_creative, dim_social_campaign,
+// dim_vendor_campaign, dim_web_experiment_variant),
+// mart_campaign_attribution_coverage,
+// ref_source_acceptance_check, ref_fx_rate.
+// ============================================================
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { GovernanceResponse } from "@/lib/api-types";
-import { round2, groupBy, sumBy } from "@/lib/server/helpers";
+import { parseFilters } from "@/lib/server/filters";
+import { dateKey, monthKey, round2, groupBy, sumBy } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
-/** Parse a JSON array string; fall back to comma-split when not valid JSON. */
-function parseList(raw: string): string[] {
-  try {
-    const v = JSON.parse(raw);
-    if (Array.isArray(v)) return v.map((x) => String(x));
-  } catch {
-    // fall through to comma split
-  }
-  return raw
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
+/** Normalized resolution-bearing dim row (dim_paid_ad has no
+ *  mappingSourceSystem/campaignMatchToken columns, so its platform
+ *  and sourceCampaignId stand in for system/token). */
+interface CrosswalkRow {
+  system: string;
+  token: string;
+  status: string;
+  resolved: boolean;
+  table: string;
 }
 
-export async function GET() {
-  const [crosswalkRows, unresolvedRows, coverageMartRows, srcCoverageRows, acceptanceRows, useCaseRows, martCatalogRows] =
-    await Promise.all([
-      db.auditCampaignCrosswalk.findMany({
-        select: { sourceSystem: true, mappingStatus: true, sourceRecordCount: true },
-      }),
-      db.auditUnresolvedCampaignId.findMany({
-        select: {
-          mappingSourceSystem: true,
-          campaignMatchToken: true,
-          campaignResolutionStatus: true,
-          affectedRows: true,
-          modelTable: true,
-        },
-      }),
-      db.attributionCoverageMart.findMany({
-        select: { campaignResolutionStatus: true, sourceRowCount: true, spendAmount: true },
-      }),
-      db.goldSourceCoverage.findMany({
-        select: {
-          dqTable: true,
-          dqRows: true,
-          goldTables: true,
-          useCases: true,
-          silverContractSha: true,
-        },
-      }),
-      db.refSourceAcceptanceCheck.findMany({
-        select: {
-          checkId: true,
-          acceptanceCriterion: true,
-          observedResult: true,
-          expectedResult: true,
-          status: true,
-        },
-      }),
-      db.goldUseCaseTable.findMany({
-        select: { useCase: true, goldTable: true, tableKind: true },
-      }),
-      db.goldMartCatalog.findMany({ select: { martTable: true } }),
-    ]);
+/** gold_business table kind from its name prefix. */
+function tableKind(table: string): string {
+  if (table.startsWith("dim_")) return "Dimension";
+  if (table.startsWith("mart_")) return "Mart";
+  return "Reference";
+}
 
-  // ---------- crosswalk ----------
-  const total = crosswalkRows.length;
-  let approved = 0;
-  let proposed = 0;
-  for (const r of crosswalkRows) {
-    if (r.mappingStatus === "approved") approved++;
-    else if (r.mappingStatus.includes("proposed")) proposed++;
-  }
-  const pending = total - approved - proposed;
-  const bySourceGroup = groupBy(crosswalkRows, (r) => r.sourceSystem);
-  const bySource = Array.from(bySourceGroup.entries()).map(([sourceSystem, rows]) => ({
-    sourceSystem,
-    rows: sumBy(rows, (r) => r.sourceRecordCount),
-    approved: rows.filter((r) => r.mappingStatus === "approved").length,
-  }));
-  const crosswalk = { total, approved, proposed, pending, bySource };
+export async function GET(req: Request) {
+  const f = await parseFilters(req); // filters intentionally ignored for governance
+  void f;
 
-  // ---------- unresolved ----------
-  const unresolved = unresolvedRows
-    .map((r) => ({
-      token: r.campaignMatchToken,
+  const [
+    emailRows,
+    adRows,
+    paidSourceRows,
+    programmaticRows,
+    socialRows,
+    vendorCampaignRows,
+    webExperimentRows,
+    coverageRows,
+    acceptanceRows,
+    fxRows,
+  ] = await Promise.all([
+    db.emailCampaign.findMany({
+      select: {
+        mappingSourceSystem: true,
+        campaignMatchToken: true,
+        resolvedCampaignKey: true,
+        campaignResolutionStatus: true,
+      },
+    }),
+    db.paidAd.findMany({
+      select: {
+        platform: true,
+        sourceCampaignId: true,
+        resolvedCampaignKey: true,
+        campaignResolutionStatus: true,
+      },
+    }),
+    db.paidSourceCampaign.findMany({
+      select: {
+        mappingSourceSystem: true,
+        campaignMatchToken: true,
+        resolvedCampaignKey: true,
+        campaignResolutionStatus: true,
+      },
+    }),
+    db.programmaticCreative.findMany({
+      select: {
+        mappingSourceSystem: true,
+        campaignMatchToken: true,
+        resolvedCampaignKey: true,
+        campaignResolutionStatus: true,
+      },
+    }),
+    db.socialCampaign.findMany({
+      select: {
+        mappingSourceSystem: true,
+        campaignMatchToken: true,
+        resolvedCampaignKey: true,
+        campaignResolutionStatus: true,
+      },
+    }),
+    db.vendorCampaign.findMany({
+      select: {
+        mappingSourceSystem: true,
+        campaignMatchToken: true,
+        resolvedCampaignKey: true,
+        campaignResolutionStatus: true,
+      },
+    }),
+    db.webExperimentVariant.findMany({
+      select: {
+        mappingSourceSystem: true,
+        campaignMatchToken: true,
+        resolvedCampaignKey: true,
+        campaignResolutionStatus: true,
+      },
+    }),
+    db.campaignAttributionCoverage.findMany(),
+    db.sourceAcceptanceCheck.findMany(),
+    db.fxRate.findMany({ orderBy: { rateDate: "asc" } }),
+  ]);
+
+  const all: CrosswalkRow[] = [
+    ...emailRows.map((r) => ({
       system: r.mappingSourceSystem,
+      token: r.campaignMatchToken,
       status: r.campaignResolutionStatus,
-      affectedRows: r.affectedRows,
-      modelTable: r.modelTable,
-    }))
-    .sort((a, b) => b.affectedRows - a.affectedRows);
-
-  // ---------- resolutionStatus ----------
-  const rsGroup = groupBy(coverageMartRows, (r) => r.campaignResolutionStatus);
-  const resolutionStatus = Array.from(rsGroup.entries()).map(([status, rows]) => ({
-    status,
-    rows: sumBy(rows, (r) => r.sourceRowCount),
-    spend: round2(sumBy(rows, (r) => r.spendAmount)),
-  }));
-
-  // ---------- coverage ----------
-  const coverage = srcCoverageRows.map((r) => ({
-    dqTable: r.dqTable,
-    dqRows: r.dqRows,
-    goldTables: parseList(r.goldTables),
-    useCases: parseList(r.useCases),
-    sha: r.silverContractSha,
-  }));
-
-  // ---------- acceptance ----------
-  const acceptance = acceptanceRows.map((r) => ({
-    checkId: r.checkId,
-    criterion: r.acceptanceCriterion,
-    observed: r.observedResult,
-    expected: r.expectedResult,
-    status: r.status,
-  }));
-
-  // ---------- useCaseMap ----------
-  const ucGroup = groupBy(useCaseRows, (r) => r.useCase);
-  const useCaseMap = Array.from(ucGroup.entries()).map(([useCase, rows]) => ({
-    useCase,
-    tables: rows.map((r) => ({ table: r.goldTable, kind: r.tableKind })),
-  }));
-
-  // ---------- kpiDictionary (reference metadata) ----------
-  const kpiDictionary = [
-    {
-      kpi: "CAC / CPA",
-      definition:
-        "Customer Acquisition Cost (Cost per Acquisition): total attributed campaign spend divided by funded new-to-bank accounts in the period.",
-      useCases: "UC01, UC06, UC09",
-    },
-    {
-      kpi: "ROI",
-      definition:
-        "Return on Investment: (net contribution - marketing spend) / marketing spend, measured over the campaign attribution window.",
-      useCases: "UC01, UC07",
-    },
-    {
-      kpi: "CTR",
-      definition:
-        "Click-Through Rate: link clicks divided by impressions on paid ad delivery, per platform, format or campaign.",
-      useCases: "UC02, UC03",
-    },
-    {
-      kpi: "CPC",
-      definition: "Cost per Click: paid media spend divided by link clicks delivered.",
-      useCases: "UC02",
-    },
-    {
-      kpi: "CPM",
-      definition:
-        "Cost per Mille: paid media spend divided by impressions delivered, expressed per thousand impressions.",
-      useCases: "UC02",
-    },
-    {
-      kpi: "Conversion Rate",
-      definition:
-        "Stage-to-stage funnel ratio, primarily form submissions divided by paid clicks; also lead-to-application and application-to-funded rates.",
-      useCases: "UC01, UC02, UC04",
-    },
-    {
-      kpi: "Funded Account",
-      definition:
-        "A banking account that reached funded state (initial deposit booked) after application approval; the primary acquisition success event.",
-      useCases: "UC01, UC06, UC09",
-    },
-    {
-      kpi: "Net Contribution",
-      definition:
-        "Interest income plus fee income minus funding and servicing costs, aggregated per customer-account-month from the relationship ledger.",
-      useCases: "UC01, UC07, UC09",
-    },
-    {
-      kpi: "ROAS",
-      definition:
-        "Return on Ad Spend: e-commerce net sales revenue divided by the ad spend attributed to the orders.",
-      useCases: "UC11",
-    },
-    {
-      kpi: "Brand Lift",
-      definition:
-        "Change in aided brand awareness (or consideration / message recall) between pre- and post-exposure survey waves, in percentage points.",
-      useCases: "UC10",
-    },
-    {
-      kpi: "Attainment",
-      definition:
-        "Actual funded accounts (or contribution) divided by the plan target for the same month, product and market; 1.0 means on plan.",
-      useCases: "UC09",
-    },
-    {
-      kpi: "Reconciliation Rate",
-      definition:
-        "Share of campaign-month finance links whose vendor invoice net equals GL posted net within tolerance (status 'Matched').",
-      useCases: "UC08",
-    },
-    {
-      kpi: "Match Rate",
-      definition:
-        "Share of source campaign ids resolved to the enterprise campaign key via the approved crosswalk bridge (source rows matched / total source rows).",
-      useCases: "UC01, UC08",
-    },
-    {
-      kpi: "Frequency",
-      definition:
-        "Average ad exposures per unique user in the reach window: impressions divided by unique reach.",
-      useCases: "UC02",
-    },
+      resolved: r.resolvedCampaignKey !== null,
+      table: "dim_email_campaign",
+    })),
+    ...adRows.map((r) => ({
+      system: r.platform,
+      token: r.sourceCampaignId,
+      status: r.campaignResolutionStatus,
+      resolved: r.resolvedCampaignKey !== null,
+      table: "dim_paid_ad",
+    })),
+    ...paidSourceRows.map((r) => ({
+      system: r.mappingSourceSystem,
+      token: r.campaignMatchToken,
+      status: r.campaignResolutionStatus,
+      resolved: r.resolvedCampaignKey !== null,
+      table: "dim_paid_source_campaign",
+    })),
+    ...programmaticRows.map((r) => ({
+      system: r.mappingSourceSystem,
+      token: r.campaignMatchToken,
+      status: r.campaignResolutionStatus,
+      resolved: r.resolvedCampaignKey !== null,
+      table: "dim_programmatic_creative",
+    })),
+    ...socialRows.map((r) => ({
+      system: r.mappingSourceSystem,
+      token: r.campaignMatchToken,
+      status: r.campaignResolutionStatus,
+      resolved: r.resolvedCampaignKey !== null,
+      table: "dim_social_campaign",
+    })),
+    ...vendorCampaignRows.map((r) => ({
+      system: r.mappingSourceSystem,
+      token: r.campaignMatchToken,
+      status: r.campaignResolutionStatus,
+      resolved: r.resolvedCampaignKey !== null,
+      table: "dim_vendor_campaign",
+    })),
+    ...webExperimentRows.map((r) => ({
+      system: r.mappingSourceSystem,
+      token: r.campaignMatchToken,
+      status: r.campaignResolutionStatus,
+      resolved: r.resolvedCampaignKey !== null,
+      table: "dim_web_experiment_variant",
+    })),
   ];
 
-  // ---------- lineage ----------
-  const lineage = [
+  // ---------- crosswalk ----------
+  const crosswalk: GovernanceResponse["crosswalk"] = {
+    total: all.length,
+    resolved: all.filter((r) => r.status === "Resolved").length,
+    pending: all.filter((r) => r.status === "Pending" || r.status === "Unresolved").length,
+    proposed: all.filter((r) => r.status === "Proposed").length,
+    bySource: Array.from(groupBy(all, (r) => r.system).entries())
+      .map(([sourceSystem, rows]) => ({
+        sourceSystem,
+        rows: rows.length,
+        resolved: rows.filter((r) => r.status === "Resolved").length,
+      }))
+      .sort((a, b) => b.rows - a.rows || a.sourceSystem.localeCompare(b.sourceSystem)),
+  };
+
+  // ---------- unresolved (rows with no resolved campaign key) ----------
+  const unresolved: GovernanceResponse["unresolved"] = Array.from(
+    groupBy(
+      all.filter((r) => !r.resolved),
+      (r) => `${r.system}|${r.token}`
+    ).entries()
+  )
+    .map(([, rows]) => ({
+      token: rows[0].token,
+      system: rows[0].system,
+      status: rows[0].status,
+      affectedRows: rows.length,
+      modelTable: rows[0].table,
+    }))
+    .sort(
+      (a, b) =>
+        b.affectedRows - a.affectedRows ||
+        a.modelTable.localeCompare(b.modelTable) ||
+        a.token.localeCompare(b.token)
+    )
+    .slice(0, 30);
+
+  // ---------- resolutionStatus (coverage mart) ----------
+  const resolutionStatus = Array.from(
+    groupBy(coverageRows, (r) => r.campaignResolutionStatus).entries()
+  )
+    .map(([status, rows]) => ({
+      status,
+      rows: sumBy(rows, (r) => r.sourceRowCount),
+      spend: round2(sumBy(rows, (r) => r.spendAmount)),
+    }))
+    .sort((a, b) => b.rows - a.rows);
+
+  // ---------- coverage by platform ----------
+  const coverage = Array.from(groupBy(coverageRows, (r) => r.platform).entries())
+    .map(([platform, rows]) => ({
+      platform,
+      months: new Set(rows.map((r) => monthKey(r.reportMonth))).size,
+      sourceRows: sumBy(rows, (r) => r.sourceRowCount),
+      distinctCampaigns: sumBy(rows, (r) => r.distinctSourceCampaigns),
+      spend: round2(sumBy(rows, (r) => r.spendAmount)),
+    }))
+    .sort((a, b) => b.sourceRows - a.sourceRows);
+
+  // ---------- acceptance ----------
+  const acceptance: GovernanceResponse["acceptance"] = acceptanceRows
+    .map((r) => ({
+      checkId: r.checkId,
+      criterion: r.acceptanceCriterion,
+      observed: r.observedResult,
+      expected: r.expectedResult,
+      status: r.status,
+    }))
+    .sort((a, b) => a.checkId.localeCompare(b.checkId));
+
+  // ---------- useCaseMap (static gold_business map) ----------
+  const useCaseTables: Record<string, string[]> = {
+    "UC01 End-to-end campaign funnel": [
+      "mart_demo_submission_funnel",
+      "dim_campaign",
+      "mart_demo_paid_media_daily",
+    ],
+    "UC02 Paid media performance": [
+      "mart_demo_paid_media_daily",
+      "mart_demo_paid_reach_window",
+      "dim_paid_ad",
+      "dim_paid_source_campaign",
+      "mart_vendor_media_daily",
+    ],
+    "UC03 Digital engagement": [
+      "mart_website_engagement_daily",
+      "mart_email_engagement_daily",
+      "dim_email_campaign",
+      "dim_social_campaign",
+    ],
+    "UC04 Experimentation": [
+      "mart_demo_experiment_variant",
+      "dim_web_experiment_variant",
+      "dim_demo_experiment_variant",
+    ],
+    "UC05 Offline & omnichannel": [
+      "mart_offline_activity_monthly",
+      "mart_direct_mail_performance_monthly",
+      "dim_branch",
+      "dim_vendor_campaign",
+    ],
+    "UC06 Customer acquisition segmentation": [
+      "mart_new_funded_customers_monthly",
+      "dim_customer",
+      "dim_customer_segment",
+      "dim_zip_geography",
+    ],
+    "UC07 Relationship contribution": [
+      "mart_demo_relationship_value_monthly",
+      "mart_banking_funded_accounts_monthly",
+      "dim_product",
+    ],
+    "UC08 Finance reconciliation": [
+      "mart_demo_finance_reconciliation_monthly",
+      "mart_vendor_media_daily",
+      "dim_vendor_campaign",
+    ],
+    "UC09 Targets & attainment": [
+      "mart_sales_target_attainment_monthly",
+      "ref_sales_target_override_candidate",
+    ],
+    "UC10 Brand lift": ["mart_brand_survey_wave"],
+  };
+  const useCaseMap: GovernanceResponse["useCaseMap"] = Object.entries(useCaseTables).map(
+    ([useCase, tables]) => ({
+      useCase,
+      tables: tables.map((table) => ({ table, kind: tableKind(table) })),
+    })
+  );
+
+  // ---------- kpiDictionary (reference metadata) ----------
+  const kpiDictionary: GovernanceResponse["kpiDictionary"] = [
+    { kpi: "Marketing spend", definition: "Eligible marketing expenditure", useCases: "UC01,02,05,08" },
+    { kpi: "Impressions", definition: "Platform-reported ad impressions", useCases: "UC02" },
+    { kpi: "Engagement", definition: "Defined interaction with content", useCases: "UC02,03" },
+    { kpi: "Leads", definition: "Distinct qualified CRM leads", useCases: "UC01,06" },
+    { kpi: "Applications", definition: "Distinct submitted applications", useCases: "UC01,06" },
+    { kpi: "Funded accounts", definition: "Distinct accounts meeting funding criteria", useCases: "UC01,06" },
+    { kpi: "CAC", definition: "Eligible acquisition cost / acquired funded accounts", useCases: "UC01,06" },
+    { kpi: "Relationship value", definition: "Estimated income less applicable costs", useCases: "UC01,07" },
+    { kpi: "ROAS", definition: "Attributed revenue / advertising spend", useCases: "UC02" },
+    { kpi: "Marketing ROI", definition: "Incremental contribution less spend over spend", useCases: "UC01,07" },
+    { kpi: "Target attainment", definition: "Actual / target", useCases: "UC09" },
+    { kpi: "Brand lift", definition: "Post minus pre advertising awareness", useCases: "UC10" },
+  ];
+
+  // ---------- lineage (static) ----------
+  const lineage: GovernanceResponse["lineage"] = [
     {
       layer: "Bronze",
       items: [
-        "Google Ads exports",
-        "Meta insights",
-        "Email platform",
-        "Web analytics",
-        "CRM",
-        "Core banking",
-        "GL ledger",
-        "Vendor invoices",
+        "raw platform exports",
+        "CRM & banking extracts",
+        "vendor invoices & GL feeds",
+        "survey panel files",
       ],
     },
     {
-      layer: "Silver",
-      items: [
-        "DQX data quality checks",
-        "Identity resolution",
-        "Campaign crosswalk mapping",
-        "Standardization & conformance contracts",
-      ],
+      layer: "Silver (DQX)",
+      items: ["schema conformance", "identity resolution staging", "acceptance checks"],
     },
     {
-      layer: "Gold",
+      layer: "gold_business",
       items: [
-        ...martCatalogRows.map((r) => r.martTable),
-        "Conformed dimensions (dim_campaign, dim_product, dim_market, dim_customer, dim_date)",
+        "39 published tables",
+        "campaign resolution bridges",
+        "consumption marts",
+        "reference data",
       ],
     },
   ];
+
+  // ---------- fxRates ----------
+  const fxRates: GovernanceResponse["fxRates"] = fxRows.map((r) => ({
+    date: dateKey(r.rateDate),
+    pair: `${r.baseCcy}/${r.quoteCcy}`,
+    rate: r.rate,
+  }));
 
   const res: GovernanceResponse = {
     crosswalk,
@@ -251,6 +354,7 @@ export async function GET() {
     useCaseMap,
     kpiDictionary,
     lineage,
+    fxRates,
   };
   return NextResponse.json(res);
 }

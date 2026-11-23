@@ -1,26 +1,29 @@
-experimentId,experimentName,hypothesis,primaryMetric,campaignKey,variantId,variant,allocationPct,beginDate,endDate,status,ownerTeam,eligibleUnits,convertedUnits
-EXP-001,Checking Landing Page Hero Test,A benefits-first hero section increases landing page conversion versus the control headline,Landing Page Conversion,CMP-1001,EXP-001-V1,Control,50,2024-02-15,2024-03-20,Completed,Digital Experience,9172,354
-EXP-001,Checking Landing Page Hero Test,A benefits-first hero section increases landing page conversion versus the control headline,Landing Page Conversion,CMP-1001,EXP-001-V2,Treatment 1,50,2024-02-15,2024-03-20,Completed,Digital Experience,9263,410
-EXP-002,Savings Rate Headline Test,Leading with the APY rate in the headline lifts form starts,Form Start Rate,CMP-1002,EXP-002-V1,Control,50,2024-04-01,2024-05-05,Completed,Digital Experience,8188,365
-EXP-002,Savings Rate Headline Test,Leading with the APY rate in the headline lifts form starts,Form Start Rate,CMP-1002,EXP-002-V2,Treatment 1,50,2024-04-01,2024-05-05,Completed,Digital Experience,8031,378
-EXP-003,Mortgage Calculator Placement,Embedding the calculator above the fold drives more pre-qualifications,Pre-Qual Completion,CMP-1005,EXP-003-V1,Control,34,2024-07-01,2024-08-15,Completed,Lending Digital,3249,68
-EXP-003,Mortgage Calculator Placement,Embedding the calculator above the fold drives more pre-qualifications,Pre-Qual Completion,CMP-1005,EXP-003-V2,Treatment 1,33,2024-07-01,2024-08-15,Completed,Lending Digital,3066,76
-EXP-003,Mortgage Calculator Placement,Embedding the calculator above the fold drives more pre-qualifications,Pre-Qual Completion,CMP-1005,EXP-003-V3,Treatment 2,33,2024-07-01,2024-08-15,Completed,Lending Digital,3206,71
-EXP-004,Onboarding Email Subject Lines,A benefit-led subject line outperforms the generic welcome subject,Email Click Rate,CMP-2001,EXP-004-V1,Control,50,2024-03-01,2024-04-10,Completed,CRM Marketing,20423,844
-EXP-004,Onboarding Email Subject Lines,A benefit-led subject line outperforms the generic welcome subject,Email Click Rate,CMP-2001,EXP-004-V2,Treatment 1,50,2024-03-01,2024-04-10,Completed,CRM Marketing,20854,991
-EXP-005,Card Benefits Carousel vs Static,An interactive benefits carousel increases card applications,Application Start Rate,CMP-1004,EXP-005-V1,Control,50,2024-06-01,2024-07-01,Completed,Card Marketing,7019,214
-EXP-005,Card Benefits Carousel vs Static,An interactive benefits carousel increases card applications,Application Start Rate,CMP-1004,EXP-005-V2,Treatment 1,50,2024-06-01,2024-07-01,Completed,Card Marketing,7069,208
-EXP-006,Rate Alert Form Length,A shorter 3-field form lifts submission rate on rate alerts,Form Submission Rate,CMP-1010,EXP-006-V1,Control,50,2025-01-15,2025-02-20,Completed,Lending Digital,10742,549
-EXP-006,Rate Alert Form Length,A shorter 3-field form lifts submission rate on rate alerts,Form Submission Rate,CMP-1010,EXP-006-V2,Treatment 1,50,2025-01-15,2025-02-20,Completed,Lending Digital,10228,655
-EXP-007,CD TikTok Creative Hook,A trend-led opening hook improves CD landing conversion,Landing Page Conversion,CMP-1007,EXP-007-V1,Control,50,2024-10-01,2024-11-01,Completed,Social Studio,11945,304
-EXP-007,CD TikTok Creative Hook,A trend-led opening hook improves CD landing conversion,Landing Page Conversion,CMP-1007,EXP-007-V2,Treatment 1,50,2024-10-01,2024-11-01,Completed,Social Studio,11941,299
-EXP-008,Mortgage Email CTA Copy,Action-oriented CTA copy lifts mortgage email clicks,Email Click Rate,CMP-2003,EXP-008-V1,Control,50,2024-08-01,2024-09-01,Completed,CRM Marketing,17701,674
-EXP-008,Mortgage Email CTA Copy,Action-oriented CTA copy lifts mortgage email clicks,Email Click Rate,CMP-2003,EXP-008-V2,Treatment 1,50,2024-08-01,2024-09-01,Completed,CRM Marketing,18231,713
-EXP-009,Switch Bonus $200 vs $300,A higher switch bonus increases funded checking accounts,Funded Account Rate,CMP-1013,EXP-009-V1,Control,50,2025-03-15,2025-04-30,Completed,Retail Marketing,5838,818
-EXP-009,Switch Bonus $200 vs $300,A higher switch bonus increases funded checking accounts,Funded Account Rate,CMP-1013,EXP-009-V2,Treatment 1,50,2025-03-15,2025-04-30,Completed,Retail Marketing,6006,965
-EXP-010,OOH QR Placement Test,Bottom-right QR placement scans better than centered,QR Scan Rate,CMP-4003,EXP-010-V1,Control,50,2025-03-01,2025-05-01,Completed,Brand Studio,3909,121
-EXP-010,OOH QR Placement Test,Bottom-right QR placement scans better than centered,QR Scan Rate,CMP-4003,EXP-010-V2,Treatment 1,50,2025-03-01,2025-05-01,Completed,Brand Studio,4087,135
-EXP-011,Wealth LP Trust Badges,Adding press and ratings badges above the fold lifts advisory inquiries,Inquiry Rate,CMP-1011,EXP-011-V1,Control,50,2025-02-15,2025-04-15,Completed,Wealth Marketing,4457,81
-EXP-011,Wealth LP Trust Badges,Adding press and ratings badges above the fold lifts advisory inquiries,Inquiry Rate,CMP-1011,EXP-011-V2,Treatment 1,50,2025-02-15,2025-04-15,Completed,Wealth Marketing,4372,91
-EXP-012,Travel Card Video 15s vs 30s,A 15-second cut drives better completion and clicks,Video Click-Through,CMP-1016,EXP-012-V1,Control,50,2025-05-01,2025-06-30,Running,Card Marketing,7482,91
-EXP-012,Travel Card Video 15s vs 30s,A 15-second cut drives better completion and clicks,Video Click-Through,CMP-1016,EXP-012-V2,Treatment 1,50,2025-05-01,2025-06-30,Running,Card Marketing,7563,94
+experiment_id,campaign_key,variant_id,allocation_fraction,primary_event,window_start,window_end,data_mode,pack_version
+EXP-001,CMP-1006,EXP-001-V0,0.4,application_start_rate,2024-07-07,2024-08-12,SYNTHETIC,v2.1.0
+EXP-001,CMP-1006,EXP-001-V1,0.3,application_start_rate,2024-07-07,2024-08-12,SYNTHETIC,v2.1.0
+EXP-001,CMP-1006,EXP-001-V2,0.3,application_start_rate,2024-07-07,2024-08-12,SYNTHETIC,v2.1.0
+EXP-002,CMP-1007,EXP-002-V0,0.5,qualified_lead_rate,2024-08-06,2024-08-31,SYNTHETIC,v2.1.0
+EXP-002,CMP-1007,EXP-002-V1,0.5,qualified_lead_rate,2024-08-06,2024-08-31,SYNTHETIC,v2.1.0
+EXP-003,CMP-1008,EXP-003-V0,0.5,funded_account_rate,2024-04-07,2024-05-08,SYNTHETIC,v2.1.0
+EXP-003,CMP-1008,EXP-003-V1,0.5,funded_account_rate,2024-04-07,2024-05-08,SYNTHETIC,v2.1.0
+EXP-004,CMP-1009,EXP-004-V0,0.4,prequal_start_rate,2024-06-09,2024-07-22,SYNTHETIC,v2.1.0
+EXP-004,CMP-1009,EXP-004-V1,0.3,prequal_start_rate,2024-06-09,2024-07-22,SYNTHETIC,v2.1.0
+EXP-004,CMP-1009,EXP-004-V2,0.3,prequal_start_rate,2024-06-09,2024-07-22,SYNTHETIC,v2.1.0
+EXP-005,CMP-1010,EXP-005-V0,0.5,application_completion_rate,2025-01-08,2025-02-14,SYNTHETIC,v2.1.0
+EXP-005,CMP-1010,EXP-005-V1,0.5,application_completion_rate,2025-01-08,2025-02-14,SYNTHETIC,v2.1.0
+EXP-006,CMP-1011,EXP-006-V0,0.5,average_deposit_usd,2024-11-19,2024-12-22,SYNTHETIC,v2.1.0
+EXP-006,CMP-1011,EXP-006-V1,0.5,average_deposit_usd,2024-11-19,2024-12-22,SYNTHETIC,v2.1.0
+EXP-007,CMP-1012,EXP-007-V0,0.4,inquiry_rate,2024-05-17,2024-06-21,SYNTHETIC,v2.1.0
+EXP-007,CMP-1012,EXP-007-V1,0.3,inquiry_rate,2024-05-17,2024-06-21,SYNTHETIC,v2.1.0
+EXP-007,CMP-1012,EXP-007-V2,0.3,inquiry_rate,2024-05-17,2024-06-21,SYNTHETIC,v2.1.0
+EXP-008,CMP-1013,EXP-008-V0,0.5,application_completion_rate,2024-11-12,2024-12-11,SYNTHETIC,v2.1.0
+EXP-008,CMP-1013,EXP-008-V1,0.5,application_completion_rate,2024-11-12,2024-12-11,SYNTHETIC,v2.1.0
+EXP-009,CMP-1014,EXP-009-V0,0.5,consultation_booking_rate,2024-03-18,2024-05-02,SYNTHETIC,v2.1.0
+EXP-009,CMP-1014,EXP-009-V1,0.5,consultation_booking_rate,2024-03-18,2024-05-02,SYNTHETIC,v2.1.0
+EXP-010,CMP-1015,EXP-010-V0,0.4,referral_rate,2024-12-10,2025-01-24,SYNTHETIC,v2.1.0
+EXP-010,CMP-1015,EXP-010-V1,0.3,referral_rate,2024-12-10,2025-01-24,SYNTHETIC,v2.1.0
+EXP-010,CMP-1015,EXP-010-V2,0.3,referral_rate,2024-12-10,2025-01-24,SYNTHETIC,v2.1.0
+EXP-011,CMP-1016,EXP-011-V0,0.5,application_completion_rate,2024-03-17,2024-04-22,SYNTHETIC,v2.1.0
+EXP-011,CMP-1016,EXP-011-V1,0.5,application_completion_rate,2024-03-17,2024-04-22,SYNTHETIC,v2.1.0
+EXP-012,CMP-1017,EXP-012-V0,0.5,email_click_rate,2024-08-12,2024-09-16,SYNTHETIC,v2.1.0
+EXP-012,CMP-1017,EXP-012-V1,0.5,email_click_rate,2024-08-12,2024-09-16,SYNTHETIC,v2.1.0

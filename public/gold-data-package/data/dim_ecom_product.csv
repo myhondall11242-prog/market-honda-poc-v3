@@ -1,31 +1,31 @@
-sku,productName,category,brand,listPriceUsd,unitCostUsd,isActive
-MNT-OIL-5W30,Full Synthetic Oil 5W-30 (1QT),Maintenance,Honda Genuine,12.99,7.4,true
-MNT-OIL-10W40,Full Synthetic Oil 10W-40 (1QT),Maintenance,Honda Genuine,13.49,7.8,true
-MNT-OF-154,OEM Oil Filter,Maintenance,Honda Genuine,14.99,8.1,true
-MNT-AF-203,Engine Air Filter,Maintenance,Honda Genuine,22.5,12.6,true
-MNT-BF-D4,DOT 4 Brake Fluid 500ml,Maintenance,Honda Genuine,11.25,6.2,true
-PRT-BRK-F,Front Brake Pad Set,Parts,Honda Genuine,68,39.5,true
-PRT-BRK-R,Rear Brake Pad Set,Parts,Honda Genuine,59,33.8,true
-PRT-SPR-IR4,Iridium Spark Plug (4-Pack),Parts,Honda Genuine,76.5,44,true
-PRT-BLT-DRV,Drive Belt,Parts,Honda Genuine,41.75,23.9,true
-PRT-CHN-KIT,Chain & Sprocket Kit,Parts,HRC,189,112,true
-APP-JKT-MESH,Mesh Riding Jacket,Apparel,Alpinestars,249,141,true
-APP-GLV-GP,GP Leather Gloves,Apparel,Dainese,119,66.5,true
-APP-TEE-LOGO,Cotton Logo Tee,Apparel,HRC,28,12.4,true
-APP-HD-ZIP,Zip Hoodie,Apparel,HRC,64,29.8,true
-ACC-PH-MNT,Phone Mount Pro,Accessories,HRC,39.99,18.5,true
-ACC-TNK-12L,Tank Bag 12L,Accessories,HRC,89,48,true
-ACC-TAIL-22L,Tail Bag 22L,Accessories,HRC,109,58,true
-ACC-LED-AUX,LED Auxiliary Light Kit,Accessories,HRC,149,79,true
-ACC-HLM-LOCK,Helmet Lock,Accessories,Honda Genuine,24.5,11,true
-ELC-CAM-4K,Action Cam 4K,Electronics,Garmin,379,225,true
-ELC-COM-DUO,Bluetooth Intercom Duo,Electronics,Sena,289,168,true
-ELC-TPMS-01,Tire Pressure Monitor,Electronics,Garmin,129,71,true
-ELC-GPS-MTO,Moto GPS Unit,Electronics,Garmin,349,205,true
-HLM-FF-CRB,Full Face Carbon Helmet,Helmets,Shoei,649,392,true
-HLM-MOD-TR,Modular Touring Helmet,Helmets,Shoei,529,316,true
-HLM-OF-CLS,Open Face Classic Helmet,Helmets,HRC,189,104,true
-HLM-OR-YTH,Off-Road Helmet Youth,Helmets,HRC,159,87,true
-MNT-CLN-KIT,Detailing Cleaning Kit,Maintenance,Honda Genuine,34.99,17.5,true
-PRT-MIR-SP,Sport Mirror Set,Parts,Honda Genuine,84,47,true
-APP-BLT-RCE,Race Belt,Apparel,Alpinestars,49,26,true
+sku,product_name,category,brand,list_price_usd,unit_cost_usd,is_active,effective_date
+SKU-0001,Banking Basics Kit,Merchandise,myhonda,34.99,20.26,true,2024-01-01
+SKU-0002,Premium Leather Card Holder,Accessories,Fossil,49.5,28.24,true,2024-01-01
+SKU-0003,Wireless Card Reader,Business,Square,59,37.01,true,2024-01-01
+SKU-0004,Financial Planner 2025,Stationery,Moleskine,28,19.11,true,2024-01-01
+SKU-0005,Savings Goal Journal,Stationery,Leuchtturm,22.5,11.41,true,2024-01-01
+SKU-0006,Home Loan Checklist Guide,Stationery,myhonda,12.99,7.3,true,2024-01-01
+SKU-0007,Insulated Travel Tumbler,Lifestyle,Yeti,38,23.96,true,2024-01-01
+SKU-0008,Compounding Interest Board Game,Family,FinLudo,45,30.75,true,2024-01-01
+SKU-0009,Kids Money Manager Set,Family,LearningCents,29.99,19.01,true,2024-01-01
+SKU-0010,Branch Anniversary Cap,Apparel,Nike,26,12.65,true,2024-01-01
+SKU-0011,Digital Banking Handbook,Stationery,myhonda,15,6.91,true,2024-01-01
+SKU-0012,Security Key Fob,Security,YubiKey,55,31.74,true,2024-01-01
+SKU-0013,Checkbook Cover Deluxe,Accessories,myhonda,18.5,12.93,true,2024-01-01
+SKU-0014,Piggy Bank Ceramic,Family,myhonda,24,11.41,true,2024-01-01
+SKU-0015,Rate Watch Desk Clock,Lifestyle,Seiko,42,24.31,true,2024-01-01
+SKU-0016,Budget Envelope System,Stationery,CleverFox,19.99,11.91,true,2024-01-01
+SKU-0017,Business Card Holder Steel,Accessories,myhonda,21,10.37,true,2024-01-01
+SKU-0018,Mortgage Calculator Watch,Lifestyle,Casio,68,34.52,true,2024-01-01
+SKU-0019,Fraud Prevention Guide,Stationery,myhonda,9.99,5.98,true,2024-01-01
+SKU-0020,Retirement Planning Workbook,Stationery,myhonda,16.5,8.91,true,2024-01-01
+SKU-0021,Currency Collection Folder,Accessories,myhonda,27,16.2,true,2024-01-01
+SKU-0022,Credit Score Tracker Notepad,Stationery,myhonda,11,6.38,true,2024-01-01
+SKU-0023,Travel Money Belt,Travel,Zero Grid,31,19.99,true,2024-01-01
+SKU-0024,RFID Blocking Wallet,Security,Travelambo,23.5,11.42,true,2024-01-01
+SKU-0025,Investment Starter Poster,Stationery,myhonda,14,7.67,false,2024-01-01
+SKU-0026,Savings Thermometer Chart,Stationery,myhonda,8.99,5.36,true,2024-01-01
+SKU-0027,Loan Amortization Slide Rule,Stationery,myhonda,33,16.7,true,2024-01-01
+SKU-0028,First Account Certificate Frame,Family,myhonda,20,9.53,true,2024-01-01
+SKU-0029,Financial Freedom Hoodie,Apparel,Gildan,39,25.81,true,2024-01-01
+SKU-0030,Money Mindfulness Cards,Lifestyle,myhonda,17.99,10.78,true,2024-01-01

@@ -13,6 +13,7 @@ import {
   Cell, LabelList,
 } from "recharts";
 import { DollarSign, Eye, MousePointerClick, Percent, Coins, BarChart3 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 function cacCell(funded: number, cac: number) {
@@ -27,6 +28,12 @@ function cacCell(funded: number, cac: number) {
       {fmtCurrency(cac)}
     </span>
   );
+}
+
+function adResolutionClass(status: string): string {
+  const s = status.toLowerCase();
+  if (s.includes("resolv") && !s.includes("unresolv")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
+  return "border-amber-200 bg-amber-50 text-amber-700";
 }
 
 export function PaidMediaTab() {
@@ -64,24 +71,31 @@ export function PaidMediaTab() {
   ];
 
   const adCols: Column<PaidMediaResponse["ads"][number]>[] = [
-    { key: "adId", header: "Ad", cell: (r) => <span className="font-mono text-xs text-slate-500">{r.adId}</span>, sortValue: (r) => r.adId },
     {
-      key: "campaignTitle", header: "Campaign",
+      key: "adId", header: "Ad",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="max-w-[200px] truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <p className="text-[11px] text-slate-400">{r.campaignKey}</p>
+          <p className="font-mono text-xs text-slate-500">{r.adId}</p>
+          <p className="max-w-[200px] truncate text-[11px] text-slate-400">{r.campaignTitle}</p>
         </div>
       ),
-      sortValue: (r) => r.campaignTitle,
+      sortValue: (r) => r.adId,
     },
     { key: "platform", header: "Platform", cell: (r) => <span className="text-slate-600">{r.platform}</span>, sortValue: (r) => r.platform },
     { key: "format", header: "Format", cell: (r) => <span className="text-slate-600">{r.format}</span>, sortValue: (r) => r.format },
-    { key: "impressions", header: "Impr.", align: "right", cell: (r) => fmtNumber(r.impressions, { compact: true }), sortValue: (r) => r.impressions },
-    { key: "clicks", header: "Clicks", align: "right", cell: (r) => fmtNumber(r.clicks, { compact: true }), sortValue: (r) => r.clicks },
-    { key: "ctr", header: "CTR", align: "right", cell: (r) => fmtPct(r.ctr, 2), sortValue: (r) => r.ctr },
-    { key: "spend", header: "Spend", align: "right", cell: (r) => fmtCurrency(r.spend, { compact: true }), sortValue: (r) => r.spend },
-    { key: "submissions", header: "Submissions", align: "right", cell: (r) => fmtNumber(r.submissions), sortValue: (r) => r.submissions },
+    { key: "market", header: "Market", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.market}</span>, sortValue: (r) => r.market },
+    {
+      key: "flight", header: "Flight",
+      cell: (r) => <span className="font-mono text-[11px] text-slate-500">{fmtDate(r.effectiveStart)} → {fmtDate(r.effectiveEnd)}</span>,
+      sortValue: (r) => r.effectiveStart,
+    },
+    {
+      key: "resolutionStatus", header: "Resolution",
+      cell: (r) => (
+        <Badge variant="outline" className={cn("text-[10px]", adResolutionClass(r.resolutionStatus))}>{r.resolutionStatus}</Badge>
+      ),
+      sortValue: (r) => r.resolutionStatus,
+    },
   ];
 
   const daily = data?.daily ?? [];
@@ -229,8 +243,8 @@ export function PaidMediaTab() {
         </ChartCard>
 
         <ChartCard
-          title="Top ads"
-          subtitle="Best-performing ad units by spend"
+          title="Ad registry"
+          subtitle="Creative units with platform, format, market, flight window and link resolution"
           className="xl:col-span-3"
           loading={isLoading}
           noPadding
@@ -242,7 +256,7 @@ export function PaidMediaTab() {
             loading={isLoading}
             maxHeight="max-h-80"
             dense
-            initialSort={{ key: "spend", dir: "desc" }}
+            initialSort={{ key: "adId", dir: "asc" }}
             rowKey={(r) => r.adId}
             emptyMessage="No ad-level data for the selected filters"
           />

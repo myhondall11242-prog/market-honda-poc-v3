@@ -1,0 +1,725 @@
+     1→// ============================================================
+     2→// myhonda Marketing IQ — gold_business schema
+     3→// Source of truth: upload/07_gold_to_gold_business.csv
+     4→// (catalog media-poc, schema gold_business — 39 tables, 468 columns)
+     5→// Every model maps 1:1 to a table in that file; column @map
+     6→// names are the exact snake_case column names from the CSV.
+     7→// ============================================================
+     8→
+     9→generator client {
+    10→  provider = "prisma-client-js"
+    11→}
+    12→
+    13→datasource db {
+    14→  provider = "sqlite"
+    15→  url      = "file:../db/custom.db"
+    16→}
+    17→
+    18→// ---------- conformed dimensions ----------
+    19→
+    20→model Branch {
+    21→  branchCode   String   @map("branch_code")
+    22→  branchName   String   @map("branch_name")
+    23→  marketCode   String   @map("market_code")
+    24→  marketName   String   @map("market_name")
+    25→  stateCode    String   @map("state_code")
+    26→  branchType   String   @map("branch_type")
+    27→  openStatus   String   @map("open_status")
+    28→  latitude     Float    @map("latitude")
+    29→  longitude    Float    @map("longitude")
+    30→  regionId     String   @map("region_id")
+    31→  isSynthetic  Boolean  @default(false) @map("is_synthetic")
+    32→
+    33→  @@id([branchCode])
+    34→  @@map("dim_branch")
+    35→}
+    36→
+    37→model Campaign {
+    38→  campaignKey        String   @map("campaign_key")
+    39→  campaignTitle      String   @map("campaign_title")
+    40→  initiativeType     String   @map("initiative_type")
+    41→  productCd          String   @map("product_cd")
+    42→  marketScope        String   @map("market_scope")
+    43→  planCurrency       String   @default("USD") @map("plan_currency")
+    44→  startDt            DateTime @map("start_dt")
+    45→  endDt              DateTime @map("end_dt")
+    46→  approvalStatus     String   @map("approval_status")
+    47→  businessOwner      String   @map("business_owner")
+    48→  campaignNotes      String?  @map("campaign_notes")
+    49→  productId          String   @map("product_id")
+    50→  productCategory    String   @map("product_category")
+    51→  estimatedValueUsd  Float    @map("estimated_value_usd")
+    52→  plannedBudgetNew   Float    @map("planned_budget_new")
+    53→  campaignName       String   @map("campaign_name")
+    54→  campaignStartDate  DateTime @map("campaign_start_date")
+    55→  campaignEndDate    DateTime @map("campaign_end_date")
+    56→
+    57→  @@id([campaignKey])
+    58→  @@map("dim_campaign")
+    59→}
+    60→
+    61→model Customer {
+    62→  partyId                    String   @map("party_id")
+    63→  relationshipStatus         String   @map("relationship_status")
+    64→  relationshipTenureMonths   Int      @map("relationship_tenure_months")
+    65→  valueSegment               String   @map("value_segment")
+    66→  homeMarketCd               String   @map("home_market_cd")
+    67→  homeBranchCd               String   @map("home_branch_cd")
+    68→  digitalBankingFlag         Boolean  @default(false) @map("digital_banking_flag")
+    69→  emailMarketingPermission   Boolean  @default(false) @map("email_marketing_permission")
+    70→  smsMarketingPermission     Boolean  @default(false) @map("sms_marketing_permission")
+    71→  directMailEligible         Boolean  @default(true) @map("direct_mail_eligible")
+    72→  contactPreference          String   @map("contact_preference")
+    73→  customerSince              DateTime @map("customer_since")
+    74→  recordCreatedTs            DateTime @map("record_created_ts")
+    75→  customerId                 String   @map("customer_id")
+    76→  segment                    String   @map("segment")
+    77→  segmentId                  String   @map("segment_id")
+    78→  zipCode                    Int      @map("zip_code")
+    79→  marketId                   String   @map("market_id")
+    80→  regionId                   String   @map("region_id")
+    81→  isSynthetic                Boolean  @default(false) @map("is_synthetic")
+    82→
+    83→  @@id([customerId])
+    84→  @@map("dim_customer")
+    85→}
+    86→
+    87→model CustomerSegment {
+    88→  segmentId               String  @map("segment_id")
+    89→  segment                 String  @map("segment")
+    90→  segmentGroup            String  @map("segment_group")
+    91→  segmentDescription      String  @map("segment_description")
+    92→  suggestedMessageTheme   String  @map("suggested_message_theme")
+    93→  isSynthetic             Boolean @default(false) @map("is_synthetic")
+    94→  recordOrigin            String  @map("record_origin")
+    95→
+    96→  @@id([segmentId])
+    97→  @@map("dim_customer_segment")
+    98→}
+    99→
+   100→model DateDim {
+   101→  calendarDate     DateTime @map("calendar_date")
+   102→  calendarYear     Int      @map("calendar_year")
+   103→  calendarQuarter  Int      @map("calendar_quarter")
+   104→  monthStart       DateTime @map("month_start")
+   105→  weekStart        DateTime @map("week_start")
+   106→  isWeekend        Boolean  @map("is_weekend")
+   107→  holidayName      String?  @map("holiday_name")
+   108→  isBankHoliday    Boolean  @default(false) @map("is_bank_holiday")
+   109→
+   110→  @@id([calendarDate])
+   111→  @@map("dim_date")
+   112→}
+   113→
+   114→model DemoCustomer {
+   115→  customerId     String   @map("customer_id")
+   116→  homeMarketId   String   @map("home_market_id")
+   117→  createdAt      DateTime @map("created_at")
+   118→  dataMode       String   @map("data_mode")
+   119→  packVersion    String   @map("pack_version")
+   120→
+   121→  @@id([customerId])
+   122→  @@map("dim_demo_customer")
+   123→}
+   124→
+   125→model ExperimentVariantDim {
+   126→  experimentId        String   @map("experiment_id")
+   127→  campaignKey         String   @map("campaign_key")
+   128→  variantId           String   @map("variant_id")
+   129→  allocationFraction  Float    @map("allocation_fraction")
+   130→  primaryEvent        String   @map("primary_event")
+   131→  windowStart         DateTime @map("window_start")
+   132→  windowEnd           DateTime @map("window_end")
+   133→  dataMode            String   @map("data_mode")
+   134→  packVersion         String   @map("pack_version")
+   135→
+   136→  @@id([experimentId, variantId])
+   137→  @@map("dim_demo_experiment_variant")
+   138→}
+   139→
+   140→model EcomProduct {
+   141→  sku             String   @map("sku")
+   142→  productName     String   @map("product_name")
+   143→  category        String   @map("category")
+   144→  brand           String   @map("brand")
+   145→  listPriceUsd    Float    @map("list_price_usd")
+   146→  unitCostUsd     Float    @map("unit_cost_usd")
+   147→  isActive        Boolean  @default(true) @map("is_active")
+   148→  effectiveDate   DateTime @map("effective_date")
+   149→
+   150→  @@id([sku])
+   151→  @@map("dim_ecom_product")
+   152→}
+   153→
+   154→model EmailCampaign {
+   155→  mappingSourceSystem       String   @map("mapping_source_system")
+   156→  campaignMatchToken        String   @map("campaign_match_token")
+   157→  campaignid                String   @map("campaignid")
+   158→  campaignlabel             String   @map("campaignlabel")
+   159→  subjectLine               String   @map("subject_line")
+   160→  sendDate                  DateTime @map("send_date")
+   161→  audienceCount             Int      @map("audience_count")
+   162→  productLine               String   @map("product_line")
+   163→  segmentFilter             String   @map("segment_filter")
+   164→  fromName                  String   @map("from_name")
+   165→  journeyStatus             String   @map("journey_status")
+   166→  unsubscribeHandling       String   @map("unsubscribe_handling")
+   167→  productId                 String   @map("product_id")
+   168→  productCategory           String   @map("product_category")
+   169→  estimatedValueUsd         Float    @map("estimated_value_usd")
+   170→  mappingSourceCampaignId   String   @map("mapping_source_campaign_id")
+   171→  resolvedCampaignKey       String?  @map("resolved_campaign_key")
+   172→  proposedCampaignKey       String?  @map("proposed_campaign_key")
+   173→  campaignResolutionStatus  String   @map("campaign_resolution_status")
+   174→
+   175→  @@id([mappingSourceSystem, campaignid])
+   176→  @@map("dim_email_campaign")
+   177→}
+   178→
+   179→model Market {
+   180→  marketId           String  @map("market_id")
+   181→  marketDisplayName  String  @map("market_display_name")
+   182→  stateAbbr          String  @map("state_abbr")
+   183→  salesRegion        String  @map("sales_region")
+   184→  marketTier         String  @map("market_tier")
+   185→  recordOrigin       String  @map("record_origin")
+   186→  regionId           String  @map("region_id")
+   187→  primaryCity        String  @map("primary_city")
+   188→  isSynthetic        Boolean @default(false) @map("is_synthetic")
+   189→
+   190→  @@id([marketId])
+   191→  @@map("dim_market")
+   192→}
+   193→
+   194→model PaidAd {
+   195→  sourceCampaignId          String    @map("source_campaign_id")
+   196→  adId                      String    @map("ad_id")
+   197→  creativeId                String    @map("creative_id")
+   198→  creativeVersion           Int       @map("creative_version")
+   199→  format                    String    @map("format")
+   200→  assetFamily               String    @map("asset_family")
+   201→  destinationType           String    @map("destination_type")
+   202→  formId                    String    @map("form_id")
+   203→  marketId                  String    @map("market_id")
+   204→  effectiveStart            DateTime  @map("effective_start")
+   205→  effectiveEnd              DateTime  @map("effective_end")
+   206→  dataMode                  String    @map("data_mode")
+   207→  packVersion               String    @map("pack_version")
+   208→  platform                  String    @map("platform")
+   209→  campaignKey               String    @map("campaign_key")
+   210→  resolvedCampaignKey       String?   @map("resolved_campaign_key")
+   211→  campaignResolutionStatus  String    @map("campaign_resolution_status")
+   212→
+   213→  @@id([sourceCampaignId, adId])
+   214→  @@map("dim_paid_ad")
+   215→}
+   216→
+   217→model PaidSourceCampaign {
+   218→  mappingSourceSystem       String    @map("mapping_source_system")
+   219→  campaignMatchToken        String    @map("campaign_match_token")
+   220→  sourceCampaignId          String    @map("source_campaign_id")
+   221→  campaignKey               String    @map("campaign_key")
+   222→  platform                  String    @map("platform")
+   223→  productId                 String    @map("product_id")
+   224→  objective                 String    @map("objective")
+   225→  flightStart               DateTime  @map("flight_start")
+   226→  flightEnd                 DateTime  @map("flight_end")
+   227→  plannedBudgetUsd          Float     @map("planned_budget_usd")
+   228→  currency                  String    @default("USD") @map("currency")
+   229→  dataMode                  String    @map("data_mode")
+   230→  packVersion               String    @map("pack_version")
+   231→  mappingSourceCampaignId   String    @map("mapping_source_campaign_id")
+   232→  resolvedCampaignKey       String?   @map("resolved_campaign_key")
+   233→  proposedCampaignKey       String?   @map("proposed_campaign_key")
+   234→  campaignResolutionStatus  String    @map("campaign_resolution_status")
+   235→
+   236→  @@id([mappingSourceSystem, campaignMatchToken])
+   237→  @@map("dim_paid_source_campaign")
+   238→}
+   239→
+   240→model Product {
+   241→  productId                   String    @map("product_id")
+   242→  productName                 String    @map("product_name")
+   243→  productFamily               String    @map("product_family")
+   244→  productType                 String    @map("product_type")
+   245→  primarySuccessEvent         String    @map("primary_success_event")
+   246→  unitEconomicsNote           String    @map("unit_economics_note")
+   247→  productCd                   String    @map("product_cd")
+   248→  prodNm                      String    @map("prod_nm")
+   249→  isActive                    Boolean   @default(true) @map("is_active")
+   250→  effectiveDate               DateTime  @map("effective_date")
+   251→  productCategory             String    @map("product_category")
+   252→  estimatedValueUsd           Float     @map("estimated_value_usd")
+   253→  estimatedValueCurrency      String    @default("USD") @map("estimated_value_currency")
+   254→  estimatedValuePeriodMonths  Int       @map("estimated_value_period_months")
+   255→  estimatedValueBasis         String    @map("estimated_value_basis")
+   256→  isSynthetic                 Boolean   @default(false) @map("is_synthetic")
+   257→
+   258→  @@id([productId])
+   259→  @@map("dim_product")
+   260→}
+   261→
+   262→model ProgrammaticCreative {
+   263→  mappingSourceSystem       String   @map("mapping_source_system")
+   264→  campaignMatchToken        String   @map("campaign_match_token")
+   265→  creativeAssetId           String   @map("creative_asset_id")
+   266→  dspCampaignId             String   @map("dsp_campaign_id")
+   267→  assetName                 String   @map("asset_name")
+   268→  adFormat                  String   @map("ad_format")
+   269→  assetDimensions           String   @map("asset_dimensions")
+   270→  creativeVersion           String   @map("creative_version")
+   271→  destinationUrl            String   @map("destination_url")
+   272→  legalApprovalStatus       String   @map("legal_approval_status")
+   273→  effectiveStart            DateTime @map("effective_start")
+   274→  effectiveEnd              DateTime @map("effective_end")
+   275→  utmSource                 String   @map("utm_source")
+   276→  utmMedium                 String   @map("utm_medium")
+   277→  utmCampaign               String   @map("utm_campaign")
+   278→  mappingSourceCampaignId   String   @map("mapping_source_campaign_id")
+   279→  resolvedCampaignKey       String?  @map("resolved_campaign_key")
+   280→  proposedCampaignKey       String?  @map("proposed_campaign_key")
+   281→  campaignResolutionStatus  String   @map("campaign_resolution_status")
+   282→
+   283→  @@id([mappingSourceSystem, creativeAssetId])
+   284→  @@map("dim_programmatic_creative")
+   285→}
+   286→
+   287→model Region {
+   288→  regionId           String  @map("region_id")
+   289→  regionName         String  @map("region_name")
+   290→  regionDescription  String  @map("region_description")
+   291→  isSynthetic        Boolean @default(false) @map("is_synthetic")
+   292→  recordOrigin       String  @map("record_origin")
+   293→
+   294→  @@id([regionId])
+   295→  @@map("dim_region")
+   296→}
+   297→
+   298→model SocialCampaign {
+   299→  mappingSourceSystem       String   @map("mapping_source_system")
+   300→  campaignMatchToken        String   @map("campaign_match_token")
+   301→  postCampaignRef           String   @map("post_campaign_ref")
+   302→  contentTheme              String   @map("content_theme")
+   303→  ownedHandle               String   @map("owned_handle")
+   304→  platform                  String   @map("platform")
+   305→  postType                  String   @map("post_type")
+   306→  publishDt                 DateTime @map("publish_dt")
+   307→  campaignGoal              String   @map("campaign_goal")
+   308→  legalCopyStatus           String   @map("legal_copy_status")
+   309→  mappingSourceCampaignId   String   @map("mapping_source_campaign_id")
+   310→  resolvedCampaignKey       String?  @map("resolved_campaign_key")
+   311→  proposedCampaignKey       String?  @map("proposed_campaign_key")
+   312→  campaignResolutionStatus  String   @map("campaign_resolution_status")
+   313→
+   314→  @@id([mappingSourceSystem, postCampaignRef])
+   315→  @@map("dim_social_campaign")
+   316→}
+   317→
+   318→model VendorCampaign {
+   319→  mappingSourceSystem       String    @map("mapping_source_system")
+   320→  campaignMatchToken        String    @map("campaign_match_token")
+   321→  sourceRecordJson          String    @map("source_record_json")
+   322→  sourceTable               String    @map("source_table")
+   323→  platform                  String    @map("platform")
+   324→  nativeCampaignIdentifier  String    @map("native_campaign_identifier")
+   325→  sourceCampaignId          String    @map("source_campaign_id")
+   326→  sourceCampaignName        String    @map("source_campaign_name")
+   327→  flightStart               DateTime  @map("flight_start")
+   328→  flightEnd                 DateTime  @map("flight_end")
+   329→  campaignStatus            String    @map("campaign_status")
+   330→  budgetAmount              Float     @map("budget_amount")
+   331→  currency                  String    @default("USD") @map("currency")
+   332→  budgetPeriod              String    @map("budget_period")
+   333→  mappingSourceCampaignId   String    @map("mapping_source_campaign_id")
+   334→  resolvedCampaignKey       String?   @map("resolved_campaign_key")
+   335→  proposedCampaignKey       String?   @map("proposed_campaign_key")
+   336→  campaignResolutionStatus  String    @map("campaign_resolution_status")
+   337→
+   338→  @@id([mappingSourceSystem, sourceTable, sourceCampaignId])
+   339→  @@map("dim_vendor_campaign")
+   340→}
+   341→
+   342→model WebExperimentVariant {
+   343→  mappingSourceSystem       String    @map("mapping_source_system")
+   344→  campaignMatchToken        String    @map("campaign_match_token")
+   345→  testKey                   String    @map("test_key")
+   346→  experimentName            String    @map("experiment_name")
+   347→  cmpgnRef                  String    @map("cmpgn_ref")
+   348→  hypothesisText            String    @map("hypothesis_text")
+   349→  primaryMetric             String    @map("primary_metric")
+   350→  variant                   String    @map("variant")
+   351→  allocationPct             Int       @map("allocation_pct")
+   352→  beginDate                 DateTime  @map("begin_date")
+   353→  endDate                   DateTime  @map("end_date")
+   354→  status                    String    @map("status")
+   355→  ownerTeam                 String    @map("owner_team")
+   356→  variantId                 String    @map("variant_id")
+   357→  mappingSourceCampaignId   String    @map("mapping_source_campaign_id")
+   358→  resolvedCampaignKey       String?   @map("resolved_campaign_key")
+   359→  proposedCampaignKey       String?   @map("proposed_campaign_key")
+   360→  campaignResolutionStatus  String    @map("campaign_resolution_status")
+   361→
+   362→  @@id([testKey, variantId])
+   363→  @@map("dim_web_experiment_variant")
+   364→}
+   365→
+   366→model ZipGeography {
+   367→  zipCode         Int     @map("zip_code")
+   368→  city            String  @map("city")
+   369→  stateAbbr       String  @map("state_abbr")
+   370→  marketId        String  @map("market_id")
+   371→  marketName      String  @map("market_name")
+   372→  regionId        String  @map("region_id")
+   373→  region          String  @map("region")
+   374→  marketTier      String  @map("market_tier")
+   375→  zip3            Int     @map("zip3")
+   376→  isSynthetic     Boolean @default(false) @map("is_synthetic")
+   377→  recordOrigin    String  @map("record_origin")
+   378→  geographyNote   String? @map("geography_note")
+   379→
+   380→  @@id([zipCode])
+   381→  @@map("dim_zip_geography")
+   382→}
+   383→
+   384→// ---------- consumption marts ----------
+   385→
+   386→model BankingFundedAccountsMonthly {
+   387→  openingMonth    DateTime @map("opening_month")
+   388→  productId       String   @map("product_id")
+   389→  marketId        String   @map("market_id")
+   390→  openedAccounts  Int      @map("opened_accounts")
+   391→  fundedAccounts  Int      @map("funded_accounts")
+   392→
+   393→  @@id([openingMonth, productId, marketId])
+   394→  @@map("mart_banking_funded_accounts_monthly")
+   395→}
+   396→
+   397→model BrandSurveyWave {
+   398→  surveyWaveId           String   @map("survey_wave_id")
+   399→  surveyDate             DateTime @map("survey_date")
+   400→  marketCode             String   @map("market_code")
+   401→  campaignRef            String   @map("campaign_ref")
+   402→  resolvedCampaignKey    String?  @map("resolved_campaign_key")
+   403→  campaignResolutionStatus String  @map("campaign_resolution_status")
+   404→  measurementWave        String   @map("measurement_wave")
+   405→  sampleSize             Int      @map("sample_size")
+   406→  brandAwarenessPct      Float    @map("brand_awareness_pct")
+   407→  considerationPct       Float    @map("consideration_pct")
+   408→  messageRecallPct       Float    @map("message_recall_pct")
+   409→  collectionMethod       String   @map("collection_method")
+   410→  sourceNote             String?  @map("source_note")
+   411→
+   412→  @@id([surveyWaveId])
+   413→  @@map("mart_brand_survey_wave")
+   414→}
+   415→
+   416→model CampaignAttributionCoverage {
+   417→  reportMonth               DateTime @map("report_month")
+   418→  platform                  String   @map("platform")
+   419→  currency                  String   @default("USD") @map("currency")
+   420→  campaignResolutionStatus  String   @map("campaign_resolution_status")
+   421→  sourceRowCount            Int      @map("source_row_count")
+   422→  distinctSourceCampaigns   Int      @map("distinct_source_campaigns")
+   423→  spendAmount               Float    @map("spend_amount")
+   424→
+   425→  @@id([reportMonth, platform, campaignResolutionStatus])
+   426→  @@map("mart_campaign_attribution_coverage")
+   427→}
+   428→
+   429→model ExperimentVariantMart {
+   430→  campaignKey                String   @map("campaign_key")
+   431→  experimentId               String   @map("experiment_id")
+   432→  variantId                  String   @map("variant_id")
+   433→  allocationFraction         Float    @map("allocation_fraction")
+   434→  primaryEvent               String   @map("primary_event")
+   435→  windowStart                DateTime @map("window_start")
+   436→  windowEnd                  DateTime @map("window_end")
+   437→  dataMode                   String   @map("data_mode")
+   438→  packVersion                String   @map("pack_version")
+   439→  eligibleUnits              Int      @map("eligible_units")
+   440→  convertedUnits             Int      @map("converted_units")
+   441→  primaryEventRate           Float    @map("primary_event_rate")
+   442→  campaignName               String   @map("campaign_name")
+   443→
+   444→  @@id([experimentId, variantId])
+   445→  @@map("mart_demo_experiment_variant")
+   446→}
+   447→
+   448→model FinanceReconciliationMonthly {
+   449→  spendMonth            DateTime @map("spend_month")
+   450→  currency              String   @default("USD") @map("currency")
+   451→  reconciliationStatus  String   @map("reconciliation_status")
+   452→  financeLinks          Int      @map("finance_links")
+   453→  invoiceNetUsd         Float    @map("invoice_net_usd")
+   454→  glNetUsd              Float    @map("gl_net_usd")
+   455→  invoiceMinusGlUsd     Float    @map("invoice_minus_gl_usd")
+   456→
+   457→  @@id([spendMonth, currency, reconciliationStatus])
+   458→  @@map("mart_demo_finance_reconciliation_monthly")
+   459→}
+   460→
+   461→model PaidMediaDaily {
+   462→  campaignKey                   String   @map("campaign_key")
+   463→  reportDate                    DateTime @map("report_date")
+   464→  sourceCampaignId              String   @map("source_campaign_id")
+   465→  platform                      String   @map("platform")
+   466→  format                        String   @map("format")
+   467→  currency                      String   @default("USD") @map("currency")
+   468→  packVersion                   String   @map("pack_version")
+   469→  activeAds                     Int      @map("active_ads")
+   470→  impressions                   Int      @map("impressions")
+   471→  linkClicks                    Int      @map("link_clicks")
+   472→  responseStarts                Int      @map("response_starts")
+   473→  reportedResponseSubmissions   Int      @map("reported_response_submissions")
+   474→  spendUsd                      Float    @map("spend_usd")
+   475→  linkClickRate                 Float    @map("link_click_rate")
+   476→  campaignName                  String   @map("campaign_name")
+   477→
+   478→  @@id([campaignKey, reportDate, platform, format])
+   479→  @@map("mart_demo_paid_media_daily")
+   480→}
+   481→
+   482→model PaidReachWindow {
+   483→  campaignKey             String   @map("campaign_key")
+   484→  reachScope              String   @map("reach_scope")
+   485→  platform                String   @map("platform")
+   486→  sourceCampaignId        String   @map("source_campaign_id")
+   487→  format                  String   @map("format")
+   488→  adId                    String   @map("ad_id")
+   489→  windowType              String   @map("window_type")
+   490→  windowStart             DateTime @map("window_start")
+   491→  windowEnd               DateTime @map("window_end")
+   492→  uniqueReach             Int      @map("unique_reach")
+   493→  impressions             Int      @map("impressions")
+   494→  reachMethod             String   @map("reach_method")
+   495→  dataMode                String   @map("data_mode")
+   496→  packVersion             String   @map("pack_version")
+   497→  campaignName            String   @map("campaign_name")
+   498→
+   499→  @@id([adId, windowType, reachScope])
+   500→  @@map("mart_demo_paid_reach_window")
+   501→}
+   502→
+   503→model RelationshipValueMonthly {
+   504→  campaignKey                    String   @map("campaign_key")
+   505→  valueMonth                     DateTime @map("value_month")
+   506→  productId                      String   @map("product_id")
+   507→  marketId                       String   @map("market_id")
+   508→  valueStatus                    String   @map("value_status")
+   509→  packVersion                    String   @map("pack_version")
+   510→  observedAccounts               Int      @map("observed_accounts")
+   511→  netInterestIncomeUsd           Float    @map("net_interest_income_usd")
+   512→  netRelationshipContributionUsd Float    @map("net_relationship_contribution_usd")
+   513→  campaignName                   String   @map("campaign_name")
+   514→
+   515→  @@id([campaignKey, valueMonth, productId, marketId])
+   516→  @@map("mart_demo_relationship_value_monthly")
+   517→}
+   518→
+   519→model SubmissionFunnelMart {
+   520→  campaignKey                        String   @map("campaign_key")
+   521→  submissionMonth                    DateTime @map("submission_month")
+   522→  sourceCampaignId                   String   @map("source_campaign_id")
+   523→  platform                           String   @map("platform")
+   524→  format                             String   @map("format")
+   525→  packVersion                        String   @map("pack_version")
+   526→  submissions                        Int      @map("submissions")
+   527→  duplicateSubmissions               Int      @map("duplicate_submissions")
+   528→  eligibleSubmissions                Int      @map("eligible_submissions")
+   529→  submissionsWithoutCrmMatch         Int      @map("submissions_without_crm_match")
+   530→  submissionsWithLeads               Int      @map("submissions_with_leads")
+   531→  submissionsWithQualifiedLeads      Int      @map("submissions_with_qualified_leads")
+   532→  submissionsWithApplications        Int      @map("submissions_with_applications")
+   533→  submissionsWithApprovedApplications Int     @map("submissions_with_approved_applications")
+   534→  submissionsWithOpenedAccounts      Int      @map("submissions_with_opened_accounts")
+   535→  submissionsWithFundedAccounts      Int      @map("submissions_with_funded_accounts")
+   536→  leadRate                           Float    @map("lead_rate")
+   537→  applicationRate                    Float    @map("application_rate")
+   538→  fundedAccountRate                  Float    @map("funded_account_rate")
+   539→  campaignName                       String   @map("campaign_name")
+   540→
+   541→  @@id([campaignKey, submissionMonth, platform, format])
+   542→  @@map("mart_demo_submission_funnel")
+   543→}
+   544→
+   545→model DirectMailPerformanceMonthly {
+   546→  mailMonth                   DateTime @map("mail_month")
+   547→  mappingSourceCampaignId     String   @map("mapping_source_campaign_id")
+   548→  resolvedCampaignKey         String?  @map("resolved_campaign_key")
+   549→  campaignResolutionStatus    String   @map("campaign_resolution_status")
+   550→  addrMarket                  String   @map("addr_market")
+   551→  mailJobs                    Int      @map("mail_jobs")
+   552→  deliveredJobs               Int      @map("delivered_jobs")
+   553→  deliveredJobsWithResponse   Int      @map("delivered_jobs_with_response")
+   554→  deliveredJobsWithQrScan     Int      @map("delivered_jobs_with_qr_scan")
+   555→  linkedResponseEvents        Int      @map("linked_response_events")
+   556→  postageUsd                  Float    @map("postage_usd")
+   557→  deliveredJobResponseRate    Float    @map("delivered_job_response_rate")
+   558→  deliveredJobQrScanRate      Float    @map("delivered_job_qr_scan_rate")
+   559→
+   560→  @@id([mailMonth, mappingSourceCampaignId, addrMarket])
+   561→  @@map("mart_direct_mail_performance_monthly")
+   562→}
+   563→
+   564→model EcomOrdersMonthly {
+   565→  orderMonth           DateTime @map("order_month")
+   566→  currency             String   @default("USD") @map("currency")
+   567→  orderStatus          String   @map("order_status")
+   568→  orders               Int      @map("orders")
+   569→  orderTotalAmount     Float    @map("order_total_amount")
+   570→  orderTaxAmount       Float    @map("order_tax_amount")
+   571→  orderShippingAmount  Float    @map("order_shipping_amount")
+   572→
+   573→  @@id([orderMonth, orderStatus])
+   574→  @@map("mart_ecom_orders_monthly")
+   575→}
+   576→
+   577→model EmailEngagementDaily {
+   578→  cmpgnId                  String   @map("cmpgn_id")
+   579→  sendDt                   DateTime @map("send_dt")
+   580→  resolvedCampaignKey      String?  @map("resolved_campaign_key")
+   581→  campaignResolutionStatus String   @map("campaign_resolution_status")
+   582→  sent                     Int      @map("sent")
+   583→  delivered                Int      @map("delivered")
+   584→  uniqueOpens              Int      @map("unique_opens")
+   585→  uniqueClicks             Int      @map("unique_clicks")
+   586→  hardSoftBounces          Int      @map("hard_soft_bounces")
+   587→  optOuts                  Int      @map("opt_outs")
+   588→  deliveryRate             Float    @map("delivery_rate")
+   589→  bounceRate               Float    @map("bounce_rate")
+   590→  emailClickRate           Float    @map("email_click_rate")
+   591→  optOutRate               Float    @map("opt_out_rate")
+   592→
+   593→  @@id([cmpgnId, sendDt])
+   594→  @@map("mart_email_engagement_daily")
+   595→}
+   596→
+   597→model NewFundedCustomersMonthly {
+   598→  acquisitionMonth          DateTime @map("acquisition_month")
+   599→  productId                 String   @map("product_id")
+   600→  marketId                  String   @map("market_id")
+   601→  segmentId                 String   @map("segment_id")
+   602→  resolvedCampaignKey       String?  @map("resolved_campaign_key")
+   603→  campaignResolutionStatus  String   @map("campaign_resolution_status")
+   604→  newFundedCustomers        Int      @map("new_funded_customers")
+   605→
+   606→  @@id([acquisitionMonth, productId, marketId, segmentId])
+   607→  @@map("mart_new_funded_customers_monthly")
+   608→}
+   609→
+   610→model OfflineActivityMonthly {
+   611→  observationMonth          DateTime @map("observation_month")
+   612→  sourceChannel             String   @map("source_channel")
+   613→  mappingSourceCampaignId   String   @map("mapping_source_campaign_id")
+   614→  resolvedCampaignKey       String?  @map("resolved_campaign_key")
+   615→  campaignResolutionStatus  String   @map("campaign_resolution_status")
+   616→  geographySourceValue      String   @map("geography_source_value")
+   617→  metric                    String   @map("metric")
+   618→  metricValue               Int      @map("metric_value")
+   619→
+   620→  @@id([observationMonth, sourceChannel, mappingSourceCampaignId, metric])
+   621→  @@map("mart_offline_activity_monthly")
+   622→}
+   623→
+   624→model SalesTargetAttainmentMonthly {
+   625→  targetMonth             DateTime @map("target_month")
+   626→  productId               String   @map("product_id")
+   627→  marketId                String   @map("market_id")
+   628→  targetFundedAccounts    Int      @map("target_funded_accounts")
+   629→  targetContributionUsd   Float    @map("target_contribution_usd")
+   630→  planVersion             String   @map("plan_version")
+   631→  openedAccounts          Int      @map("opened_accounts")
+   632→  fundedAccounts          Int      @map("funded_accounts")
+   633→  fundedAccountGap        Int      @map("funded_account_gap")
+   634→  fundedAccountAttainment Float    @map("funded_account_attainment")
+   635→
+   636→  @@id([targetMonth, productId, marketId, planVersion])
+   637→  @@map("mart_sales_target_attainment_monthly")
+   638→}
+   639→
+   640→model VendorMediaDaily {
+   641→  resolvedCampaignKey       String?   @map("resolved_campaign_key")
+   642→  sourceTable               String    @map("source_table")
+   643→  platform                  String    @map("platform")
+   644→  reportDate                DateTime  @map("report_date")
+   645→  reportEndDate             DateTime  @map("report_end_date")
+   646→  sourceCampaignId          String    @map("source_campaign_id")
+   647→  campaignResolutionStatus  String    @map("campaign_resolution_status")
+   648→  currency                  String    @default("USD") @map("currency")
+   649→  clickEvent                String    @map("click_event")
+   650→  conversionEvent           String    @map("conversion_event")
+   651→  conversionValueEvent      String    @map("conversion_value_event")
+   652→  sourceRowCount            Int       @map("source_row_count")
+   653→  reportedImpressions       Int       @map("reported_impressions")
+   654→  reportedClicks            Int       @map("reported_clicks")
+   655→  spendAmount               Float     @map("spend_amount")
+   656→  reportedConversions       Float     @map("reported_conversions")
+   657→  reportedConversionValue   Float     @map("reported_conversion_value")
+   658→  reportedClickRate         Float     @map("reported_click_rate")
+   659→  costPerReportedClick      Float     @map("cost_per_reported_click")
+   660→  costPerThousandImpressions Float    @map("cost_per_thousand_impressions")
+   661→  campaignName              String    @map("campaign_name")
+   662→
+   663→  @@id([sourceTable, reportDate, sourceCampaignId])
+   664→  @@map("mart_vendor_media_daily")
+   665→}
+   666→
+   667→model WebsiteEngagementDaily {
+   668→  sessionDate                    DateTime @map("session_date")
+   669→  landingPagePath                String   @map("landing_page_path")
+   670→  deviceCategory                 String   @map("device_category")
+   671→  mappingSourceCampaignId        String?  @map("mapping_source_campaign_id")
+   672→  resolvedCampaignKey            String?  @map("resolved_campaign_key")
+   673→  campaignResolutionStatus       String   @map("campaign_resolution_status")
+   674→  sessions                       Int      @map("sessions")
+   675→  sessionsWithEngagementFlag     Int      @map("sessions_with_engagement_flag")
+   676→  engagedSessions                Int      @map("engaged_sessions")
+   677→  sessionsWithApplicationSubmit  Int      @map("sessions_with_application_submit")
+   678→  engagedSessionRate             Float    @map("engaged_session_rate")
+   679→  webApplicationSubmitRate       Float    @map("web_application_submit_rate")
+   680→
+   681→  @@id([sessionDate, landingPagePath, deviceCategory])
+   682→  @@map("mart_website_engagement_daily")
+   683→}
+   684→
+   685→// ---------- reference ----------
+   686→
+   687→model FxRate {
+   688→  rateDate  DateTime @map("rate_date")
+   689→  baseCcy   String   @map("base_ccy")
+   690→  quoteCcy  String   @map("quote_ccy")
+   691→  rate      Float    @map("rate")
+   692→
+   693→  @@id([rateDate, baseCcy, quoteCcy])
+   694→  @@map("ref_fx_rate")
+   695→}
+   696→
+   697→model SalesTargetOverrideCandidate {
+   698→  targetMonth                DateTime @map("target_month")
+   699→  productId                  String   @map("product_id")
+   700→  marketId                   String   @map("market_id")
+   701→  planVersion                String   @map("plan_version")
+   702→  selectedFundedAccounts     Int      @map("selected_funded_accounts")
+   703→  selectedContributionUsd    Float    @map("selected_contribution_usd")
+   704→  rejectedFundedAccounts     Int      @map("rejected_funded_accounts")
+   705→  rejectedContributionUsd    Float    @map("rejected_contribution_usd")
+   706→  overrideStatus             String   @map("override_status")
+   707→  reason                     String?  @map("reason")
+   708→  dataMode                   String   @map("data_mode")
+   709→  packVersion                String   @map("pack_version")
+   710→
+   711→  @@id([targetMonth, productId, marketId, planVersion])
+   712→  @@map("ref_sales_target_override_candidate")
+   713→}
+   714→
+   715→model SourceAcceptanceCheck {
+   716→  checkId              String  @map("check_id")
+   717→  acceptanceCriterion  String  @map("acceptance_criterion")
+   718→  observedResult       String  @map("observed_result")
+   719→  expectedResult       String  @map("expected_result")
+   720→  status               String  @map("status")
+   721→
+   722→  @@id([checkId])
+   723→  @@map("ref_source_acceptance_check")
+   724→}
+   725→

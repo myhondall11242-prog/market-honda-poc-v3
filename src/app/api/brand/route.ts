@@ -1,14 +1,14 @@
 // ============================================================
 // GET /api/brand — Brand-lift survey tracker: waves, pre/post
-// lift by campaign, market and method, monthly timeline.
-// (BrandResponse contract; see src/lib/api-types.ts)
-// Query params are intentionally ignored: waves are analyzed as
-// full trackers across all campaigns/markets.
+// lift by campaign, market and collection method, monthly
+// timeline. (BrandResponse contract; see src/lib/api-types.ts)
+// Only the campaign filter applies (mart_brand_survey_wave).
+// Awareness / consideration / recall are stored as decimals 0-1.
 // ============================================================
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { BrandResponse } from "@/lib/api-types";
-import { parseFilters } from "@/lib/server/filters";
+import { brandWhere, campaignChannelGroups, parseFilters } from "@/lib/server/filters";
 import {
   dateKey,
   monthKey,
@@ -24,18 +24,6 @@ export const dynamic = "force-dynamic";
 const PRE = "Pre-Wave";
 const POST = "Post-Wave";
 
-interface SurveyRow {
-  surveyWaveId: string;
-  campaignKey: string;
-  surveyDate: Date;
-  marketCode: string;
-  measurementWave: string;
-  brandAwarenessPct: number;
-  considerationPct: number;
-  messageRecallPct: number;
-  collectionMethod: string;
-}
-
 /** Mean of a numeric field over rows (0 for empty lists). */
 function meanBy<T>(rows: T[], fn: (row: T) => number): number {
   if (!rows.length) return 0;
@@ -43,46 +31,36 @@ function meanBy<T>(rows: T[], fn: (row: T) => number): number {
 }
 
 export async function GET(req: Request) {
-  const f = await parseFilters(req); // filters intentionally ignored for brand waves
+  const f = await parseFilters(req); // only the campaign filter applies
 
-  const [rows, campaigns] = await Promise.all([
-    db.brandLiftSurvey.findMany({
-      select: {
-        surveyWaveId: true,
-        campaignKey: true,
-        surveyDate: true,
-        marketCode: true,
-        measurementWave: true,
-        sampleSize: true,
-        brandAwarenessPct: true,
-        considerationPct: true,
-        messageRecallPct: true,
-        collectionMethod: true,
-      },
-    }),
-    db.campaign.findMany({
-      select: { campaignKey: true, campaignTitle: true, channelGroup: true },
-    }),
+  const [rows, campaigns, markets, channelGroups] = await Promise.all([
+    db.brandSurveyWave.findMany({ where: brandWhere(f) }),
+    db.campaign.findMany({ select: { campaignKey: true, campaignTitle: true } }),
+    db.market.findMany({ select: { marketId: true, marketDisplayName: true } }),
+    campaignChannelGroups(),
   ]);
 
-  const campMeta = new Map(campaigns.map((c) => [c.campaignKey, c]));
-  const title = (key: string) => campMeta.get(key)?.campaignTitle ?? key;
+  const title = new Map(campaigns.map((c) => [c.campaignKey, c.campaignTitle]));
+  const marketName = new Map(markets.map((m) => [m.marketId, m.marketDisplayName]));
 
-  // ---------- waves (pct stored 0-100 -> decimals) ----------
+  // ---------- waves (metrics stored as decimals 0-1) ----------
   const waves: BrandResponse["waves"] = rows
-    .map((r) => ({
-      waveId: r.surveyWaveId,
-      campaignKey: r.campaignKey,
-      campaignTitle: title(r.campaignKey),
-      market: r.marketCode,
-      wave: r.measurementWave,
-      date: dateKey(r.surveyDate),
-      sampleSize: r.sampleSize,
-      awareness: round4(r.brandAwarenessPct / 100),
-      consideration: round4(r.considerationPct / 100),
-      recall: round4(r.messageRecallPct / 100),
-      method: r.collectionMethod,
-    }))
+    .map((r) => {
+      const key = r.resolvedCampaignKey ?? r.campaignRef;
+      return {
+        waveId: r.surveyWaveId,
+        campaignKey: key,
+        campaignTitle: title.get(key) ?? key,
+        market: marketName.get(r.marketCode) ?? r.marketCode,
+        wave: r.measurementWave,
+        date: dateKey(r.surveyDate),
+        sampleSize: r.sampleSize,
+        awareness: round4(r.brandAwarenessPct),
+        consideration: round4(r.considerationPct),
+        recall: round4(r.messageRecallPct),
+        method: r.collectionMethod,
+      };
+    })
     .sort(
       (a, b) =>
         a.date.localeCompare(b.date) ||
@@ -103,7 +81,7 @@ export async function GET(req: Request) {
     postMethods: Set<string>;
   }
 
-  const byCampaign = groupBy(rows, (r: SurveyRow) => r.campaignKey);
+  const byCampaign = groupBy(rows, (r) => r.resolvedCampaignKey ?? r.campaignRef);
   const campaignPairs: CampaignPair[] = [];
 
   for (const [key, cRows] of byCampaign) {
@@ -112,12 +90,12 @@ export async function GET(req: Request) {
     if (!pre.length || !post.length) continue;
     campaignPairs.push({
       campaignKey: key,
-      preAwareness: meanBy(pre, (r) => r.brandAwarenessPct) / 100,
-      postAwareness: meanBy(post, (r) => r.brandAwarenessPct) / 100,
-      preConsideration: meanBy(pre, (r) => r.considerationPct) / 100,
-      postConsideration: meanBy(post, (r) => r.considerationPct) / 100,
-      preRecall: meanBy(pre, (r) => r.messageRecallPct) / 100,
-      postRecall: meanBy(post, (r) => r.messageRecallPct) / 100,
+      preAwareness: meanBy(pre, (r) => r.brandAwarenessPct),
+      postAwareness: meanBy(post, (r) => r.brandAwarenessPct),
+      preConsideration: meanBy(pre, (r) => r.considerationPct),
+      postConsideration: meanBy(post, (r) => r.considerationPct),
+      preRecall: meanBy(pre, (r) => r.messageRecallPct),
+      postRecall: meanBy(post, (r) => r.messageRecallPct),
       markets: new Set(cRows.map((r) => r.marketCode)),
       postMethods: new Set(post.map((r) => r.collectionMethod)),
     });
@@ -128,8 +106,8 @@ export async function GET(req: Request) {
       const liftVal = p.postAwareness - p.preAwareness;
       return {
         campaignKey: p.campaignKey,
-        campaignTitle: title(p.campaignKey),
-        channel: campMeta.get(p.campaignKey)?.channelGroup ?? "Unknown",
+        campaignTitle: title.get(p.campaignKey) ?? p.campaignKey,
+        channel: channelGroups.get(p.campaignKey) ?? "Brand",
         preAwareness: round4(p.preAwareness),
         postAwareness: round4(p.postAwareness),
         lift: round4(liftVal),
@@ -145,23 +123,23 @@ export async function GET(req: Request) {
   const marketPairs = new Map<string, { pre: number[]; post: number[] }>();
   for (const [key, cRows] of byCampaign) {
     const byMarket = groupBy(cRows, (r) => r.marketCode);
-    for (const [market, mRows] of byMarket) {
+    for (const [marketCode, mRows] of byMarket) {
       const pre = mRows.filter((r) => r.measurementWave === PRE);
       const post = mRows.filter((r) => r.measurementWave === POST);
       if (!pre.length || !post.length) continue;
-      const entry = marketPairs.get(market) ?? { pre: [], post: [] };
-      entry.pre.push(meanBy(pre, (r) => r.brandAwarenessPct) / 100);
-      entry.post.push(meanBy(post, (r) => r.brandAwarenessPct) / 100);
-      marketPairs.set(market, entry);
+      const entry = marketPairs.get(marketCode) ?? { pre: [], post: [] };
+      entry.pre.push(meanBy(pre, (r) => r.brandAwarenessPct));
+      entry.post.push(meanBy(post, (r) => r.brandAwarenessPct));
+      marketPairs.set(marketCode, entry);
     }
   }
 
   const byMarket: BrandResponse["byMarket"] = Array.from(marketPairs.entries())
-    .map(([market, e]) => {
+    .map(([marketCode, e]) => {
       const pre = meanBy(e.pre, (v) => v);
       const post = meanBy(e.post, (v) => v);
       return {
-        market,
+        market: marketName.get(marketCode) ?? marketCode,
         preAwareness: round4(pre),
         postAwareness: round4(post),
         lift: round4(post - pre),
@@ -200,9 +178,9 @@ export async function GET(req: Request) {
   )
     .map(([month, mRows]) => ({
       month,
-      avgAwareness: round4(meanBy(mRows, (r) => r.brandAwarenessPct) / 100),
-      avgConsideration: round4(meanBy(mRows, (r) => r.considerationPct) / 100),
-      avgRecall: round4(meanBy(mRows, (r) => r.messageRecallPct) / 100),
+      avgAwareness: round4(meanBy(mRows, (r) => r.brandAwarenessPct)),
+      avgConsideration: round4(meanBy(mRows, (r) => r.considerationPct)),
+      avgRecall: round4(meanBy(mRows, (r) => r.messageRecallPct)),
     }))
     .sort((a, b) => a.month.localeCompare(b.month));
 

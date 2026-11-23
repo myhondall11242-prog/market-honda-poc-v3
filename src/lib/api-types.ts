@@ -2,6 +2,8 @@
 // API contract types — shared between API routes and frontend tabs
 // All rates are decimals (0.045 = 4.5%). Months are "YYYY-MM".
 // Money values are plain numbers (USD); frontend formats them.
+// Sourced exclusively from the gold_business schema
+// (upload/07_gold_to_gold_business.csv — 39 tables / 468 columns).
 // ============================================================
 
 // ---------- shared ----------
@@ -57,7 +59,7 @@ export interface PaidMediaResponse {
   daily: { date: string; spend: number; impressions: number; clicks: number }[];
   format: { format: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; submissions: number }[];
   reach: { campaignKey: string; campaignTitle: string; platform: string; uniqueReach: number; impressions: number; frequency: number }[];
-  ads: { adId: string; campaignKey: string; campaignTitle: string; platform: string; format: string; impressions: number; clicks: number; ctr: number; spend: number; submissions: number }[];
+  ads: { adId: string; campaignKey: string; campaignTitle: string; platform: string; format: string; market: string; effectiveStart: string; effectiveEnd: string; resolutionStatus: string }[];
   vendorVsModel: { platform: string; modelSpend: number; vendorSpend: number; variancePct: number }[];
 }
 
@@ -78,26 +80,25 @@ export interface DigitalResponse {
   webDaily: { date: string; sessions: number; engaged: number; submits: number }[];
   landingPages: { path: string; sessions: number; engagedRate: number; submitRate: number }[];
   devices: { device: string; sessions: number; engagedRate: number; submitRate: number }[];
-  channels: { channel: string; sessions: number; engagedRate: number; submitRate: number }[];
+  attribution: { status: string; sessions: number; engagedRate: number; submitRate: number }[];
   emailKpis: { sent: number; delivered: number; deliveryRate: number; openRate: number; clickRate: number; bounceRate: number; optOutRate: number };
   emailDaily: { date: string; sent: number; delivered: number; opens: number; clicks: number }[];
   emailCampaigns: { campaignKey: string; campaignTitle: string; sends: number; openRate: number; clickRate: number; optOutRate: number }[];
-  socialKpis: { posts: number; reach: number; engagements: number; engagementRate: number; linkClicks: number };
-  socialPlatform: { platform: string; posts: number; reach: number; engagements: number; engagementRate: number }[];
+  socialKpis: { posts: number; platforms: number; resolvedRate: number; clearedRate: number };
+  socialPlatform: { platform: string; posts: number }[];
+  socialCampaigns: { postRef: string; platform: string; theme: string; postType: string; publishDate: string; goal: string; legalStatus: string; campaignTitle: string; resolutionStatus: string }[];
 }
 
 // ---------- omnichannel / offline ----------
 export interface OmnichannelResponse {
-  kpis: { dmDelivered: number; dmResponseRate: number; qrScanRate: number; billboardImpressions: number; doohPlays: number; tvSpots: number; tvReach: number; calls: number; connectedRate: number; branchAttendees: number; referralCompleted: number };
+  kpis: { dmDelivered: number; dmResponseRate: number; qrScanRate: number; billboardImpressions: number; doohPlays: number; tvSpots: number; calls: number; connectedRate: number; branchAttendees: number; referralCompleted: number };
   directMailMonthly: { month: string; jobs: number; delivered: number; responses: number; qrScans: number; responseRate: number; postage: number }[];
   directMailCampaigns: { campaignKey: string; campaignTitle: string; jobs: number; delivered: number; responses: number; responseRate: number; qrRate: number; cost: number; costPerResponse: number }[];
-  billboards: { campaignKey: string; campaignTitle: string; market: string; vendor: string; format: string; weeks: number; impressions: number; cost: number; cpm: number }[];
-  dooh: { campaignKey: string; campaignTitle: string; network: string; plays: number; audience: number; qrScans: number; cost: number }[];
-  broadcast: { campaignKey: string; campaignTitle: string; station: string; tier: string; spots: number; aired: number; reach: number; cost: number; costPerThousand: number }[];
+  channelActivity: { channel: string; metric: string; monthly: { month: string; value: number }[] }[];
+  offlineByCampaign: { campaignKey: string; campaignTitle: string; channel: string; metrics: { metric: string; value: number }[] }[];
   callsMonthly: { month: string; calls: number; connected: number; converted: number }[];
-  callDispositions: { disposition: string; count: number }[];
-  branchEvents: { eventCode: string; title: string; type: string; market: string; date: string; registrations: number; attended: number; appointments: number; budget: number }[];
-  referrals: { month: string; completed: number; pending: number; expired: number; rejected: number }[];
+  branchDirectory: { branchCode: string; branchName: string; market: string; type: string; status: string }[];
+  vendorCampaigns: { campaign: string; platform: string; vendorSystem: string; status: string; budget: number; flight: string }[];
   channelCompare: { channel: string; spend: number; fundedAccounts: number; cac: number; contribution: number }[];
 }
 
@@ -105,7 +106,7 @@ export interface OmnichannelResponse {
 export interface CustomersResponse {
   kpis: { newCustomers: number; leadToCustomerRate: number; avgCac: number; avgTenureMonths: number; digitalShare: number; emailOptInRate: number };
   monthly: { month: string; newFundedCustomers: number }[];
-  bySegment: { segmentId: string; segment: string; segmentGroup: string; customers: number; share: number; contribution: number }[];
+  bySegment: { segmentId: string; segment: string; segmentGroup: string; customers: number; share: number }[];
   byMarket: { marketId: string; market: string; customers: number; region: string }[];
   byProduct: { productId: string; product: string; customers: number; contribution: number }[];
   byChannel: { channel: string; customers: number }[];
@@ -115,8 +116,8 @@ export interface CustomersResponse {
 
 // ---------- contribution ----------
 export interface ContributionResponse {
-  kpis: { netContribution: number; perCustomer: number; interestIncome: number; feeIncome: number; roi: number; estimated36m: number; paybackMonths: number };
-  monthly: { month: string; interest: number; fees: number; net: number }[];
+  kpis: { netContribution: number; perCustomer: number; interestIncome: number; otherIncome: number; roi: number; estimated36m: number; paybackMonths: number };
+  monthly: { month: string; interest: number; other: number; net: number }[];
   byProduct: { productId: string; product: string; customers: number; monthlyPerCustomer: number; contribution: number }[];
   byMarket: { marketId: string; market: string; contribution: number; customers: number }[];
   byCampaign: { campaignKey: string; campaignTitle: string; spend: number; contribution: number; roi: number; estimated36m: number }[];
@@ -126,13 +127,13 @@ export interface ContributionResponse {
 
 // ---------- finance ----------
 export interface FinanceResponse {
-  kpis: { platformSpend: number; invoiced: number; glPosted: number; invoiceGlVariance: number; reconciliationRate: number; unmatchedValue: number; pendingInvoices: number };
+  kpis: { platformSpend: number; invoiced: number; glPosted: number; invoiceGlVariance: number; reconciliationRate: number; openVarianceUsd: number; pendingLinks: number };
   monthly: { month: string; platformSpend: number; invoiceNet: number; glNet: number; variance: number }[];
   statusMix: { status: string; links: number; invoiceNet: number; glNet: number }[];
-  invoices: { invoiceNo: string; supplier: string; campaignTitle: string; period: string; lineType: string; amount: number; status: string; received: string }[];
-  gl: { month: string; account: number; debit: number; credit: number }[];
+  vendorLines: { sourceTable: string; platform: string; period: string; campaignTitle: string; spend: number; impressions: number; clicks: number; cpc: number; status: string }[];
+  glMonthly: { month: string; glNet: number; invoiceNet: number; variance: number }[];
   varianceByCampaign: { campaignKey: string; campaignTitle: string; platformSpend: number; invoiced: number; variance: number; variancePct: number }[];
-  accountMix: { account: string; debit: number }[];
+  sourceMix: { sourceTable: string; spend: number; rows: number }[];
 }
 
 // ---------- targets ----------
@@ -170,13 +171,11 @@ export interface BrandResponse {
 
 // ---------- e-commerce ----------
 export interface EcomResponse {
-  kpis: { orders: number; netSales: number; aov: number; returnRate: number; roas: number; ecomSpend: number; unitsSold: number };
+  kpis: { orders: number; grossSales: number; netSales: number; aov: number; returnRate: number; avgTax: number; avgShipping: number };
   monthly: { month: string; orders: number; gross: number; net: number }[];
-  statusMix: { status: string; orders: number; amount: number }[];
-  categories: { category: string; revenue: number; units: number; orders: number }[];
-  topProducts: { sku: string; name: string; category: string; units: number; revenue: number; margin: number }[];
-  byCampaign: { campaignKey: string; campaignTitle: string; orders: number; revenue: number; aov: number; spend: number; roas: number }[];
-  payments: { method: string; orders: number; amount: number }[];
+  statusMix: { status: string; orders: number; amount: number; tax: number; shipping: number }[];
+  catalog: { sku: string; name: string; category: string; brand: string; listPrice: number; unitCost: number; margin: number; active: boolean }[];
+  categoryPrices: { category: string; products: number; avgPrice: number; avgMargin: number }[];
 }
 
 // ---------- schema explorer ----------
@@ -193,12 +192,13 @@ export interface SchemaResponse {
 
 // ---------- governance ----------
 export interface GovernanceResponse {
-  crosswalk: { total: number; approved: number; proposed: number; pending: number; bySource: { sourceSystem: string; rows: number; approved: number }[] };
+  crosswalk: { total: number; resolved: number; pending: number; proposed: number; bySource: { sourceSystem: string; rows: number; resolved: number }[] };
   unresolved: { token: string; system: string; status: string; affectedRows: number; modelTable: string }[];
   resolutionStatus: { status: string; rows: number; spend: number }[];
-  coverage: { dqTable: string; dqRows: number; goldTables: string[]; useCases: string[]; sha: string }[];
+  coverage: { platform: string; months: number; sourceRows: number; distinctCampaigns: number; spend: number }[];
   acceptance: { checkId: string; criterion: string; observed: string; expected: string; status: string }[];
   useCaseMap: { useCase: string; tables: { table: string; kind: string }[] }[];
   kpiDictionary: { kpi: string; definition: string; useCases: string }[];
   lineage: { layer: string; items: string[] }[];
+  fxRates: { date: string; pair: string; rate: number }[];
 }

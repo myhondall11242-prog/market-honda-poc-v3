@@ -1,13 +1,17 @@
+// ============================================================
+// GET /api/targets — sales target attainment vs actuals by
+// month, product and market, plan versions and the override
+// candidate review queue.
+// (TargetsResponse contract; see src/lib/api-types.ts)
+// Sources: mart_sales_target_attainment_monthly,
+// mart_demo_relationship_value_monthly,
+// ref_sales_target_override_candidate, dim_product, dim_market.
+// ============================================================
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import type { TargetsResponse } from "@/lib/api-types";
-import {
-  parseFilters,
-  targetWhere,
-  relationshipMartWhere,
-  monthRange,
-} from "@/lib/server/filters";
+import { parseFilters, relWhere, targetWhere } from "@/lib/server/filters";
 import {
   monthKey,
   monthAxis,
@@ -24,19 +28,14 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const f = await parseFilters(req);
 
-  // Inline where-clauses for tables without a dedicated builder in filters.ts.
-  const mr = monthRange(f);
-  const stmWhere: Prisma.SalesTargetMonthlyWhereInput = {};
-  if (f.product) stmWhere.productId = f.product;
-  if (f.market) stmWhere.marketId = f.market;
-  if (mr) stmWhere.targetMonth = mr;
-  const ovrWhere: Prisma.RefSalesTargetOverrideWhereInput = {};
+  // Override candidates: product/market filters apply; the date range is
+  // intentionally ignored so the review queue always shows every candidate.
+  const ovrWhere: Prisma.SalesTargetOverrideCandidateWhereInput = {};
   if (f.product) ovrWhere.productId = f.product;
   if (f.market) ovrWhere.marketId = f.market;
-  if (mr) ovrWhere.targetMonth = mr;
 
-  const [martRows, stmRows, relMartRows, overrideRows, products, markets] = await Promise.all([
-    db.salesTargetAttainmentMart.findMany({
+  const [martRows, relRows, overrideRows, products, markets] = await Promise.all([
+    db.salesTargetAttainmentMonthly.findMany({
       where: targetWhere(f),
       select: {
         targetMonth: true,
@@ -48,15 +47,11 @@ export async function GET(req: Request) {
         fundedAccounts: true,
       },
     }),
-    db.salesTargetMonthly.findMany({
-      where: stmWhere,
-      select: { planVersion: true, targetFundedAccounts: true },
+    db.relationshipValueMonthly.findMany({
+      where: relWhere(f),
+      select: { valueMonth: true, netRelationshipContributionUsd: true },
     }),
-    db.relationshipValueMart.findMany({
-      where: relationshipMartWhere(f),
-      select: { valueMonth: true, netContributionUsd: true },
-    }),
-    db.refSalesTargetOverride.findMany({
+    db.salesTargetOverrideCandidate.findMany({
       where: ovrWhere,
       select: {
         targetMonth: true,
@@ -64,15 +59,15 @@ export async function GET(req: Request) {
         marketId: true,
         overrideStatus: true,
         reason: true,
-        selectedFundedAccounts: true,
+        selectedContributionUsd: true,
       },
     }),
     db.product.findMany({ select: { productId: true, productName: true } }),
     db.market.findMany({ select: { marketId: true, marketDisplayName: true } }),
   ]);
 
-  const productMap = new Map(products.map((p) => [p.productId, p]));
-  const marketMap = new Map(markets.map((m) => [m.marketId, m]));
+  const productName = new Map(products.map((p) => [p.productId, p.productName]));
+  const marketName = new Map(markets.map((m) => [m.marketId, m.marketDisplayName]));
 
   // ---------- monthly aggregates ----------
   const monthTarget = new Map<string, number>();
@@ -84,15 +79,17 @@ export async function GET(req: Request) {
     bump(monthActual, k, r.fundedAccounts);
     bump(monthTargetContrib, k, r.targetContributionUsd);
   }
-  const contribM = new Map<string, number>();
-  for (const r of relMartRows) bump(contribM, monthKey(r.valueMonth), r.netContributionUsd);
+  const contribByMonth = new Map<string, number>();
+  for (const r of relRows) {
+    bump(contribByMonth, monthKey(r.valueMonth), r.netRelationshipContributionUsd);
+  }
 
   // ---------- KPIs ----------
   const targetFunded = sumBy(martRows, (r) => r.targetFundedAccounts);
   const actualFunded = sumBy(martRows, (r) => r.fundedAccounts);
   const attainment = safeDiv(actualFunded, targetFunded);
   const targetContribution = sumBy(martRows, (r) => r.targetContributionUsd);
-  const gap = targetFunded - actualFunded;
+  const gap = actualFunded - targetFunded;
   const monthsTotal = monthTarget.size;
   let monthsOnTrack = 0;
   for (const [k, t] of monthTarget) {
@@ -103,7 +100,7 @@ export async function GET(req: Request) {
   const axis = monthAxis(
     f.from,
     f.to,
-    [...martRows.map((r) => r.targetMonth), ...relMartRows.map((r) => r.valueMonth)]
+    [...martRows.map((r) => r.targetMonth), ...relRows.map((r) => r.valueMonth)]
   );
   const monthly = axis.map((m) => {
     const k = monthKey(m);
@@ -114,66 +111,64 @@ export async function GET(req: Request) {
       targetFunded: t,
       actualFunded: a,
       targetContribution: round2(monthTargetContrib.get(k) ?? 0),
-      actualContribution: round2(contribM.get(k) ?? 0),
+      actualContribution: round2(contribByMonth.get(k) ?? 0),
       attainment: round4(safeDiv(a, t)),
     };
   });
 
   // ---------- byProduct ----------
-  const prodGroup = groupBy(martRows, (r) => r.productId);
-  const byProduct = Array.from(prodGroup.entries())
+  const byProduct = Array.from(groupBy(martRows, (r) => r.productId).entries())
     .map(([productId, rows]) => {
       const target = sumBy(rows, (r) => r.targetFundedAccounts);
       const actual = sumBy(rows, (r) => r.fundedAccounts);
       return {
         productId,
-        product: productMap.get(productId)?.productName ?? productId,
+        product: productName.get(productId) ?? productId,
         target,
         actual,
         attainment: round4(safeDiv(actual, target)),
-        gap: target - actual,
+        gap: actual - target,
       };
     })
-    .sort((a, b) => b.actual - a.actual);
+    .sort((a, b) => b.target - a.target);
 
   // ---------- byMarket ----------
-  const mktGroup = groupBy(martRows, (r) => r.marketId);
-  const byMarket = Array.from(mktGroup.entries())
+  const byMarket = Array.from(groupBy(martRows, (r) => r.marketId).entries())
     .map(([marketId, rows]) => {
       const target = sumBy(rows, (r) => r.targetFundedAccounts);
       const actual = sumBy(rows, (r) => r.fundedAccounts);
       return {
         marketId,
-        market: marketMap.get(marketId)?.marketDisplayName ?? marketId,
+        market: marketName.get(marketId) ?? marketId,
         target,
         actual,
         attainment: round4(safeDiv(actual, target)),
-        gap: target - actual,
+        gap: actual - target,
       };
     })
-    .sort((a, b) => b.actual - a.actual);
+    .sort((a, b) => b.target - a.target);
 
-  // ---------- overrides ----------
+  // ---------- overrides (review queue) ----------
   const overrides = overrideRows
     .map((r) => ({
       month: monthKey(r.targetMonth),
-      product: productMap.get(r.productId)?.productName ?? r.productId,
-      market: marketMap.get(r.marketId)?.marketDisplayName ?? r.marketId,
+      product: productName.get(r.productId) ?? r.productId,
+      market: marketName.get(r.marketId) ?? r.marketId,
       status: r.overrideStatus,
-      reason: r.reason,
-      amount: r.selectedFundedAccounts,
+      reason: r.reason ?? "",
+      amount: round2(r.selectedContributionUsd),
     }))
     .sort((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : 0))
-    .slice(0, 20);
+    .slice(0, 40);
 
   // ---------- planVersions ----------
-  const stmByPv = groupBy(stmRows, (r) => r.planVersion);
-  const martByPv = groupBy(martRows, (r) => r.planVersion);
-  const planVersions = Array.from(stmByPv.entries()).map(([planVersion, rows]) => ({
-    planVersion,
-    targetFunded: sumBy(rows, (r) => r.targetFundedAccounts),
-    actualFunded: sumBy(martByPv.get(planVersion) ?? [], (r) => r.fundedAccounts),
-  }));
+  const planVersions = Array.from(groupBy(martRows, (r) => r.planVersion).entries())
+    .map(([planVersion, rows]) => ({
+      planVersion,
+      targetFunded: sumBy(rows, (r) => r.targetFundedAccounts),
+      actualFunded: sumBy(rows, (r) => r.fundedAccounts),
+    }))
+    .sort((a, b) => a.planVersion.localeCompare(b.planVersion));
 
   const res: TargetsResponse = {
     kpis: {

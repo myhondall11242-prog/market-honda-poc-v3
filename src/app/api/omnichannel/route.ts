@@ -1,460 +1,316 @@
+// ============================================================
+// GET /api/omnichannel — Direct Mail / Offline / Branch / Vendor
+// (OmnichannelResponse contract; see src/lib/api-types.ts)
+// Sources (gold_business): mart_direct_mail_performance_monthly,
+// mart_offline_activity_monthly (EAV), mart_demo_paid_media_daily,
+// mart_demo_submission_funnel, mart_demo_relationship_value_monthly,
+// dim_branch, dim_vendor_campaign, dim_campaign +
+// campaignChannelGroups() for the channel comparison.
+// ============================================================
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import type { Prisma } from "@prisma/client";
 import type { OmnichannelResponse } from "@/lib/api-types";
 import {
   parseFilters,
-  spendWhere,
-  accountWhere,
-  relationshipMartWhere,
-  dayRange,
+  dmWhere,
+  offlineWhere,
+  paidMediaWhere,
+  funnelWhere,
+  relWhere,
+  campaignChannelGroups,
 } from "@/lib/server/filters";
-import {
-  dateKey,
-  monthKey,
-  monthAxis,
-  safeDiv,
-  round2,
-  round4,
-  groupBy,
-  bump,
-  sumBy,
-} from "@/lib/server/helpers";
+import { monthKey, safeDiv, round2, round4, groupBy, bump, sumBy } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
-/** Fixed channel-compare rows (dim_campaign channelGroup -> compare channel). */
-const COMPARE_CHANNELS = [
-  "Direct Mail",
-  "Billboard",
-  "DOOH",
-  "TV",
-  "Call Center",
-  "Branch",
-  "Referral",
-];
-const CHANNEL_MAP: Record<string, string> = {
-  "Direct Mail": "Direct Mail",
-  OOH: "Billboard",
-  DOOH: "DOOH",
-  Broadcast: "TV",
-  "Call Center": "Call Center",
-  Branch: "Branch",
-  Referral: "Referral",
-};
+/** channel|metric pairs surfaced in channelActivity. */
+const ACTIVITY_PAIRS = new Set([
+  "Billboard|impressions",
+  "DOOH|plays",
+  "Broadcast TV|spots_aired",
+  "Broadcast TV|estimated_reach",
+  "Call Center|calls",
+  "Branch Event|attendees",
+  "Referral|referrals_completed",
+]);
 
-const CONNECTED_DISPOSITIONS = new Set(["Connected", "Converted"]);
+interface OfflineRow {
+  observationMonth: Date;
+  sourceChannel: string;
+  resolvedCampaignKey: string | null;
+  metric: string;
+  metricValue: number;
+}
+
+/** Sum metricValue for one offline (sourceChannel, metric) pair. */
+function offlineSum(rows: OfflineRow[], channel: string, metric: string): number {
+  return sumBy(
+    rows.filter((r) => r.sourceChannel === channel && r.metric === metric),
+    (r) => r.metricValue
+  );
+}
 
 export async function GET(req: Request) {
   const f = await parseFilters(req);
-  const dr = dayRange(f);
 
-  // ---------- inline where clauses (campaign + date + market where columns exist) ----------
-  const dmWhere: Prisma.DirectMailFulfillmentWhereInput = {};
-  if (f.campaign) dmWhere.campaignKey = f.campaign;
-  if (f.market && f.marketDisplay) dmWhere.addrMarket = f.marketDisplay;
-  if (dr) dmWhere.mailDate = dr;
+  const [dmRows, offlineRows, branches, vendors, paidRows, funnelRows, relRows, campaigns, groups] =
+    await Promise.all([
+      db.directMailPerformanceMonthly.findMany({
+        where: dmWhere(f),
+        select: {
+          mailMonth: true,
+          resolvedCampaignKey: true,
+          mailJobs: true,
+          deliveredJobs: true,
+          deliveredJobsWithResponse: true,
+          deliveredJobsWithQrScan: true,
+          linkedResponseEvents: true,
+          postageUsd: true,
+        },
+      }),
+      db.offlineActivityMonthly.findMany({
+        where: offlineWhere(f),
+        select: {
+          observationMonth: true,
+          sourceChannel: true,
+          resolvedCampaignKey: true,
+          metric: true,
+          metricValue: true,
+        },
+      }),
+      db.branch.findMany({
+        select: {
+          branchCode: true,
+          branchName: true,
+          marketName: true,
+          branchType: true,
+          openStatus: true,
+        },
+      }),
+      db.vendorCampaign.findMany({
+        select: {
+          sourceCampaignName: true,
+          platform: true,
+          mappingSourceSystem: true,
+          campaignStatus: true,
+          budgetAmount: true,
+          flightStart: true,
+          flightEnd: true,
+        },
+      }),
+      db.paidMediaDaily.findMany({
+        where: paidMediaWhere(f),
+        select: { campaignKey: true, spendUsd: true },
+      }),
+      db.submissionFunnelMart.findMany({
+        where: funnelWhere(f),
+        select: { campaignKey: true, submissionsWithFundedAccounts: true },
+      }),
+      db.relationshipValueMonthly.findMany({
+        where: relWhere(f),
+        select: { campaignKey: true, netRelationshipContributionUsd: true },
+      }),
+      db.campaign.findMany({ select: { campaignKey: true, campaignTitle: true } }),
+      campaignChannelGroups(),
+    ]);
 
-  const dmOrderWhere: Prisma.DirectMailOrderWhereInput = {};
-  if (f.campaign) dmOrderWhere.campaignKey = f.campaign;
-  if (dr) dmOrderWhere.dateInHome = dr;
-
-  const bbWhere: Prisma.BillboardBookingWhereInput = {};
-  if (f.campaign) bbWhere.campaignKey = f.campaign;
-  if (dr) bbWhere.endDate = dr;
-
-  const bbdWhere: Prisma.BillboardDeliveryWhereInput = {};
-  if (f.campaign) bbdWhere.campaignKey = f.campaign;
-  if (f.market && f.marketState) bbdWhere.marketCode = f.marketState;
-  if (dr) bbdWhere.weekStart = dr;
-
-  const doohOrderWhere: Prisma.DoohOrderWhereInput = {};
-  if (f.campaign) doohOrderWhere.campaignKey = f.campaign;
-
-  const doohPlayWhere: Prisma.DoohPlayWhereInput = {};
-  if (f.campaign) doohPlayWhere.campaignKey = f.campaign;
-  if (dr) doohPlayWhere.playWeek = dr;
-
-  const bplWhere: Prisma.BroadcastPlanLineWhereInput = {};
-  if (f.campaign) bplWhere.campaignKey = f.campaign;
-  if (dr) bplWhere.airEnd = dr;
-
-  const asRunWhere: Prisma.BroadcastAsRunWhereInput = { airStatus: { not: "Cancelled" } };
-  if (f.campaign) asRunWhere.campaignKey = f.campaign;
-  if (f.market && f.marketState) asRunWhere.marketCode = f.marketState;
-  if (dr) asRunWhere.actualTime = dr;
-
-  const callWhere: Prisma.CallRecordWhereInput = {};
-  if (f.campaign) callWhere.campaignKey = f.campaign;
-  if (f.market && f.marketDisplay) callWhere.market = f.marketDisplay;
-  if (dr) callWhere.callStartTime = dr;
-
-  const eventWhere: Prisma.BranchEventWhereInput = {};
-  if (f.campaign) eventWhere.campaignKey = f.campaign;
-  if (f.market) eventWhere.marketId = f.market;
-  if (dr) eventWhere.eventDate = dr;
-
-  const regWhere: Prisma.BranchRegistrationWhereInput = {};
-  if (f.campaign) regWhere.campaignKey = f.campaign;
-  if (f.market) regWhere.marketId = f.market;
-  if (dr) regWhere.registrationDate = dr;
-
-  const referralWhere: Prisma.ReferralWhereInput = {};
-  if (f.campaign) referralWhere.campaignKey = f.campaign;
-  if (f.market && f.marketDisplay) referralWhere.market = f.marketDisplay;
-  if (dr) referralWhere.createdDt = dr;
-
-  const [
-    dmRows,
-    dmOrderRows,
-    bbRows,
-    bbdRows,
-    doohOrderRows,
-    doohPlayRows,
-    bplRows,
-    asRunRows,
-    callRows,
-    eventRows,
-    regRows,
-    referralRows,
-    campaigns,
-    spendRows,
-    accountRows,
-    valueRows,
-  ] = await Promise.all([
-    db.directMailFulfillment.findMany({
-      where: dmWhere,
-      select: {
-        orderNo: true,
-        campaignKey: true,
-        mailDate: true,
-        mailStatus: true,
-        postageUsd: true,
-        qrScanned: true,
-        responded: true,
-      },
-    }),
-    db.directMailOrder.findMany({
-      where: dmOrderWhere,
-      select: { orderNo: true, campaignKey: true, estimatedCost: true },
-    }),
-    db.billboardBooking.findMany({
-      where: bbWhere,
-      select: {
-        bookingRef: true,
-        campaignKey: true,
-        vendor: true,
-        format: true,
-        marketLabel: true,
-      },
-    }),
-    db.billboardDelivery.findMany({
-      where: bbdWhere,
-      select: {
-        bookingRef: true,
-        reportedImpressions: true,
-        estimatedCost: true,
-      },
-    }),
-    db.doohOrder.findMany({
-      where: doohOrderWhere,
-      select: { orderId: true, campaignKey: true, screenNetwork: true, grossCost: true },
-    }),
-    db.doohPlay.findMany({
-      where: doohPlayWhere,
-      select: {
-        orderId: true,
-        campaignKey: true,
-        playCount: true,
-        estimatedAudience: true,
-        qrScans: true,
-      },
-    }),
-    db.broadcastPlanLine.findMany({
-      where: bplWhere,
-      select: {
-        mediaPlanLine: true,
-        campaignKey: true,
-        station: true,
-        programTier: true,
-        plannedSpots: true,
-        grossRate: true,
-      },
-    }),
-    db.broadcastAsRun.findMany({
-      where: asRunWhere,
-      select: { mediaPlanLine: true, estimatedReach: true },
-    }),
-    db.callRecord.findMany({
-      where: callWhere,
-      select: { callStartTime: true, disposition: true },
-    }),
-    db.branchEvent.findMany({
-      where: eventWhere,
-      select: {
-        eventCode: true,
-        campaignKey: true,
-        eventTitle: true,
-        eventType: true,
-        branchOrMarket: true,
-        eventDate: true,
-        budgetUsd: true,
-      },
-    }),
-    db.branchRegistration.findMany({
-      where: regWhere,
-      select: {
-        eventCode: true,
-        attendanceStatus: true,
-        appointmentBooked: true,
-      },
-    }),
-    db.referral.findMany({
-      where: referralWhere,
-      select: { createdDt: true, referralStatus: true },
-    }),
-    db.campaign.findMany({ select: { campaignKey: true, campaignTitle: true, channelGroup: true } }),
-    db.campaignSpendMonthly.findMany({
-      where: spendWhere(f),
-      select: { campaignKey: true, spendUsd: true },
-    }),
-    db.bankingAccount.findMany({
-      where: { ...accountWhere(f), fundedFlag: true },
-      select: { campaignKey: true },
-    }),
-    db.relationshipValueMart.findMany({
-      where: relationshipMartWhere(f),
-      select: { campaignKey: true, netContributionUsd: true },
-    }),
-  ]);
-
-  const campaignMap = new Map(campaigns.map((c) => [c.campaignKey, c]));
-  const titleOf = (key: string): string => campaignMap.get(key)?.campaignTitle ?? key;
+  const campaignTitle = new Map(campaigns.map((c) => [c.campaignKey, c.campaignTitle]));
+  const channelOf = (key: string): string => groups.get(key) ?? "Other";
 
   // ---------- KPIs ----------
-  const dmDelivered = dmRows.filter((r) => r.mailStatus === "Delivered").length;
-  const dmResponded = dmRows.filter((r) => r.responded).length;
-  const dmQrScanned = dmRows.filter((r) => r.qrScanned).length;
-  const connectedCalls = callRows.filter((r) => CONNECTED_DISPOSITIONS.has(r.disposition)).length;
+  const dmDelivered = sumBy(dmRows, (r) => r.deliveredJobs);
+  const dmResponseJobs = sumBy(dmRows, (r) => r.deliveredJobsWithResponse);
+  const dmQrJobs = sumBy(dmRows, (r) => r.deliveredJobsWithQrScan);
+  const billboardImpressions = offlineSum(offlineRows, "Billboard", "impressions");
+  const doohPlays = offlineSum(offlineRows, "DOOH", "plays");
+  const tvSpots = offlineSum(offlineRows, "Broadcast TV", "spots_aired");
+  const calls = offlineSum(offlineRows, "Call Center", "calls");
+  const callsConnected = offlineSum(offlineRows, "Call Center", "calls_connected");
+  const branchAttendees = offlineSum(offlineRows, "Branch Event", "attendees");
+  const referralCompleted = offlineSum(offlineRows, "Referral", "referrals_completed");
 
   const kpis: OmnichannelResponse["kpis"] = {
     dmDelivered,
-    dmResponseRate: round4(safeDiv(dmResponded, dmDelivered)),
-    qrScanRate: round4(safeDiv(dmQrScanned, dmDelivered)),
-    billboardImpressions: sumBy(bbdRows, (r) => r.reportedImpressions),
-    doohPlays: sumBy(doohPlayRows, (r) => r.playCount),
-    tvSpots: asRunRows.length,
-    tvReach: sumBy(asRunRows, (r) => r.estimatedReach),
-    calls: callRows.length,
-    connectedRate: round4(safeDiv(connectedCalls, callRows.length)),
-    branchAttendees: regRows.filter((r) => r.attendanceStatus === "Attended").length,
-    referralCompleted: referralRows.filter((r) => r.referralStatus === "Completed").length,
+    dmResponseRate: round4(safeDiv(dmResponseJobs, dmDelivered)),
+    qrScanRate: round4(safeDiv(dmQrJobs, dmDelivered)),
+    billboardImpressions,
+    doohPlays,
+    tvSpots,
+    calls,
+    connectedRate: round4(safeDiv(callsConnected, calls)),
+    branchAttendees,
+    referralCompleted,
   };
 
-  // ---------- direct mail monthly ----------
-  const dmByMonth = groupBy(dmRows, (r) => monthKey(r.mailDate));
-  const dmAxis = monthAxis(f.from, f.to, dmRows.map((r) => r.mailDate));
-  const directMailMonthly = dmAxis.map((m) => {
-    const k = monthKey(m);
-    const rows = dmByMonth.get(k) ?? [];
-    const delivered = rows.filter((r) => r.mailStatus === "Delivered").length;
-    const responses = rows.filter((r) => r.responded).length;
-    const qrScans = rows.filter((r) => r.qrScanned).length;
-    return {
-      month: k,
-      jobs: new Set(rows.map((r) => r.orderNo)).size,
-      delivered,
-      responses,
-      qrScans,
-      responseRate: round4(safeDiv(responses, delivered)),
-      postage: round2(sumBy(rows, (r) => r.postageUsd)),
-    };
-  });
-
-  // ---------- direct mail campaigns ----------
-  const dmOrdersByCmp = groupBy(dmOrderRows, (r) => r.campaignKey);
-  const dmByCmp = groupBy(dmRows, (r) => r.campaignKey);
-  const dmCampaignKeys = new Set([...dmByCmp.keys(), ...dmOrdersByCmp.keys()]);
-  const directMailCampaigns = Array.from(dmCampaignKeys)
-    .map((key) => {
-      const rows = dmByCmp.get(key) ?? [];
-      const orders = dmOrdersByCmp.get(key) ?? [];
-      const delivered = rows.filter((r) => r.mailStatus === "Delivered").length;
-      const responses = rows.filter((r) => r.responded).length;
-      const qrScans = rows.filter((r) => r.qrScanned).length;
-      const cost = sumBy(orders, (r) => r.estimatedCost);
+  // ---------- direct mail ----------
+  const directMailMonthly = Array.from(groupBy(dmRows, (r) => monthKey(r.mailMonth)).entries())
+    .map(([month, rows]) => {
+      const delivered = sumBy(rows, (r) => r.deliveredJobs);
+      const responses = sumBy(rows, (r) => r.linkedResponseEvents);
       return {
-        campaignKey: key,
-        campaignTitle: titleOf(key),
-        jobs: orders.length,
+        month,
+        jobs: sumBy(rows, (r) => r.mailJobs),
+        delivered,
+        responses,
+        qrScans: sumBy(rows, (r) => r.deliveredJobsWithQrScan),
+        responseRate: round4(safeDiv(responses, delivered)),
+        postage: round2(sumBy(rows, (r) => r.postageUsd)),
+      };
+    })
+    .sort((a, b) => a.month.localeCompare(b.month));
+
+  const dmByCampaign = new Map<string, typeof dmRows>();
+  for (const r of dmRows) {
+    if (r.resolvedCampaignKey === null) continue;
+    const list = dmByCampaign.get(r.resolvedCampaignKey);
+    if (list) list.push(r);
+    else dmByCampaign.set(r.resolvedCampaignKey, [r]);
+  }
+  const directMailCampaigns = Array.from(dmByCampaign.entries())
+    .map(([campaignKey, rows]) => {
+      const delivered = sumBy(rows, (r) => r.deliveredJobs);
+      const responses = sumBy(rows, (r) => r.linkedResponseEvents);
+      const cost = sumBy(rows, (r) => r.postageUsd);
+      return {
+        campaignKey,
+        campaignTitle: campaignTitle.get(campaignKey) ?? campaignKey,
+        jobs: sumBy(rows, (r) => r.mailJobs),
         delivered,
         responses,
         responseRate: round4(safeDiv(responses, delivered)),
-        qrRate: round4(safeDiv(qrScans, delivered)),
+        qrRate: round4(safeDiv(sumBy(rows, (r) => r.deliveredJobsWithQrScan), delivered)),
         cost: round2(cost),
         costPerResponse: round2(safeDiv(cost, responses)),
       };
     })
     .sort((a, b) => b.responses - a.responses);
 
-  // ---------- billboards ----------
-  const bbdByBooking = groupBy(bbdRows, (r) => r.bookingRef);
-  const billboards = bbRows
-    .map((b) => {
-      const rows = bbdByBooking.get(b.bookingRef) ?? [];
-      const impressions = sumBy(rows, (r) => r.reportedImpressions);
-      const cost = sumBy(rows, (r) => r.estimatedCost);
+  // ---------- offline channel activity ----------
+  const activityRows = offlineRows.filter((r) =>
+    ACTIVITY_PAIRS.has(`${r.sourceChannel}|${r.metric}`)
+  );
+  const channelActivity = Array.from(
+    groupBy(activityRows, (r) => `${r.sourceChannel}|${r.metric}`).entries()
+  )
+    .map(([pairKey, rows]) => {
+      const [channel, metric] = pairKey.split("|");
+      const monthlyMap = new Map<string, number>();
+      for (const r of rows) bump(monthlyMap, monthKey(r.observationMonth), r.metricValue);
+      const monthly = Array.from(monthlyMap.entries())
+        .map(([month, value]) => ({ month, value }))
+        .sort((a, b) => a.month.localeCompare(b.month));
+      return { channel, metric, monthly };
+    })
+    .sort((a, b) => a.channel.localeCompare(b.channel) || a.metric.localeCompare(b.metric));
+
+  // ---------- offline by campaign (top 12 by peak metric value) ----------
+  const offByCampaignChannel = new Map<string, { campaignKey: string; channel: string; rows: OfflineRow[] }>();
+  for (const r of offlineRows) {
+    if (r.resolvedCampaignKey === null) continue;
+    const key = `${r.resolvedCampaignKey}|${r.sourceChannel}`;
+    const entry = offByCampaignChannel.get(key);
+    if (entry) entry.rows.push(r);
+    else offByCampaignChannel.set(key, { campaignKey: r.resolvedCampaignKey, channel: r.sourceChannel, rows: [r] });
+  }
+  const offlineByCampaign = Array.from(offByCampaignChannel.values())
+    .map((entry) => {
+      const metricMap = new Map<string, number>();
+      for (const r of entry.rows) bump(metricMap, r.metric, r.metricValue);
+      const metrics = Array.from(metricMap.entries())
+        .map(([metric, value]) => ({ metric, value }))
+        .sort((a, b) => a.metric.localeCompare(b.metric));
+      const maxValue = metrics.reduce((m, x) => Math.max(m, x.value), 0);
       return {
-        campaignKey: b.campaignKey,
-        campaignTitle: titleOf(b.campaignKey),
-        market: b.marketLabel,
-        vendor: b.vendor,
-        format: b.format,
-        weeks: rows.length,
-        impressions,
-        cost: round2(cost),
-        cpm: round2(safeDiv(cost, impressions) * 1000),
+        campaignKey: entry.campaignKey,
+        campaignTitle: campaignTitle.get(entry.campaignKey) ?? entry.campaignKey,
+        channel: entry.channel,
+        metrics,
+        maxValue,
       };
     })
-    .filter((b) => b.weeks > 0)
-    .sort((a, b) => b.impressions - a.impressions);
+    .sort((a, b) => b.maxValue - a.maxValue)
+    .slice(0, 12)
+    .map((entry) => ({
+      campaignKey: entry.campaignKey,
+      campaignTitle: entry.campaignTitle,
+      channel: entry.channel,
+      metrics: entry.metrics,
+    }));
 
-  // ---------- DOOH ----------
-  const doohOrderMap = new Map(doohOrderRows.map((o) => [o.orderId, o]));
-  const playsByOrder = groupBy(doohPlayRows, (r) => r.orderId);
-  const dooh = Array.from(playsByOrder.entries())
-    .map(([orderId, rows]) => {
-      const order = doohOrderMap.get(orderId);
-      const campaignKey = order?.campaignKey ?? rows[0].campaignKey;
-      return {
-        campaignKey,
-        campaignTitle: titleOf(campaignKey),
-        network: order?.screenNetwork ?? "Unknown",
-        plays: sumBy(rows, (r) => r.playCount),
-        audience: sumBy(rows, (r) => r.estimatedAudience),
-        qrScans: sumBy(rows, (r) => r.qrScans),
-        cost: round2(order?.grossCost ?? 0),
-      };
-    })
-    .sort((a, b) => b.plays - a.plays);
+  // ---------- call center ----------
+  const callRows = offlineRows.filter((r) => r.sourceChannel === "Call Center");
+  const callsMonthly = Array.from(groupBy(callRows, (r) => monthKey(r.observationMonth)).entries())
+    .map(([month, rows]) => ({
+      month,
+      calls: sumBy(rows.filter((r) => r.metric === "calls"), (r) => r.metricValue),
+      connected: sumBy(rows.filter((r) => r.metric === "calls_connected"), (r) => r.metricValue),
+      converted: sumBy(rows.filter((r) => r.metric === "calls_converted"), (r) => r.metricValue),
+    }))
+    .sort((a, b) => a.month.localeCompare(b.month));
 
-  // ---------- broadcast ----------
-  const asRunByLine = groupBy(asRunRows, (r) => r.mediaPlanLine);
-  const bplByGroup = groupBy(bplRows, (r) => `${r.campaignKey}||${r.station}||${r.programTier}`);
-  const broadcast = Array.from(bplByGroup.entries())
-    .map(([, lines]) => {
-      const first = lines[0];
-      const airedRows = lines.flatMap((l) => asRunByLine.get(l.mediaPlanLine) ?? []);
-      const reach = sumBy(airedRows, (r) => r.estimatedReach);
-      const cost = sumBy(lines, (l) => l.plannedSpots * l.grossRate);
-      return {
-        campaignKey: first.campaignKey,
-        campaignTitle: titleOf(first.campaignKey),
-        station: first.station,
-        tier: first.programTier,
-        spots: sumBy(lines, (l) => l.plannedSpots),
-        aired: airedRows.length,
-        reach,
-        cost: round2(cost),
-        costPerThousand: round2(safeDiv(cost, reach) * 1000),
-      };
-    })
-    .sort((a, b) => b.reach - a.reach);
+  // ---------- branch directory (no filters) ----------
+  const branchDirectory = branches
+    .map((b) => ({
+      branchCode: b.branchCode,
+      branchName: b.branchName,
+      market: b.marketName,
+      type: b.branchType,
+      status: b.openStatus,
+    }))
+    .sort((a, b) => a.branchCode.localeCompare(b.branchCode));
 
-  // ---------- calls ----------
-  const callsByMonth = groupBy(callRows, (r) => monthKey(r.callStartTime));
-  const callAxis = monthAxis(f.from, f.to, callRows.map((r) => r.callStartTime));
-  const callsMonthly = callAxis.map((m) => {
-    const k = monthKey(m);
-    const rows = callsByMonth.get(k) ?? [];
-    return {
-      month: k,
-      calls: rows.length,
-      connected: rows.filter((r) => CONNECTED_DISPOSITIONS.has(r.disposition)).length,
-      converted: rows.filter((r) => r.disposition === "Converted").length,
-    };
-  });
+  // ---------- vendor campaigns (top 30 by budget) ----------
+  const vendorCampaigns = [...vendors]
+    .sort((a, b) => b.budgetAmount - a.budgetAmount)
+    .slice(0, 30)
+    .map((v) => ({
+      campaign: v.sourceCampaignName,
+      platform: v.platform,
+      vendorSystem: v.mappingSourceSystem,
+      status: v.campaignStatus,
+      budget: round2(v.budgetAmount),
+      flight: `${monthKey(v.flightStart)} – ${monthKey(v.flightEnd)}`,
+    }));
 
-  const dispCounts = new Map<string, number>();
-  for (const r of callRows) bump(dispCounts, r.disposition, 1);
-  const callDispositions = Array.from(dispCounts.entries())
-    .map(([disposition, count]) => ({ disposition, count }))
-    .sort((a, b) => b.count - a.count);
-
-  // ---------- branch events ----------
-  const regByEvent = groupBy(regRows, (r) => r.eventCode);
-  const branchEvents = eventRows
-    .map((e) => {
-      const regs = regByEvent.get(e.eventCode) ?? [];
-      return {
-        eventCode: e.eventCode,
-        title: e.eventTitle,
-        type: e.eventType,
-        market: e.branchOrMarket,
-        date: dateKey(e.eventDate),
-        registrations: regs.length,
-        attended: regs.filter((r) => r.attendanceStatus === "Attended").length,
-        appointments: regs.filter((r) => r.appointmentBooked).length,
-        budget: round2(e.budgetUsd),
-      };
-    })
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.eventCode < b.eventCode ? -1 : 1));
-
-  // ---------- referrals ----------
-  const refByMonth = groupBy(referralRows, (r) => monthKey(r.createdDt));
-  const refAxis = monthAxis(f.from, f.to, referralRows.map((r) => r.createdDt));
-  const referrals = refAxis.map((m) => {
-    const k = monthKey(m);
-    const rows = refByMonth.get(k) ?? [];
-    return {
-      month: k,
-      completed: rows.filter((r) => r.referralStatus === "Completed").length,
-      pending: rows.filter((r) => r.referralStatus === "Pending").length,
-      expired: rows.filter((r) => r.referralStatus === "Expired").length,
-      rejected: rows.filter((r) => r.referralStatus === "Rejected").length,
-    };
-  });
-
-  // ---------- channel compare ----------
+  // ---------- channel comparison ----------
   const spendByChannel = new Map<string, number>();
-  for (const r of spendRows) {
-    const ch = CHANNEL_MAP[campaignMap.get(r.campaignKey)?.channelGroup ?? ""];
-    if (ch) bump(spendByChannel, ch, r.spendUsd);
-  }
+  for (const r of paidRows) bump(spendByChannel, channelOf(r.campaignKey), r.spendUsd);
+  bump(spendByChannel, "Direct Mail", sumBy(dmRows, (r) => r.postageUsd));
+
   const fundedByChannel = new Map<string, number>();
-  for (const r of accountRows) {
-    if (!r.campaignKey) continue;
-    const ch = CHANNEL_MAP[campaignMap.get(r.campaignKey)?.channelGroup ?? ""];
-    if (ch) bump(fundedByChannel, ch, 1);
+  for (const r of funnelRows) {
+    if (r.campaignKey === "UNATTRIBUTED") continue;
+    bump(fundedByChannel, channelOf(r.campaignKey), r.submissionsWithFundedAccounts);
   }
+
   const contribByChannel = new Map<string, number>();
-  for (const r of valueRows) {
-    const ch = CHANNEL_MAP[campaignMap.get(r.campaignKey)?.channelGroup ?? ""];
-    if (ch) bump(contribByChannel, ch, r.netContributionUsd);
-  }
-  const channelCompare = COMPARE_CHANNELS.map((channel) => {
-    const spend = spendByChannel.get(channel) ?? 0;
-    const funded = fundedByChannel.get(channel) ?? 0;
-    return {
-      channel,
-      spend: round2(spend),
-      fundedAccounts: funded,
-      cac: round2(safeDiv(spend, funded)),
-      contribution: round2(contribByChannel.get(channel) ?? 0),
-    };
-  });
+  for (const r of relRows) bump(contribByChannel, channelOf(r.campaignKey), r.netRelationshipContributionUsd);
+
+  const channelCompare = Array.from(
+    new Set([...spendByChannel.keys(), ...fundedByChannel.keys(), ...contribByChannel.keys()])
+  )
+    .map((channel) => {
+      const spend = spendByChannel.get(channel) ?? 0;
+      const fundedAccounts = fundedByChannel.get(channel) ?? 0;
+      return {
+        channel,
+        spend: round2(spend),
+        fundedAccounts,
+        cac: round2(safeDiv(spend, fundedAccounts)),
+        contribution: round2(contribByChannel.get(channel) ?? 0),
+      };
+    })
+    .sort((a, b) => b.spend - a.spend);
 
   const res: OmnichannelResponse = {
     kpis,
     directMailMonthly,
     directMailCampaigns,
-    billboards,
-    dooh,
-    broadcast,
+    channelActivity,
+    offlineByCampaign,
     callsMonthly,
-    callDispositions,
-    branchEvents,
-    referrals,
+    branchDirectory,
+    vendorCampaigns,
     channelCompare,
   };
   return NextResponse.json(res);

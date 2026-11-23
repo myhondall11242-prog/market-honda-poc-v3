@@ -77,10 +77,10 @@ export function ContributionTab() {
     <div className="space-y-4">
       {/* KPI row */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <KpiCard label="Net Contribution" value={fmtCurrency(k?.netContribution, { compact: true })} icon={DollarSign} loading={isLoading} accent="teal" description="interest + fees, net" />
+        <KpiCard label="Net Contribution" value={fmtCurrency(k?.netContribution, { compact: true })} icon={DollarSign} loading={isLoading} accent="teal" description="interest + non-interest, net" />
         <KpiCard label="Per Customer" value={fmtCurrency(k?.perCustomer)} icon={User} loading={isLoading} accent="cyan" description="contribution / funded account" />
         <KpiCard label="Interest Income" value={fmtCurrency(k?.interestIncome, { compact: true })} icon={Percent} loading={isLoading} accent="amber" description="accrued in range" />
-        <KpiCard label="Fee Income" value={fmtCurrency(k?.feeIncome, { compact: true })} icon={Receipt} loading={isLoading} accent="violet" description="accrued in range" />
+        <KpiCard label="Non-Interest Income" value={fmtCurrency(k?.otherIncome, { compact: true })} icon={Receipt} loading={isLoading} accent="violet" description="fees and other income, accrued" />
         {isLoading ? (
           <Card>
             <CardContent className="p-4">
@@ -114,7 +114,7 @@ export function ContributionTab() {
 
       {/* Monthly contribution + payback */}
       <div className="grid gap-4 xl:grid-cols-3">
-        <ChartCard title="Monthly contribution" subtitle="Interest and fee income with net contribution trend" className="xl:col-span-2" loading={isLoading}>
+        <ChartCard title="Monthly contribution" subtitle="Interest and non-interest income with net contribution trend" className="xl:col-span-2" loading={isLoading}>
           {data?.monthly?.length ? (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
@@ -125,7 +125,7 @@ export function ContributionTab() {
                   <Tooltip content={<ChartTooltip valueFormatter={(v) => fmtCurrency(v, { compact: true })} labelFormatter={(l) => fmtMonth(String(l))} />} cursor={{ fill: "rgba(148,163,184,0.08)" }} />
                   <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={7} />
                   <Bar dataKey="interest" name="Interest income" fill={CHART_COLORS[0]} radius={[3, 3, 0, 0]} maxBarSize={18} />
-                  <Bar dataKey="fees" name="Fee income" fill={CHART_COLORS[1]} radius={[3, 3, 0, 0]} maxBarSize={18} />
+                  <Bar dataKey="other" name="Non-interest income" fill={CHART_COLORS[1]} radius={[3, 3, 0, 0]} maxBarSize={18} />
                   <Line dataKey="net" name="Net contribution" stroke={CHART_COLORS[3]} strokeWidth={2.5} dot={false} />
                 </ComposedChart>
               </ResponsiveContainer>

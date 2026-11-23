@@ -144,12 +144,12 @@ export function SchemaTab() {
               <p className="text-sm font-semibold text-slate-900">Gold sample data package</p>
               <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-slate-600">
                 Every materialized gold table behind this app —{" "}
-                <span className="font-semibold text-slate-800 tabular-nums">{exportList ? fmtNumber(exportList.count) : "60"} tables</span>{" "}
+                <span className="font-semibold text-slate-800 tabular-nums">{exportList ? fmtNumber(exportList.count) : "39"} tables</span>{" "}
                 /{" "}
                 <span className="font-semibold text-slate-800 tabular-nums">
-                  {exportList ? fmtNumber(exportList.totalRows) : "151,750"} sample rows
+                  {exportList ? fmtNumber(exportList.totalRows) : "26,854"} sample rows
                 </span>{" "}
-                as CSV — plus your original gold schema (99 tables / 1,403 columns), a machine-readable manifest
+                as CSV — plus your original gold_business schema (39 tables / 468 columns), a machine-readable manifest
                 and a README documenting grains, conventions and the use-case-to-table mapping. Swap in production
                 extracts with the same columns; no app changes required.
               </p>

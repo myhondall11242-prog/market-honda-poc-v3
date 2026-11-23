@@ -1,12 +1,12 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 import { useAnalyticsQuery } from "@/lib/api";
 import type { GovernanceResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
 import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
-import { fmtCurrency, fmtNumber, fmtPct, safeDiv } from "@/lib/format";
+import { fmtCurrency, fmtNumber, fmtPct, fmtDate, safeDiv } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from "@/components/ui/progress";
@@ -67,7 +67,7 @@ export function GovernanceTab() {
   const { data, isLoading } = useAnalyticsQuery<GovernanceResponse>("governance", { withFilters: false });
 
   const crosswalk = data?.crosswalk;
-  const resolutionRate = crosswalk ? safeDiv(crosswalk.approved, crosswalk.total) : 0;
+  const resolutionRate = crosswalk ? safeDiv(crosswalk.resolved, crosswalk.total) : 0;
   const pendingRows = data?.unresolved?.reduce((sum, u) => sum + u.affectedRows, 0) ?? 0;
   const resolvedRows = data?.resolutionStatus?.filter((r) => r.status.toLowerCase() === "resolved").reduce((sum, r) => sum + r.rows, 0) ?? 0;
   const proposedRows = data?.resolutionStatus?.filter((r) => r.status.toLowerCase() === "proposed").reduce((sum, r) => sum + r.rows, 0) ?? 0;
@@ -78,10 +78,10 @@ export function GovernanceTab() {
   const sourceCols: Column<GovernanceResponse["crosswalk"]["bySource"][number]>[] = [
     { key: "sourceSystem", header: "Source System", cell: (r) => <span className="font-medium text-slate-700">{r.sourceSystem}</span> },
     { key: "rows", header: "Rows", align: "right", cell: (r) => fmtNumber(r.rows, { compact: true }), sortValue: (r) => r.rows },
-    { key: "approved", header: "Approved Mappings", align: "right", cell: (r) => fmtNumber(r.approved), sortValue: (r) => r.approved },
+    { key: "resolved", header: "Resolved Mappings", align: "right", cell: (r) => fmtNumber(r.resolved), sortValue: (r) => r.resolved },
     {
-      key: "approvedPct", header: "Approved %", align: "right", cell: (r) => {
-        const pct = safeDiv(r.approved, r.rows);
+      key: "resolvedPct", header: "Resolved %", align: "right", cell: (r) => {
+        const pct = safeDiv(r.resolved, r.rows);
         return (
           <div className="flex items-center justify-end gap-2">
             <Progress value={pct * 100} className="h-1.5 w-14" />
@@ -91,7 +91,7 @@ export function GovernanceTab() {
           </div>
         );
       },
-      sortValue: (r) => safeDiv(r.approved, r.rows),
+      sortValue: (r) => safeDiv(r.resolved, r.rows),
     },
   ];
 
@@ -131,20 +131,36 @@ export function GovernanceTab() {
     { key: "spend", header: "Spend", align: "right", cell: (r) => fmtCurrency(r.spend, { compact: true }), sortValue: (r) => r.spend },
   ];
 
+  const coverageCols: Column<GovernanceResponse["coverage"][number]>[] = [
+    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-slate-700">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "months", header: "Months Covered", align: "right", cell: (r) => fmtNumber(r.months), sortValue: (r) => r.months },
+    { key: "sourceRows", header: "Source Rows", align: "right", cell: (r) => fmtNumber(r.sourceRows, { compact: true }), sortValue: (r) => r.sourceRows },
+    { key: "distinctCampaigns", header: "Distinct Campaigns", align: "right", cell: (r) => fmtNumber(r.distinctCampaigns), sortValue: (r) => r.distinctCampaigns },
+    { key: "spend", header: "Attributed Spend", align: "right", cell: (r) => fmtCurrency(r.spend, { compact: true }), sortValue: (r) => r.spend },
+  ];
+
   const kpiDictCols: Column<GovernanceResponse["kpiDictionary"][number]>[] = [
     { key: "kpi", header: "KPI", sortable: false, width: "22%", cell: (r) => <span className="font-medium text-slate-700">{r.kpi}</span> },
     { key: "definition", header: "Definition", sortable: false, cell: (r) => <span className="block max-w-[560px] leading-snug whitespace-normal text-slate-600">{r.definition}</span> },
     { key: "useCases", header: "Use Cases", sortable: false, cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.useCases}</span> },
   ];
 
-  const coverageDefault = data?.coverage?.[0]?.dqTable;
+  const fxLatest = useMemo(() => {
+    const latest = new Map<string, GovernanceResponse["fxRates"][number]>();
+    for (const rate of data?.fxRates ?? []) {
+      const cur = latest.get(rate.pair);
+      if (!cur || rate.date > cur.date) latest.set(rate.pair, rate);
+    }
+    return [...latest.values()].sort((a, b) => a.pair.localeCompare(b.pair));
+  }, [data?.fxRates]);
+
   const useCaseDefault = data?.useCaseMap?.[0]?.useCase;
 
   return (
     <div className="space-y-4">
       {/* KPI row */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiCard label="Resolution Rate" value={fmtPct(resolutionRate)} icon={GitMerge} loading={isLoading} accent="teal" description="crosswalk mappings approved" />
+        <KpiCard label="Resolution Rate" value={fmtPct(resolutionRate)} icon={GitMerge} loading={isLoading} accent="teal" description="crosswalk mappings resolved" />
         <KpiCard label="Pending Source Links" value={fmtNumber(pendingRows, { compact: true })} icon={Link2} loading={isLoading} accent="amber" description={`${fmtNumber(data?.unresolved?.length ?? 0)} unresolved tokens`} />
         <KpiCard label="Reconciliation Rate" value={fmtPct(reconciliationRate)} icon={CheckCheck} loading={isLoading} accent="violet" description="source rows resolved vs proposed" />
         <KpiCard label="Acceptance Checks Passed" value={`${fmtNumber(passedChecks)} / ${fmtNumber(totalChecks)}`} icon={ShieldCheck} loading={isLoading} accent="cyan" description="contract checks green" />
@@ -212,7 +228,7 @@ export function GovernanceTab() {
 
         <ChartCard
           title="Unresolved campaign tokens"
-          subtitle="Source campaign tokens still awaiting an approved mapping"
+          subtitle="Source campaign tokens still awaiting crosswalk resolution"
           loading={isLoading}
           noPadding
           contentClassName="px-4 pb-4 pt-1"
@@ -230,59 +246,43 @@ export function GovernanceTab() {
         </ChartCard>
       </div>
 
-      {/* Source coverage contracts */}
-      <ChartCard
-        title="Source coverage contracts"
-        subtitle="Per-source contracts binding bronze extracts to gold tables, use cases and content hash"
-        loading={isLoading}
-        noPadding
-        contentClassName="px-2 pb-2 pt-1"
-      >
-        {data?.coverage?.length ? (
-          <div className="max-h-96 overflow-y-auto scrollbar-thin pr-1">
-            <Accordion type="multiple" defaultValue={coverageDefault ? [coverageDefault] : []} className="px-2">
-              {data.coverage.map((c) => (
-                <AccordionItem key={c.dqTable} value={c.dqTable}>
-                  <AccordionTrigger className="px-3 hover:no-underline">
-                    <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pr-3">
-                      <span className="truncate font-mono text-xs font-semibold text-teal-700">{c.dqTable}</span>
-                      <Badge variant="outline" className="shrink-0 border-slate-200 bg-slate-50 text-[10px] text-slate-500 tabular-nums">
-                        {fmtNumber(c.dqRows, { compact: true })} rows
-                      </Badge>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="px-3 pb-4">
-                    <div className="grid gap-3 lg:grid-cols-[1.2fr_1fr_auto]">
-                      <div>
-                        <p className="text-[10px] font-semibold tracking-[0.1em] text-slate-400 uppercase">Gold tables served</p>
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {c.goldTables.map((t) => (
-                            <span key={t} className="rounded border border-teal-200 bg-teal-50 px-1.5 py-0.5 font-mono text-[10px] text-teal-700">{t}</span>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-semibold tracking-[0.1em] text-slate-400 uppercase">Use cases</p>
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {c.useCases.map((u) => (
-                            <span key={u} className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600">{u}</span>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-semibold tracking-[0.1em] text-slate-400 uppercase">Contract SHA</p>
-                        <p className="mt-1.5 font-mono text-[10.5px] text-slate-500" title={c.sha}>{c.sha ? `${c.sha.slice(0, 12)}…` : "-"}</p>
-                      </div>
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
+      {/* Attribution coverage by platform + FX rates */}
+      <div className="grid gap-4 xl:grid-cols-3">
+        <ChartCard
+          className="xl:col-span-2"
+          title="Attribution coverage by platform"
+          subtitle="Months covered, source rows, distinct campaigns and attributed spend per platform"
+          loading={isLoading}
+          noPadding
+          contentClassName="px-4 pb-4 pt-1"
+        >
+          <DataTable
+            columns={coverageCols}
+            rows={data?.coverage ?? []}
+            loading={isLoading}
+            maxHeight="max-h-96"
+            dense
+            rowKey={(r) => r.platform}
+            emptyMessage="No coverage data registered"
+          />
+        </ChartCard>
+
+        <ChartCard title="FX rates" subtitle="Latest reference rate per currency pair" loading={isLoading}>
+          {fxLatest.length ? (
+            <div className="grid grid-cols-2 gap-2 py-1 sm:grid-cols-3 xl:grid-cols-2">
+              {fxLatest.map((fx) => (
+                <div key={fx.pair} className="rounded-lg border border-slate-100 bg-slate-50/60 p-2.5">
+                  <p className="font-mono text-[11px] font-semibold text-teal-700">{fx.pair}</p>
+                  <p className="mt-1 text-sm font-semibold text-slate-800 tabular-nums">{fx.rate.toFixed(4)}</p>
+                  <p className="mt-0.5 text-[10px] text-slate-400">as of {fmtDate(fx.date)}</p>
+                </div>
               ))}
-            </Accordion>
-          </div>
-        ) : (
-          <EmptyState message="No coverage contracts registered" />
-        )}
-      </ChartCard>
+            </div>
+          ) : (
+            <EmptyState message="No FX rates registered" />
+          )}
+        </ChartCard>
+      </div>
 
       {/* Acceptance checks + attribution coverage */}
       <div className="grid gap-4 xl:grid-cols-2">

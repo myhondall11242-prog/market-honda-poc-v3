@@ -1,15 +1,20 @@
+// ============================================================
+// GET /api/campaigns — dim_campaign roster enriched with paid,
+// funnel and relationship-value metrics per campaign, monthly
+// trend and channel summary. (CampaignsResponse contract)
+//
+// Row list filters: campaign + product. Market/platform/segment
+// filters only affect metric aggregation (via the where builders).
+// ============================================================
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { CampaignsResponse } from "@/lib/api-types";
 import {
   parseFilters,
-  spendWhere,
-  deliveryWhere,
-  submissionWhere,
-  leadWhere,
-  applicationWhere,
-  accountWhere,
-  relationshipMartWhere,
+  paidMediaWhere,
+  funnelWhere,
+  relWhere,
+  campaignChannelGroups,
 } from "@/lib/server/filters";
 import {
   dateKey,
@@ -28,68 +33,72 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const f = await parseFilters(req);
 
-  const [campaigns, products, spendRows, deliveryRows, subRows, leadRows, appRows, accountRows, martRows] =
-    await Promise.all([
-      db.campaign.findMany({ orderBy: { campaignKey: "asc" } }),
-      db.product.findMany({ select: { productId: true, productName: true } }),
-      db.campaignSpendMonthly.findMany({
-        where: spendWhere(f),
-        select: { campaignKey: true, spendMonth: true, spendUsd: true },
-      }),
-      db.paidAdDeliveryDaily.findMany({
-        where: deliveryWhere(f),
-        select: { campaignKey: true, impressions: true, linkClicks: true },
-      }),
-      db.paidSubmission.findMany({
-        where: submissionWhere(f),
-        select: { campaignKey: true },
-      }),
-      db.crmLead.findMany({ where: leadWhere(f), select: { campaignKey: true } }),
-      db.bankingApplication.findMany({
-        where: applicationWhere(f),
-        select: { campaignKey: true },
-      }),
-      db.bankingAccount.findMany({
-        where: { ...accountWhere(f), fundedFlag: true },
-        select: { campaignKey: true, openedDate: true },
-      }),
-      db.relationshipValueMart.findMany({
-        where: relationshipMartWhere(f),
-        select: { campaignKey: true, valueMonth: true, netContributionUsd: true },
-      }),
-    ]);
+  const campaignWhere: { campaignKey?: string; productId?: string } = {};
+  if (f.campaign) campaignWhere.campaignKey = f.campaign;
+  if (f.product) campaignWhere.productId = f.product;
 
+  const [campaigns, products, paidRows, funnelRows, relRows] = await Promise.all([
+    db.campaign.findMany({ where: campaignWhere, orderBy: { campaignKey: "asc" } }),
+    db.product.findMany({ select: { productId: true, productName: true } }),
+    db.paidMediaDaily.findMany({
+      where: paidMediaWhere(f),
+      select: {
+        campaignKey: true,
+        reportDate: true,
+        spendUsd: true,
+        impressions: true,
+        linkClicks: true,
+      },
+    }),
+    db.submissionFunnelMart.findMany({
+      where: funnelWhere(f),
+      select: {
+        campaignKey: true,
+        submissionMonth: true,
+        submissions: true,
+        submissionsWithLeads: true,
+        submissionsWithApplications: true,
+        submissionsWithFundedAccounts: true,
+      },
+    }),
+    db.relationshipValueMonthly.findMany({
+      where: relWhere(f),
+      select: { campaignKey: true, valueMonth: true, netRelationshipContributionUsd: true },
+    }),
+  ]);
+
+  const groups = await campaignChannelGroups();
   const productMap = new Map(products.map((p) => [p.productId, p.productName]));
 
+  // ---------- per-campaign + monthly aggregates ----------
   const spendByCmp = new Map<string, number>();
   const spendM = new Map<string, number>();
-  for (const r of spendRows) {
-    bump(spendByCmp, r.campaignKey, r.spendUsd);
-    bump(spendM, monthKey(r.spendMonth), r.spendUsd);
-  }
   const imprByCmp = new Map<string, number>();
   const clicksByCmp = new Map<string, number>();
-  for (const r of deliveryRows) {
+  for (const r of paidRows) {
+    bump(spendByCmp, r.campaignKey, r.spendUsd);
+    bump(spendM, monthKey(r.reportDate), r.spendUsd);
     bump(imprByCmp, r.campaignKey, r.impressions);
     bump(clicksByCmp, r.campaignKey, r.linkClicks);
   }
   const subsByCmp = new Map<string, number>();
-  for (const r of subRows) if (r.campaignKey) bump(subsByCmp, r.campaignKey, 1);
   const leadsByCmp = new Map<string, number>();
-  for (const r of leadRows) if (r.campaignKey) bump(leadsByCmp, r.campaignKey, 1);
   const appsByCmp = new Map<string, number>();
-  for (const r of appRows) if (r.campaignKey) bump(appsByCmp, r.campaignKey, 1);
   const fundedByCmp = new Map<string, number>();
   const fundedM = new Map<string, number>();
-  for (const r of accountRows) {
-    if (r.campaignKey) bump(fundedByCmp, r.campaignKey, 1);
-    bump(fundedM, monthKey(r.openedDate), 1);
+  for (const r of funnelRows) {
+    bump(fundedM, monthKey(r.submissionMonth), r.submissionsWithFundedAccounts);
+    if (r.campaignKey === "UNATTRIBUTED") continue; // sentinel rows are not campaigns
+    bump(subsByCmp, r.campaignKey, r.submissions);
+    bump(leadsByCmp, r.campaignKey, r.submissionsWithLeads);
+    bump(appsByCmp, r.campaignKey, r.submissionsWithApplications);
+    bump(fundedByCmp, r.campaignKey, r.submissionsWithFundedAccounts);
   }
   const contribByCmp = new Map<string, number>();
   const contribM = new Map<string, number>();
-  for (const r of martRows) {
-    bump(contribByCmp, r.campaignKey, r.netContributionUsd);
-    bump(contribM, monthKey(r.valueMonth), r.netContributionUsd);
+  for (const r of relRows) {
+    bump(contribByCmp, r.campaignKey, r.netRelationshipContributionUsd);
+    bump(contribM, monthKey(r.valueMonth), r.netRelationshipContributionUsd);
   }
 
   const rows = campaigns.map((c) => {
@@ -101,13 +110,13 @@ export async function GET(req: Request) {
     return {
       campaignKey: c.campaignKey,
       campaignTitle: c.campaignTitle,
-      channelGroup: c.channelGroup,
+      channelGroup: groups.get(c.campaignKey) ?? "Paid Digital",
       initiativeType: c.initiativeType,
-      product: productMap.get(c.productCd) ?? c.productCd,
+      product: productMap.get(c.productId) ?? c.productId,
       status: c.approvalStatus,
-      budget: round2(c.plannedBudget),
+      budget: round2(c.plannedBudgetNew),
       spend: round2(spend),
-      budgetPct: round4(safeDiv(spend, c.plannedBudget)),
+      budgetPct: round4(safeDiv(spend, c.plannedBudgetNew)),
       impressions,
       clicks,
       ctr: round4(safeDiv(clicks, impressions)),
@@ -123,21 +132,22 @@ export async function GET(req: Request) {
     };
   });
 
-  const scatter = rows.map((r) => ({
-    campaignKey: r.campaignKey,
-    campaignTitle: r.campaignTitle,
-    spend: r.spend,
-    fundedAccounts: r.fundedAccounts,
-    cac: r.cac,
-    roi: r.roi,
-  }));
+  const scatter = rows
+    .filter((r) => r.spend > 0)
+    .map((r) => ({
+      campaignKey: r.campaignKey,
+      campaignTitle: r.campaignTitle,
+      spend: r.spend,
+      fundedAccounts: r.fundedAccounts,
+      cac: r.cac,
+      roi: r.roi,
+    }));
 
-  const dataMonths = [
-    ...spendRows.map((r) => r.spendMonth),
-    ...accountRows.map((r) => r.openedDate),
-    ...martRows.map((r) => r.valueMonth),
-  ];
-  const axis = monthAxis(f.from, f.to, dataMonths);
+  const axis = monthAxis(f.from, f.to, [
+    ...paidRows.map((r) => r.reportDate),
+    ...funnelRows.map((r) => r.submissionMonth),
+    ...relRows.map((r) => r.valueMonth),
+  ]);
   const monthly = axis.map((m) => {
     const k = monthKey(m);
     return {
