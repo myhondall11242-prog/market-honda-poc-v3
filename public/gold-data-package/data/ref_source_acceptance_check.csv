@@ -1,0 +1,27 @@
+checkId,acceptanceCriterion,observedResult,expectedResult,status
+AC-01,Paid platform spend vs vendor invoice variance within 5%,3.2% median absolute variance,< 5%,Pass
+AC-02,Campaign key resolution rate above 90%,94.8% of source campaigns resolved,> 90%,Pass
+AC-03,Invoice-to-GL posting lag under 45 days,Median 16 days,< 45 days,Pass
+AC-04,Duplicate submission rate under 5%,3.1% duplicates excluded,< 5%,Pass
+AC-05,Unattributed conversions remain separately identifiable,5.0% submissions flagged unresolved,"Identifiable, not force-matched",Pass
+AC-06,Funded accounts only counted when funded_flag is true,Funded flag enforced in mart logic,True flag required,Pass
+AC-07,Email open rates treated cautiously (privacy note present),Metric note present on email mart,Note present,Pass
+AC-08,Target and actual grains aligned monthly by product & market,Grain check on mart_sales_target_attainment_monthly,Compatible grains,Pass
+AC-09,"Platform spend, invoices and GL never summed together",Three-representation rule enforced in API layer,Never summed,Pass
+AC-10,Brand lift uses pre/post waves with control labeling,Waves labeled; causal caveat present,Labeled,Pass
+AC-11,Date dimension covers full reporting window,2024-01-01 to 2025-06-30,Full window,Pass
+AC-12,FX rates available for all invoice currencies,USD base with 6 quote currencies,All currencies covered,Pass
+AC-13,Experiment variants sum to 100% allocation,Allocations verified per experiment,100%,Pass
+AC-14,No PII in gold analytics layer,Synthetic party ids only,No PII,Pass
+AC-15,Consent flags respected in outreach marts,Opt-in flags joined from dim_customer,Respected,Pass
+AC-16,Direct mail response rate within 2-10% industry band,7.0% - 10.0% observed,2% - 10%,Pass
+AC-17,TV as-run spots reconcile to plan within 25%,Average 86% of planned spots aired,> 75% aired,Pass
+AC-18,Vendor delivery weekly rows within 5% of daily model,1.1% average delta,< 5%,Pass
+AC-19,Relationship contribution excludes recognized revenue,Contribution modeled separately,Separate metric,Pass
+AC-20,Segment CAC computable for all retail segments,All 7 segments present in mart,All segments,Pass
+AC-21,OOH proof-of-play verified above 75%,82% verified,> 75%,Pass
+AC-22,DOOH QR scans tracked for offline attribution,qr_scans column populated,Populated,Pass
+AC-23,E-commerce net sales exclude cancelled orders,Status filter applied,Excluded,Pass
+AC-24,Every mart registered in gold_mart_catalog,17 marts registered,All registered,Pass
+AC-25,Referral payouts excluded from vendor invoicing,Referral channel skipped in invoice build,Excluded,Pass
+AC-26,Pending GL postings visible in reconciliation,Invoice Only - GL Pending status present,Visible,Pass

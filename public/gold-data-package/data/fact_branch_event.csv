@@ -1,0 +1,45 @@
+eventCode,campaignKey,eventTitle,eventType,branchOrMarket,eventDate,registrationVendor,eventStatus,marketId,regionId,budgetUsd
+EVT-00001,CMP-7001,Home Buying Seminar,Community Seminar,Denver Front Range,2024-02-03,MeetupWorks,Held,MKT-DEN,REG-W,3983
+EVT-00002,CMP-7001,Small Business Workshop,Community Seminar,New York Metro,2024-02-19,MeetupWorks,Held,MKT-NYC,REG-NE,3545
+EVT-00003,CMP-7001,Small Business Workshop,Community Seminar,Chicago Metro,2024-03-10,MeetupWorks,Held,MKT-CHI,REG-MW,5545
+EVT-00004,CMP-7001,College Savings Night,Community Seminar,Greater Boston,2024-03-29,EventPro Vendors,Cancelled,MKT-BOS,REG-NE,4254
+EVT-00005,CMP-7001,Small Business Workshop,Community Seminar,New York Metro,2024-04-19,MeetupWorks,Held,MKT-NYC,REG-NE,4125
+EVT-00006,CMP-7001,Home Buying Seminar,Community Seminar,Denver Front Range,2024-05-06,EventPro Vendors,Cancelled,MKT-DEN,REG-W,3782
+EVT-00007,CMP-7001,College Savings Night,Community Seminar,Greater Boston,2024-05-21,EventPro Vendors,Held,MKT-BOS,REG-NE,5020
+EVT-00008,CMP-7001,Financial Fitness Day,Community Seminar,Greater Boston,2024-06-11,MeetupWorks,Held,MKT-BOS,REG-NE,5281
+EVT-00009,CMP-7001,Home Buying Seminar,Community Seminar,Phoenix Valley,2024-06-29,EventPro Vendors,Held,MKT-PHX,REG-SW,4242
+EVT-00010,CMP-7001,Small Business Workshop,Community Seminar,Greater Boston,2024-07-20,EventPro Vendors,Held,MKT-BOS,REG-NE,3558
+EVT-00011,CMP-7001,Financial Fitness Day,Community Seminar,Greater Los Angeles,2024-08-03,MeetupWorks,Held,MKT-LAX,REG-W,4731
+EVT-00012,CMP-7001,College Savings Night,Community Seminar,Dallas-Fort Worth,2024-08-22,MeetupWorks,Held,MKT-DAL,REG-S,3670
+EVT-00013,CMP-7001,Financial Fitness Day,Community Seminar,Chicago Metro,2024-09-08,EventPro Vendors,Held,MKT-CHI,REG-MW,4269
+EVT-00014,CMP-7001,College Savings Night,Community Seminar,Greater Boston,2024-09-27,MeetupWorks,Held,MKT-BOS,REG-NE,5426
+EVT-00015,CMP-7001,Financial Fitness Day,Community Seminar,Greater Houston,2024-10-18,EventPro Vendors,Cancelled,MKT-HOU,REG-S,5070
+EVT-00016,CMP-7001,Small Business Workshop,Community Seminar,South Florida,2024-11-03,EventPro Vendors,Held,MKT-MIA,REG-S,5110
+EVT-00017,CMP-7001,Home Buying Seminar,Community Seminar,Puget Sound,2024-11-26,MeetupWorks,Held,MKT-SEA,REG-W,4631
+EVT-00018,CMP-7001,Home Buying Seminar,Community Seminar,Puget Sound,2024-12-09,MeetupWorks,Held,MKT-SEA,REG-W,3500
+EVT-00019,CMP-7001,College Savings Night,Community Seminar,Chicago Metro,2025-01-02,MeetupWorks,Held,MKT-CHI,REG-MW,3702
+EVT-00020,CMP-7001,Small Business Workshop,Community Seminar,Chicago Metro,2025-01-15,MeetupWorks,Held,MKT-CHI,REG-MW,4499
+EVT-00021,CMP-7001,Home Buying Seminar,Community Seminar,Greater Boston,2025-02-05,EventPro Vendors,Held,MKT-BOS,REG-NE,4736
+EVT-00022,CMP-7001,College Savings Night,Community Seminar,South Florida,2025-02-26,MeetupWorks,Held,MKT-MIA,REG-S,3831
+EVT-00023,CMP-7001,Home Buying Seminar,Community Seminar,Puget Sound,2025-03-14,EventPro Vendors,Held,MKT-SEA,REG-W,5370
+EVT-00024,CMP-7001,Financial Fitness Day,Community Seminar,San Francisco Bay,2025-04-01,MeetupWorks,Cancelled,MKT-SFO,REG-W,4625
+EVT-00025,CMP-7001,Home Buying Seminar,Community Seminar,Greater Houston,2025-04-22,MeetupWorks,Held,MKT-HOU,REG-S,4350
+EVT-00026,CMP-7001,Financial Fitness Day,Community Seminar,Denver Front Range,2025-05-09,MeetupWorks,Held,MKT-DEN,REG-W,3909
+EVT-00027,CMP-7001,College Savings Night,Community Seminar,Dallas-Fort Worth,2025-05-24,MeetupWorks,Held,MKT-DAL,REG-S,3889
+EVT-00028,CMP-7001,College Savings Night,Community Seminar,Greater Houston,2025-06-13,MeetupWorks,Held,MKT-HOU,REG-S,4598
+EVT-00029,CMP-7002,VIP Portfolio Review Night,VIP Client Event,San Francisco Bay,2024-06-06,MeetupWorks,Held,MKT-SFO,REG-W,5161
+EVT-00030,CMP-7002,VIP Portfolio Review Night,VIP Client Event,Greater Boston,2024-06-28,MeetupWorks,Held,MKT-BOS,REG-NE,5843
+EVT-00031,CMP-7002,Client Appreciation Dinner,VIP Client Event,San Francisco Bay,2024-07-25,MeetupWorks,Held,MKT-SFO,REG-W,5538
+EVT-00032,CMP-7002,Client Appreciation Dinner,VIP Client Event,Chicago Metro,2024-08-17,EventPro Vendors,Held,MKT-CHI,REG-MW,5888
+EVT-00033,CMP-7002,VIP Portfolio Review Night,VIP Client Event,Greater Boston,2024-09-09,EventPro Vendors,Held,MKT-BOS,REG-NE,5193
+EVT-00034,CMP-7002,Client Appreciation Dinner,VIP Client Event,Chicago Metro,2024-10-02,EventPro Vendors,Held,MKT-CHI,REG-MW,5534
+EVT-00035,CMP-7002,VIP Portfolio Review Night,VIP Client Event,Chicago Metro,2024-10-29,EventPro Vendors,Held,MKT-CHI,REG-MW,6702
+EVT-00036,CMP-7002,Client Appreciation Dinner,VIP Client Event,Chicago Metro,2024-11-24,MeetupWorks,Held,MKT-CHI,REG-MW,5557
+EVT-00037,CMP-7002,Client Appreciation Dinner,VIP Client Event,Greater Boston,2024-12-18,EventPro Vendors,Held,MKT-BOS,REG-NE,5374
+EVT-00038,CMP-7002,Client Appreciation Dinner,VIP Client Event,New York Metro,2025-01-10,EventPro Vendors,Held,MKT-NYC,REG-NE,6041
+EVT-00039,CMP-7002,Private Market Briefing,VIP Client Event,New York Metro,2025-02-02,MeetupWorks,Held,MKT-NYC,REG-NE,5863
+EVT-00040,CMP-7002,Client Appreciation Dinner,VIP Client Event,Greater Boston,2025-03-03,MeetupWorks,Held,MKT-BOS,REG-NE,7122
+EVT-00041,CMP-7002,Private Market Briefing,VIP Client Event,Chicago Metro,2025-03-26,EventPro Vendors,Held,MKT-CHI,REG-MW,4871
+EVT-00042,CMP-7002,VIP Portfolio Review Night,VIP Client Event,Chicago Metro,2025-04-19,EventPro Vendors,Held,MKT-CHI,REG-MW,4589
+EVT-00043,CMP-7002,Client Appreciation Dinner,VIP Client Event,New York Metro,2025-05-13,MeetupWorks,Held,MKT-NYC,REG-NE,5819
+EVT-00044,CMP-7002,Client Appreciation Dinner,VIP Client Event,San Francisco Bay,2025-06-07,MeetupWorks,Held,MKT-SFO,REG-W,4962

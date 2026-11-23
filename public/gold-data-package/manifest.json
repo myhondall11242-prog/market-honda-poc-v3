@@ -1,0 +1,429 @@
+{
+  "package": "myhonda-gold-sample-data",
+  "generatedAt": "2026-11-23T06:33:16.571Z",
+  "tables": 60,
+  "totalRows": 151750,
+  "description": "Sample row-level data for every materialized gold table powering the myhonda Marketing IQ analytics app. Generated from the app's working database; schema follows the uploaded gold schema CSV (99 tables / 1,403 columns).",
+  "tablesManifest": [
+    {
+      "table": "audit_campaign_crosswalk",
+      "model": "AuditCampaignCrosswalk",
+      "rows": 44,
+      "columns": 10,
+      "file": "data/audit_campaign_crosswalk.csv"
+    },
+    {
+      "table": "audit_unresolved_campaign_ids",
+      "model": "AuditUnresolvedCampaignId",
+      "rows": 20,
+      "columns": 5,
+      "file": "data/audit_unresolved_campaign_ids.csv"
+    },
+    {
+      "table": "bridge_campaign_approved",
+      "model": "BridgeCampaignApproved",
+      "rows": 33,
+      "columns": 6,
+      "file": "data/bridge_campaign_approved.csv"
+    },
+    {
+      "table": "bridge_campaign_source",
+      "model": "BridgeCampaignSource",
+      "rows": 44,
+      "columns": 9,
+      "file": "data/bridge_campaign_source.csv"
+    },
+    {
+      "table": "dim_branch",
+      "model": "Branch",
+      "rows": 36,
+      "columns": 9,
+      "file": "data/dim_branch.csv"
+    },
+    {
+      "table": "dim_campaign",
+      "model": "Campaign",
+      "rows": 45,
+      "columns": 18,
+      "file": "data/dim_campaign.csv"
+    },
+    {
+      "table": "dim_customer",
+      "model": "Customer",
+      "rows": 6336,
+      "columns": 16,
+      "file": "data/dim_customer.csv"
+    },
+    {
+      "table": "dim_customer_segment",
+      "model": "CustomerSegment",
+      "rows": 7,
+      "columns": 5,
+      "file": "data/dim_customer_segment.csv"
+    },
+    {
+      "table": "dim_date",
+      "model": "DateDim",
+      "rows": 547,
+      "columns": 7,
+      "file": "data/dim_date.csv"
+    },
+    {
+      "table": "dim_demo_experiment_variant",
+      "model": "ExperimentVariant",
+      "rows": 25,
+      "columns": 14,
+      "file": "data/dim_demo_experiment_variant.csv"
+    },
+    {
+      "table": "dim_ecom_product",
+      "model": "EcomProduct",
+      "rows": 30,
+      "columns": 7,
+      "file": "data/dim_ecom_product.csv"
+    },
+    {
+      "table": "dim_market",
+      "model": "Market",
+      "rows": 12,
+      "columns": 7,
+      "file": "data/dim_market.csv"
+    },
+    {
+      "table": "dim_product",
+      "model": "Product",
+      "rows": 10,
+      "columns": 8,
+      "file": "data/dim_product.csv"
+    },
+    {
+      "table": "dim_region",
+      "model": "Region",
+      "rows": 5,
+      "columns": 3,
+      "file": "data/dim_region.csv"
+    },
+    {
+      "table": "fact_banking_account",
+      "model": "BankingAccount",
+      "rows": 5118,
+      "columns": 13,
+      "file": "data/fact_banking_account.csv"
+    },
+    {
+      "table": "fact_banking_application",
+      "model": "BankingApplication",
+      "rows": 7253,
+      "columns": 12,
+      "file": "data/fact_banking_application.csv"
+    },
+    {
+      "table": "fact_banking_relationship_monthly",
+      "model": "RelationshipMonthly",
+      "rows": 31815,
+      "columns": 14,
+      "file": "data/fact_banking_relationship_monthly.csv"
+    },
+    {
+      "table": "fact_billboard_booking",
+      "model": "BillboardBooking",
+      "rows": 29,
+      "columns": 10,
+      "file": "data/fact_billboard_booking.csv"
+    },
+    {
+      "table": "fact_billboard_delivery",
+      "model": "BillboardDelivery",
+      "rows": 316,
+      "columns": 9,
+      "file": "data/fact_billboard_delivery.csv"
+    },
+    {
+      "table": "fact_branch_event",
+      "model": "BranchEvent",
+      "rows": 44,
+      "columns": 11,
+      "file": "data/fact_branch_event.csv"
+    },
+    {
+      "table": "fact_branch_registration",
+      "model": "BranchRegistration",
+      "rows": 1770,
+      "columns": 10,
+      "file": "data/fact_branch_registration.csv"
+    },
+    {
+      "table": "fact_brand_lift_survey",
+      "model": "BrandLiftSurvey",
+      "rows": 99,
+      "columns": 11,
+      "file": "data/fact_brand_lift_survey.csv"
+    },
+    {
+      "table": "fact_broadcast_as_run",
+      "model": "BroadcastAsRun",
+      "rows": 1321,
+      "columns": 11,
+      "file": "data/fact_broadcast_as_run.csv"
+    },
+    {
+      "table": "fact_broadcast_plan_line",
+      "model": "BroadcastPlanLine",
+      "rows": 32,
+      "columns": 11,
+      "file": "data/fact_broadcast_plan_line.csv"
+    },
+    {
+      "table": "fact_call",
+      "model": "CallRecord",
+      "rows": 2361,
+      "columns": 10,
+      "file": "data/fact_call.csv"
+    },
+    {
+      "table": "fact_campaign_spend_monthly",
+      "model": "CampaignSpendMonthly",
+      "rows": 284,
+      "columns": 5,
+      "file": "data/fact_campaign_spend_monthly.csv"
+    },
+    {
+      "table": "fact_crm_lead",
+      "model": "CrmLead",
+      "rows": 18555,
+      "columns": 13,
+      "file": "data/fact_crm_lead.csv"
+    },
+    {
+      "table": "fact_demo_finance_reconciliation",
+      "model": "FinanceReconciliation",
+      "rows": 271,
+      "columns": 10,
+      "file": "data/fact_demo_finance_reconciliation.csv"
+    },
+    {
+      "table": "fact_direct_mail_fulfillment",
+      "model": "DirectMailFulfillment",
+      "rows": 14122,
+      "columns": 12,
+      "file": "data/fact_direct_mail_fulfillment.csv"
+    },
+    {
+      "table": "fact_direct_mail_order",
+      "model": "DirectMailOrder",
+      "rows": 19,
+      "columns": 10,
+      "file": "data/fact_direct_mail_order.csv"
+    },
+    {
+      "table": "fact_direct_mail_response",
+      "model": "DirectMailResponse",
+      "rows": 729,
+      "columns": 8,
+      "file": "data/fact_direct_mail_response.csv"
+    },
+    {
+      "table": "fact_dooh_order",
+      "model": "DoohOrder",
+      "rows": 7,
+      "columns": 11,
+      "file": "data/fact_dooh_order.csv"
+    },
+    {
+      "table": "fact_dooh_play",
+      "model": "DoohPlay",
+      "rows": 85,
+      "columns": 10,
+      "file": "data/fact_dooh_play.csv"
+    },
+    {
+      "table": "fact_ecom_order",
+      "model": "EcomOrder",
+      "rows": 3000,
+      "columns": 14,
+      "file": "data/fact_ecom_order.csv"
+    },
+    {
+      "table": "fact_ecom_order_item",
+      "model": "EcomOrderItem",
+      "rows": 4815,
+      "columns": 7,
+      "file": "data/fact_ecom_order_item.csv"
+    },
+    {
+      "table": "fact_email_daily",
+      "model": "EmailDaily",
+      "rows": 142,
+      "columns": 9,
+      "file": "data/fact_email_daily.csv"
+    },
+    {
+      "table": "fact_marketing_gl_posting",
+      "model": "MarketingGlPosting",
+      "rows": 445,
+      "columns": 9,
+      "file": "data/fact_marketing_gl_posting.csv"
+    },
+    {
+      "table": "fact_paid_ad_delivery_daily",
+      "model": "PaidAdDeliveryDaily",
+      "rows": 11076,
+      "columns": 17,
+      "file": "data/fact_paid_ad_delivery_daily.csv"
+    },
+    {
+      "table": "fact_paid_submission",
+      "model": "PaidSubmission",
+      "rows": 16517,
+      "columns": 15,
+      "file": "data/fact_paid_submission.csv"
+    },
+    {
+      "table": "fact_referral",
+      "model": "Referral",
+      "rows": 800,
+      "columns": 9,
+      "file": "data/fact_referral.csv"
+    },
+    {
+      "table": "fact_sales_target_monthly",
+      "model": "SalesTargetMonthly",
+      "rows": 1111,
+      "columns": 6,
+      "file": "data/fact_sales_target_monthly.csv"
+    },
+    {
+      "table": "fact_social_post_snapshot",
+      "model": "SocialPostSnapshot",
+      "rows": 320,
+      "columns": 11,
+      "file": "data/fact_social_post_snapshot.csv"
+    },
+    {
+      "table": "fact_vendor_delivery",
+      "model": "VendorDelivery",
+      "rows": 768,
+      "columns": 14,
+      "file": "data/fact_vendor_delivery.csv"
+    },
+    {
+      "table": "fact_vendor_invoice_line",
+      "model": "VendorInvoiceLine",
+      "rows": 546,
+      "columns": 13,
+      "file": "data/fact_vendor_invoice_line.csv"
+    },
+    {
+      "table": "fact_web_session",
+      "model": "WebSession",
+      "rows": 11619,
+      "columns": 11,
+      "file": "data/fact_web_session.csv"
+    },
+    {
+      "table": "gold_entity_catalog",
+      "model": "GoldEntityCatalog",
+      "rows": 100,
+      "columns": 7,
+      "file": "data/gold_entity_catalog.csv"
+    },
+    {
+      "table": "gold_mart_catalog",
+      "model": "GoldMartCatalog",
+      "rows": 17,
+      "columns": 5,
+      "file": "data/gold_mart_catalog.csv"
+    },
+    {
+      "table": "gold_source_coverage",
+      "model": "GoldSourceCoverage",
+      "rows": 34,
+      "columns": 6,
+      "file": "data/gold_source_coverage.csv"
+    },
+    {
+      "table": "gold_use_case_tables",
+      "model": "GoldUseCaseTable",
+      "rows": 58,
+      "columns": 3,
+      "file": "data/gold_use_case_tables.csv"
+    },
+    {
+      "table": "mart_campaign_attribution_coverage",
+      "model": "AttributionCoverageMart",
+      "rows": 217,
+      "columns": 7,
+      "file": "data/mart_campaign_attribution_coverage.csv"
+    },
+    {
+      "table": "mart_demo_relationship_value_monthly",
+      "model": "RelationshipValueMart",
+      "rows": 3578,
+      "columns": 9,
+      "file": "data/mart_demo_relationship_value_monthly.csv"
+    },
+    {
+      "table": "mart_demo_submission_funnel",
+      "model": "SubmissionFunnelMart",
+      "rows": 96,
+      "columns": 14,
+      "file": "data/mart_demo_submission_funnel.csv"
+    },
+    {
+      "table": "mart_direct_mail_performance_monthly",
+      "model": "DirectMailPerformanceMart",
+      "rows": 97,
+      "columns": 9,
+      "file": "data/mart_direct_mail_performance_monthly.csv"
+    },
+    {
+      "table": "mart_new_funded_customers_monthly",
+      "model": "NewFundedCustomersMart",
+      "rows": 2151,
+      "columns": 6,
+      "file": "data/mart_new_funded_customers_monthly.csv"
+    },
+    {
+      "table": "mart_offline_activity_monthly",
+      "model": "OfflineActivityMart",
+      "rows": 127,
+      "columns": 6,
+      "file": "data/mart_offline_activity_monthly.csv"
+    },
+    {
+      "table": "mart_sales_target_attainment_monthly",
+      "model": "SalesTargetAttainmentMart",
+      "rows": 1111,
+      "columns": 10,
+      "file": "data/mart_sales_target_attainment_monthly.csv"
+    },
+    {
+      "table": "ref_fx_rate",
+      "model": "RefFxRate",
+      "rows": 108,
+      "columns": 4,
+      "file": "data/ref_fx_rate.csv"
+    },
+    {
+      "table": "ref_sales_target_override_candidate",
+      "model": "RefSalesTargetOverride",
+      "rows": 44,
+      "columns": 10,
+      "file": "data/ref_sales_target_override_candidate.csv"
+    },
+    {
+      "table": "ref_source_acceptance_check",
+      "model": "RefSourceAcceptanceCheck",
+      "rows": 26,
+      "columns": 5,
+      "file": "data/ref_source_acceptance_check.csv"
+    },
+    {
+      "table": "schema_column",
+      "model": "SchemaColumn",
+      "rows": 1403,
+      "columns": 5,
+      "file": "data/schema_column.csv"
+    }
+  ]
+}

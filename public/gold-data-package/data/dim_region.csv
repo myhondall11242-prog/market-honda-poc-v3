@@ -1,0 +1,6 @@
+regionId,regionName,regionDescription
+REG-W,West,Pacific and mountain western markets
+REG-MW,Midwest,Central plains and great lakes markets
+REG-S,South,Southeastern and gulf coast markets
+REG-NE,Northeast,Atlantic seaboard markets
+REG-SW,Southwest,Desert southwest markets

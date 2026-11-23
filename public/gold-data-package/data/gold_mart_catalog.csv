@@ -1,0 +1,18 @@
+martTable,grainColumns,modelSources,rowCount,metricNotes
+mart_demo_submission_funnel,"campaign_key, submission_month","fact_paid_submission, fact_crm_lead, fact_banking_application, fact_banking_account",96,Stage-wise paid acquisition funnel with duplicate & CRM match tracking
+mart_new_funded_customers_monthly,"acquisition_month, product_id, market_id, segment_id","fact_banking_account, dim_customer",2151,"New-to-bank funded customers by cohort, product, market and segment"
+mart_banking_funded_accounts_monthly,"opening_month, product_id, market_id",fact_banking_account,0,Opened vs funded accounts by month - computed on demand
+mart_demo_relationship_value_monthly,"campaign_key, value_month, product_id, market_id","fact_banking_relationship_monthly, fact_banking_account",3578,Observed net relationship contribution by campaign and product
+mart_sales_target_attainment_monthly,"target_month, product_id, market_id","fact_sales_target_monthly, fact_banking_account",1111,Plan vs actual funded accounts with gap and attainment ratio
+mart_direct_mail_performance_monthly,"mail_month, campaign_key, addr_market","fact_direct_mail_fulfillment, fact_direct_mail_response",97,"Delivery, QR scan and response rates per mail wave"
+mart_offline_activity_monthly,"observation_month, source_channel, metric","fact_billboard_delivery, fact_dooh_play, fact_broadcast_as_run, fact_call, fact_branch_registration",127,Offline channel activity metrics normalized monthly
+mart_campaign_attribution_coverage,"report_month, platform, resolution_status","fact_vendor_delivery, bridge_campaign_source",217,Source campaign resolution coverage and spend by status
+mart_website_engagement_daily,"session_date, landing_page_path, device_category",fact_web_session,0,"Sessions, engaged rate and submit rate - computed on demand"
+mart_email_engagement_daily,"cmpgn_id, send_dt",fact_email_daily,0,"Delivery, open, click and opt-out rates by send - computed on demand"
+mart_brand_survey_wave,survey_wave_id,fact_brand_lift_survey,99,"Brand awareness, consideration and recall by survey wave"
+mart_demo_finance_reconciliation_monthly,"spend_month, reconciliation_status",fact_demo_finance_reconciliation,271,Invoice vs GL reconciliation monthly roll-up
+mart_ecom_orders_monthly,"order_month, order_status",fact_ecom_order,0,Order counts and totals by month and status - computed on demand
+mart_demo_paid_media_daily,"campaign_key, report_date",fact_paid_ad_delivery_daily,0,Standardized daily paid media performance - computed on demand
+mart_demo_paid_reach_window,"campaign_key, window_type",fact_paid_reach_window,0,Unique reach windows - available in gold model
+mart_demo_experiment_variant,"experiment_id, variant_id",dim_demo_experiment_variant,25,Experiment eligible/converted units and rates by variant
+mart_vendor_media_daily,"resolved_campaign_key, report_date",fact_vendor_delivery,0,Vendor-reported weekly media performance - computed on demand

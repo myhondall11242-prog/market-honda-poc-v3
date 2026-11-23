@@ -1,0 +1,11 @@
+productId,productName,productFamily,productType,primarySuccessEvent,productCategory,estimatedValueUsd,isActive
+PRD-CHK,Essential Checking,Deposits,Transaction Account,Account Funded,Deposits,138,true
+PRD-SAV,High-Yield Savings,Deposits,Savings Account,Account Funded,Deposits,176,true
+PRD-CC,Rewards Credit Card,Cards,Revolving Credit,Card Activated,Cards,502,true
+PRD-AUTO,Auto Loan,Lending,Installment Loan,Loan Funded,Lending,742,true
+PRD-MTG,Home Mortgage,Lending,Mortgage,Mortgage Funded,Lending,5230,true
+PRD-PL,Personal Loan,Lending,Installment Loan,Loan Funded,Lending,845,true
+PRD-CD,Certificate of Deposit,Deposits,Term Deposit,CD Opened,Deposits,238,true
+PRD-HELOC,Home Equity Line,Lending,Revolving Loan,Line Funded,Lending,812,true
+PRD-BIZ,Business Checking,Business,Transaction Account,Account Funded,Business,366,true
+PRD-WM,Wealth Management,Wealth,Advisory Relationship,AUM Funded,Wealth,2660,true

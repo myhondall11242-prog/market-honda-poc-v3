@@ -1,0 +1,101 @@
+goldTable,modelTable,grainColumns,rowCount,note,tableKind,domain
+audit_campaign_crosswalk,gold.audit_campaign_crosswalk,-,34449,Registered in gold entity catalog; not materialized in this POC subset,Audit,Identity & Campaign Resolution
+audit_unresolved_campaign_ids,gold.audit_unresolved_campaign_ids,-,37824,Registered in gold entity catalog; not materialized in this POC subset,Audit,Identity & Campaign Resolution
+bridge_campaign_approved,gold.bridge_campaign_approved,-,7706,Registered in gold entity catalog; not materialized in this POC subset,Bridge,Identity & Campaign Resolution
+bridge_campaign_source,gold.bridge_campaign_source,-,29693,Registered in gold entity catalog; not materialized in this POC subset,Bridge,Identity & Campaign Resolution
+bridge_customer_source,gold.bridge_customer_source,-,26611,Registered in gold entity catalog; not materialized in this POC subset,Bridge,Identity & Campaign Resolution
+campaign_resolution_candidates,gold.campaign_resolution_candidates,-,7683,Registered in gold entity catalog; not materialized in this POC subset,Metadata,Core
+dim_branch,gold.dim_branch,branch_code,36,Materialized in this POC (synthetic data pack v1.4.0),Dimension,Conformed Dimensions
+dim_campaign,gold.dim_campaign,campaign_key,45,Materialized in this POC (synthetic data pack v1.4.0),Dimension,Conformed Dimensions
+dim_customer,gold.dim_customer,customer_id,6336,Materialized in this POC (synthetic data pack v1.4.0),Dimension,Conformed Dimensions
+dim_customer_segment,gold.dim_customer_segment,segment_id,7,Materialized in this POC (synthetic data pack v1.4.0),Dimension,Conformed Dimensions
+dim_date,gold.dim_date,calendar_date,547,Materialized in this POC (synthetic data pack v1.4.0),Dimension,Conformed Dimensions
+dim_demo_customer,gold.dim_demo_customer,-,8686,Registered in gold entity catalog; not materialized in this POC subset,Dimension,Conformed Dimensions
+dim_demo_experiment_variant,gold.dim_demo_experiment_variant,"experiment_id, variant_id",25,Materialized in this POC (synthetic data pack v1.4.0),Dimension,Conformed Dimensions
+dim_ecom_product,gold.dim_ecom_product,sku,30,Materialized in this POC (synthetic data pack v1.4.0),Dimension,Conformed Dimensions
+dim_email_campaign,gold.dim_email_campaign,-,45103,Registered in gold entity catalog; not materialized in this POC subset,Dimension,Conformed Dimensions
+dim_market,gold.dim_market,market_id,12,Materialized in this POC (synthetic data pack v1.4.0),Dimension,Conformed Dimensions
+dim_paid_ad,gold.dim_paid_ad,ad_id,28275,Registered in gold entity catalog; not materialized in this POC subset,Dimension,Conformed Dimensions
+dim_paid_source_campaign,gold.dim_paid_source_campaign,-,34311,Registered in gold entity catalog; not materialized in this POC subset,Dimension,Conformed Dimensions
+dim_product,gold.dim_product,product_id,10,Materialized in this POC (synthetic data pack v1.4.0),Dimension,Conformed Dimensions
+dim_programmatic_creative,gold.dim_programmatic_creative,-,26968,Registered in gold entity catalog; not materialized in this POC subset,Dimension,Conformed Dimensions
+dim_region,gold.dim_region,region_id,5,Materialized in this POC (synthetic data pack v1.4.0),Dimension,Conformed Dimensions
+dim_social_campaign,gold.dim_social_campaign,-,39939,Registered in gold entity catalog; not materialized in this POC subset,Dimension,Conformed Dimensions
+dim_vendor_campaign,gold.dim_vendor_campaign,-,8873,Registered in gold entity catalog; not materialized in this POC subset,Dimension,Conformed Dimensions
+dim_web_experiment_variant,gold.dim_web_experiment_variant,-,34825,Registered in gold entity catalog; not materialized in this POC subset,Dimension,Conformed Dimensions
+dim_zip_geography,gold.dim_zip_geography,-,8020,Registered in gold entity catalog; not materialized in this POC subset,Dimension,Conformed Dimensions
+fact_banking_account,gold.fact_banking_account,relationship_account_ref,5118,Materialized in this POC (synthetic data pack v1.4.0),Fact,Customer Acquisition
+fact_banking_application,gold.fact_banking_application,application_ref,7253,Materialized in this POC (synthetic data pack v1.4.0),Fact,Customer Acquisition
+fact_banking_relationship_monthly,gold.fact_banking_relationship_monthly,"relationship_account_ref, value_snapshot_month",31815,Materialized in this POC (synthetic data pack v1.4.0),Fact,Customer Acquisition
+fact_billboard_booking,gold.fact_billboard_booking,booking_ref,29,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_billboard_delivery,gold.fact_billboard_delivery,vendor_report_id,316,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_branch_event,gold.fact_branch_event,event_code,44,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_branch_registration,gold.fact_branch_registration,registration_id,1770,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_brand_lift_survey,gold.fact_brand_lift_survey,survey_wave_id,99,Materialized in this POC (synthetic data pack v1.4.0),Fact,Brand & Advanced
+fact_broadcast_as_run,gold.fact_broadcast_as_run,as_run_id,1321,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_broadcast_plan_line,gold.fact_broadcast_plan_line,media_plan_line,32,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_call,gold.fact_call,call_id,2361,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_campaign_approval,gold.fact_campaign_approval,-,48007,Registered in gold entity catalog; not materialized in this POC subset,Fact,Core
+fact_crm_lead,gold.fact_crm_lead,lead_number,18555,Materialized in this POC (synthetic data pack v1.4.0),Fact,Customer Acquisition
+fact_crm_lead_stage,gold.fact_crm_lead_stage,-,47489,Registered in gold entity catalog; not materialized in this POC subset,Fact,Customer Acquisition
+fact_customer_consent_event,gold.fact_customer_consent_event,-,1393,Registered in gold entity catalog; not materialized in this POC subset,Fact,Customer Acquisition
+fact_demo_account,gold.fact_demo_account,-,30100,Registered in gold entity catalog; not materialized in this POC subset,Fact,Core
+fact_demo_account_event,gold.fact_demo_account_event,-,17633,Registered in gold entity catalog; not materialized in this POC subset,Fact,Core
+fact_demo_application,gold.fact_demo_application,-,4105,Registered in gold entity catalog; not materialized in this POC subset,Fact,Core
+fact_demo_experiment_assignment,gold.fact_demo_experiment_assignment,-,2780,Registered in gold entity catalog; not materialized in this POC subset,Fact,Experimentation
+fact_demo_experiment_event,gold.fact_demo_experiment_event,-,22071,Registered in gold entity catalog; not materialized in this POC subset,Fact,Experimentation
+fact_demo_finance_reconciliation,gold.fact_demo_finance_reconciliation,finance_link_id,271,Materialized in this POC (synthetic data pack v1.4.0),Fact,Finance Reconciliation
+fact_demo_gl_posting,gold.fact_demo_gl_posting,-,20301,Registered in gold entity catalog; not materialized in this POC subset,Fact,Finance Reconciliation
+fact_demo_invoice,gold.fact_demo_invoice,-,12924,Registered in gold entity catalog; not materialized in this POC subset,Fact,Finance Reconciliation
+fact_demo_lead,gold.fact_demo_lead,-,1978,Registered in gold entity catalog; not materialized in this POC subset,Fact,Core
+fact_demo_relationship_monthly,gold.fact_demo_relationship_monthly,-,44824,Registered in gold entity catalog; not materialized in this POC subset,Fact,Revenue & Contribution
+fact_direct_mail_fulfillment,gold.fact_direct_mail_fulfillment,recipient_job_id,14122,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_direct_mail_order,gold.fact_direct_mail_order,order_no,19,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_direct_mail_response,gold.fact_direct_mail_response,response_key,729,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_dooh_order,gold.fact_dooh_order,order_id,7,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_dooh_play,gold.fact_dooh_play,play_log_key,85,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_ecom_order,gold.fact_ecom_order,order_id,3000,Materialized in this POC (synthetic data pack v1.4.0),Fact,E-Commerce
+fact_ecom_order_item,gold.fact_ecom_order_item,order_item_id,4815,Materialized in this POC (synthetic data pack v1.4.0),Fact,E-Commerce
+fact_email_daily,gold.fact_email_daily,"cmpgn_id, send_dt",142,Materialized in this POC (synthetic data pack v1.4.0),Fact,Digital Engagement
+fact_email_event,gold.fact_email_event,-,22671,Registered in gold entity catalog; not materialized in this POC subset,Fact,Digital Engagement
+fact_marketing_gl_posting,gold.fact_marketing_gl_posting,"gl_batch_id, post_date, account_code",445,Materialized in this POC (synthetic data pack v1.4.0),Fact,Finance Reconciliation
+fact_mobile_banking_event,gold.fact_mobile_banking_event,-,7453,Registered in gold entity catalog; not materialized in this POC subset,Fact,Digital Engagement
+fact_mobile_promotion,gold.fact_mobile_promotion,-,3505,Registered in gold entity catalog; not materialized in this POC subset,Fact,Digital Engagement
+fact_offline_interaction,gold.fact_offline_interaction,-,40754,Registered in gold entity catalog; not materialized in this POC subset,Fact,Omnichannel
+fact_paid_ad_delivery_daily,gold.fact_paid_ad_delivery_daily,"ad_id, report_date",11076,Materialized in this POC (synthetic data pack v1.4.0),Fact,Marketing Performance
+fact_paid_reach_window,gold.fact_paid_reach_window,"ad_id, window_type",16279,Registered in gold entity catalog; not materialized in this POC subset,Fact,Marketing Performance
+fact_paid_submission,gold.fact_paid_submission,submission_id,16517,Materialized in this POC (synthetic data pack v1.4.0),Fact,Marketing Performance
+fact_programmatic_quality,gold.fact_programmatic_quality,-,17645,Registered in gold entity catalog; not materialized in this POC subset,Fact,Omnichannel
+fact_referral,gold.fact_referral,referral_event_id,800,Materialized in this POC (synthetic data pack v1.4.0),Fact,Omnichannel
+fact_sales_target_monthly,gold.fact_sales_target_monthly,"target_month, product_id, market_id, plan_version",1111,Materialized in this POC (synthetic data pack v1.4.0),Fact,Planning & Targets
+fact_social_post_snapshot,gold.fact_social_post_snapshot,post_key,320,Materialized in this POC (synthetic data pack v1.4.0),Fact,Digital Engagement
+fact_vendor_delivery,gold.fact_vendor_delivery,"source_table, report_date, breakdown_key",768,Materialized in this POC (synthetic data pack v1.4.0),Fact,Marketing Performance
+fact_vendor_invoice_line,gold.fact_vendor_invoice_line,invoice_line_id,546,Materialized in this POC (synthetic data pack v1.4.0),Fact,Finance Reconciliation
+fact_web_event,gold.fact_web_event,-,25907,Registered in gold entity catalog; not materialized in this POC subset,Fact,Digital Engagement
+fact_web_experiment_assignment,gold.fact_web_experiment_assignment,-,37910,Registered in gold entity catalog; not materialized in this POC subset,Fact,Digital Engagement
+fact_web_session,gold.fact_web_session,ga_session_id,11619,Materialized in this POC (synthetic data pack v1.4.0),Fact,Digital Engagement
+gold_entity_catalog,gold.gold_entity_catalog,gold_table,36558,Registered in gold entity catalog; not materialized in this POC subset,Metadata,Platform Metadata
+gold_mart_catalog,gold.gold_mart_catalog,mart_table,7969,Registered in gold entity catalog; not materialized in this POC subset,Metadata,Platform Metadata
+gold_source_coverage,gold.gold_source_coverage,-,1241,Registered in gold entity catalog; not materialized in this POC subset,Metadata,Platform Metadata
+gold_use_case_tables,gold.gold_use_case_tables,-,2016,Registered in gold entity catalog; not materialized in this POC subset,Metadata,Platform Metadata
+mart_banking_funded_accounts_monthly,gold.mart_banking_funded_accounts_monthly,-,27701,Defined in gold mart catalog; computed on demand from Gold facts,Mart,Consumption Marts
+mart_brand_survey_wave,gold.mart_brand_survey_wave,-,17648,Defined in gold mart catalog; computed on demand from Gold facts,Mart,Consumption Marts
+mart_campaign_attribution_coverage,gold.mart_campaign_attribution_coverage,"report_month, platform, resolution_status",217,Materialized in this POC (synthetic data pack v1.4.0),Mart,Consumption Marts
+mart_demo_experiment_variant,gold.mart_demo_experiment_variant,-,12623,Defined in gold mart catalog; computed on demand from Gold facts,Mart,Consumption Marts
+mart_demo_finance_reconciliation_monthly,gold.mart_demo_finance_reconciliation_monthly,-,20084,Defined in gold mart catalog; computed on demand from Gold facts,Mart,Consumption Marts
+mart_demo_paid_media_daily,gold.mart_demo_paid_media_daily,-,45417,Defined in gold mart catalog; computed on demand from Gold facts,Mart,Consumption Marts
+mart_demo_paid_reach_window,gold.mart_demo_paid_reach_window,-,6093,Defined in gold mart catalog; computed on demand from Gold facts,Mart,Consumption Marts
+mart_demo_relationship_value_monthly,gold.mart_demo_relationship_value_monthly,"campaign_key, value_month, product_id, market_id",3578,Materialized in this POC (synthetic data pack v1.4.0),Mart,Consumption Marts
+mart_demo_submission_funnel,gold.mart_demo_submission_funnel,"campaign_key, submission_month",96,Materialized in this POC (synthetic data pack v1.4.0),Mart,Consumption Marts
+mart_direct_mail_performance_monthly,gold.mart_direct_mail_performance_monthly,"mail_month, campaign, addr_market",97,Materialized in this POC (synthetic data pack v1.4.0),Mart,Consumption Marts
+mart_ecom_orders_monthly,gold.mart_ecom_orders_monthly,-,25498,Defined in gold mart catalog; computed on demand from Gold facts,Mart,Consumption Marts
+mart_email_engagement_daily,gold.mart_email_engagement_daily,-,3347,Defined in gold mart catalog; computed on demand from Gold facts,Mart,Consumption Marts
+mart_new_funded_customers_monthly,gold.mart_new_funded_customers_monthly,"acquisition_month, product_id, market_id, segment_id",2151,Materialized in this POC (synthetic data pack v1.4.0),Mart,Consumption Marts
+mart_offline_activity_monthly,gold.mart_offline_activity_monthly,"observation_month, source_channel, campaign, metric",127,Materialized in this POC (synthetic data pack v1.4.0),Mart,Consumption Marts
+mart_sales_target_attainment_monthly,gold.mart_sales_target_attainment_monthly,"target_month, product_id, market_id",1111,Materialized in this POC (synthetic data pack v1.4.0),Mart,Consumption Marts
+mart_vendor_media_daily,gold.mart_vendor_media_daily,-,832,Defined in gold mart catalog; computed on demand from Gold facts,Mart,Consumption Marts
+mart_website_engagement_daily,gold.mart_website_engagement_daily,-,17347,Defined in gold mart catalog; computed on demand from Gold facts,Mart,Consumption Marts
+ref_fx_rate,gold.ref_fx_rate,-,108,Materialized in this POC (synthetic data pack v1.4.0),Reference,Platform Metadata
+ref_sales_target_override_candidate,gold.ref_sales_target_override_candidate,-,44,Materialized in this POC (synthetic data pack v1.4.0),Reference,Platform Metadata
+ref_source_acceptance_check,gold.ref_source_acceptance_check,-,6757,Registered in gold entity catalog; not materialized in this POC subset,Reference,Platform Metadata
+fact_campaign_spend_monthly,gold.fact_campaign_spend_monthly,"campaign_key, spend_month",284,Materialized monthly marketing spend by campaign — derived from channel facts and budgets (spend helper),Fact,Marketing Performance

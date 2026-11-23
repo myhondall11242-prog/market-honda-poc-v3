@@ -1,0 +1,97 @@
+campaignKey,campaignName,submissionMonth,platform,submissions,duplicateSubmissions,eligibleSubmissions,withoutCrmMatch,withLeads,withQualifiedLeads,withApplications,withApprovedApplications,withOpenedAccounts,withFundedAccounts
+CMP-1001,Spring Checking Acquisition,2024-02-01,Google Ads,165,4,161,0,161,110,84,70,62,53
+UNATTRIBUTED,Unattributed,2024-02-01,Cross-Channel,10,0,10,0,10,6,4,4,2,1
+CMP-1001,Spring Checking Acquisition,2024-03-01,Google Ads,190,7,183,0,183,129,100,81,75,66
+UNATTRIBUTED,Unattributed,2024-03-01,Cross-Channel,42,0,42,0,42,22,11,11,10,8
+CMP-1001,Spring Checking Acquisition,2024-04-01,Google Ads,180,4,176,0,176,117,79,60,51,44
+UNATTRIBUTED,Unattributed,2024-04-01,Cross-Channel,42,0,42,0,42,25,10,9,8,7
+CMP-1001,Spring Checking Acquisition,2024-05-01,Google Ads,179,2,177,107,70,54,42,31,28,22
+UNATTRIBUTED,Unattributed,2024-05-01,Cross-Channel,70,2,68,0,68,42,16,13,11,9
+CMP-1002,High-Yield Savings Push,2024-03-01,Meta Ads,315,11,304,0,304,244,193,159,146,133
+CMP-1002,High-Yield Savings Push,2024-04-01,Meta Ads,325,10,315,0,315,233,186,144,125,108
+CMP-1002,High-Yield Savings Push,2024-05-01,Meta Ads,343,10,333,0,333,264,216,180,165,138
+CMP-1002,High-Yield Savings Push,2024-06-01,Meta Ads,324,11,313,0,313,249,195,148,133,116
+UNATTRIBUTED,Unattributed,2024-06-01,Cross-Channel,54,2,52,3,49,32,16,13,9,9
+CMP-1002,High-Yield Savings Push,2024-07-01,Meta Ads,348,12,336,0,336,256,195,145,136,108
+UNATTRIBUTED,Unattributed,2024-07-01,Cross-Channel,46,3,43,3,40,24,12,9,8,5
+CMP-1002,High-Yield Savings Push,2024-08-01,Meta Ads,359,13,346,308,38,30,25,19,16,13
+UNATTRIBUTED,Unattributed,2024-08-01,Cross-Channel,55,2,53,4,49,30,16,11,8,5
+CMP-1003,Auto Loan Spring Event,2024-03-01,Google Ads,219,7,212,0,212,147,84,60,54,41
+CMP-1003,Auto Loan Spring Event,2024-04-01,Google Ads,245,10,235,0,235,164,76,64,56,40
+CMP-1003,Auto Loan Spring Event,2024-05-01,Google Ads,239,3,236,0,236,145,77,55,47,39
+CMP-1003,Auto Loan Spring Event,2024-06-01,Google Ads,219,7,212,141,71,40,19,15,13,11
+CMP-1004,Credit Card Cashback Launch,2024-05-01,Meta Ads,380,9,371,0,371,248,140,108,98,77
+CMP-1004,Credit Card Cashback Launch,2024-06-01,Meta Ads,434,12,422,0,422,273,172,142,127,105
+CMP-1004,Credit Card Cashback Launch,2024-07-01,Meta Ads,457,20,437,0,437,270,166,131,116,91
+CMP-1004,Credit Card Cashback Launch,2024-08-01,Meta Ads,402,8,394,0,394,238,143,113,106,73
+CMP-1004,Credit Card Cashback Launch,2024-09-01,Meta Ads,432,5,427,318,109,62,35,28,23,18
+UNATTRIBUTED,Unattributed,2024-09-01,Cross-Channel,49,1,48,2,46,23,17,14,14,12
+CMP-1005,First-Time Homebuyer Program,2024-06-01,LinkedIn Ads,47,0,47,0,47,40,18,14,14,13
+CMP-1005,First-Time Homebuyer Program,2024-07-01,LinkedIn Ads,45,0,45,0,45,30,11,8,7,7
+CMP-1005,First-Time Homebuyer Program,2024-08-01,LinkedIn Ads,46,1,45,0,45,34,9,8,8,7
+CMP-1005,First-Time Homebuyer Program,2024-09-01,LinkedIn Ads,46,1,45,0,45,34,11,9,9,6
+CMP-1005,First-Time Homebuyer Program,2024-10-01,LinkedIn Ads,45,2,43,0,43,31,16,13,13,9
+UNATTRIBUTED,Unattributed,2024-10-01,Cross-Channel,31,1,30,0,30,20,11,7,6,5
+UNATTRIBUTED,Unattributed,2024-11-01,Cross-Channel,41,3,38,13,25,14,7,6,6,2
+CMP-1005,First-Time Homebuyer Program,2024-11-01,LinkedIn Ads,46,1,45,0,45,38,17,12,12,8
+CMP-1005,First-Time Homebuyer Program,2024-12-01,LinkedIn Ads,49,0,49,44,5,3,3,1,1,1
+UNATTRIBUTED,Unattributed,2024-12-01,Cross-Channel,64,1,63,21,42,24,12,10,6,4
+CMP-1006,Personal Loan Consolidate,2024-07-01,Google Ads,129,8,121,0,121,75,50,36,35,20
+CMP-1006,Personal Loan Consolidate,2024-08-01,Google Ads,164,6,158,0,158,93,48,39,35,21
+CMP-1006,Personal Loan Consolidate,2024-09-01,Google Ads,151,3,148,0,148,91,43,37,34,27
+CMP-1006,Personal Loan Consolidate,2024-10-01,Google Ads,152,1,151,91,60,30,19,13,11,10
+CMP-1007,CD Rate Leader 18-Month,2024-09-01,TikTok Ads,169,6,163,0,163,63,18,12,9,8
+CMP-1007,CD Rate Leader 18-Month,2024-10-01,TikTok Ads,205,5,200,0,200,85,34,30,28,25
+CMP-1007,CD Rate Leader 18-Month,2024-11-01,TikTok Ads,194,2,192,0,192,79,31,23,20,17
+CMP-1007,CD Rate Leader 18-Month,2024-12-01,TikTok Ads,194,6,188,115,73,30,14,13,12,12
+CMP-1008,Small Business Checking,2024-10-01,LinkedIn Ads,29,0,29,0,29,18,8,7,6,4
+CMP-1008,Small Business Checking,2024-11-01,LinkedIn Ads,34,1,33,0,33,16,11,6,4,3
+CMP-1008,Small Business Checking,2024-12-01,LinkedIn Ads,31,1,30,0,30,17,6,5,5,4
+CMP-1008,Small Business Checking,2025-01-01,LinkedIn Ads,32,4,28,0,28,18,7,5,5,5
+UNATTRIBUTED,Unattributed,2025-01-01,Cross-Channel,50,1,49,10,39,19,13,8,8,7
+CMP-1008,Small Business Checking,2025-02-01,LinkedIn Ads,31,1,30,27,3,1,0,0,0,0
+CMP-1009,Holiday Savings Match,2024-11-01,Meta Ads,455,11,444,0,444,309,203,166,153,128
+CMP-1009,Holiday Savings Match,2024-12-01,Meta Ads,521,16,505,0,505,338,226,173,159,128
+CMP-1009,Holiday Savings Match,2025-01-01,Meta Ads,497,20,477,248,229,157,117,94,85,72
+CMP-1010,Mortgage Rate Drop Alert,2025-01-01,Google Ads,274,10,264,0,264,205,84,71,63,40
+CMP-1010,Mortgage Rate Drop Alert,2025-02-01,Google Ads,267,12,255,0,255,199,78,60,56,40
+UNATTRIBUTED,Unattributed,2025-02-01,Cross-Channel,28,1,27,0,27,15,9,9,8,5
+CMP-1010,Mortgage Rate Drop Alert,2025-03-01,Google Ads,288,8,280,0,280,218,78,56,50,32
+UNATTRIBUTED,Unattributed,2025-03-01,Cross-Channel,64,2,62,12,50,25,11,10,9,7
+CMP-1010,Mortgage Rate Drop Alert,2025-04-01,Google Ads,283,10,273,170,103,77,29,22,21,11
+UNATTRIBUTED,Unattributed,2025-04-01,Cross-Channel,66,0,66,14,52,26,13,7,7,6
+CMP-1011,Wealth Management Intro,2025-01-01,LinkedIn Ads,44,2,42,0,42,27,10,8,8,6
+CMP-1011,Wealth Management Intro,2025-02-01,LinkedIn Ads,42,1,41,0,41,30,10,8,6,6
+CMP-1011,Wealth Management Intro,2025-03-01,LinkedIn Ads,46,0,46,0,46,27,16,14,14,12
+CMP-1011,Wealth Management Intro,2025-04-01,LinkedIn Ads,45,0,45,0,45,39,12,9,8,6
+CMP-1011,Wealth Management Intro,2025-05-01,LinkedIn Ads,48,1,47,3,44,30,16,11,11,8
+UNATTRIBUTED,Unattributed,2025-05-01,Cross-Channel,56,0,56,21,35,18,8,6,3,0
+CMP-1011,Wealth Management Intro,2025-06-01,LinkedIn Ads,40,2,38,38,0,0,0,0,0,0
+UNATTRIBUTED,Unattributed,2025-06-01,Cross-Channel,32,0,32,11,21,11,5,4,4,4
+CMP-1012,HELOC Renovation Season,2025-02-01,The Trade Desk,36,1,35,0,35,26,11,10,10,8
+CMP-1012,HELOC Renovation Season,2025-03-01,The Trade Desk,57,1,56,0,56,31,16,13,9,8
+CMP-1012,HELOC Renovation Season,2025-04-01,The Trade Desk,43,0,43,0,43,27,12,11,11,6
+CMP-1012,HELOC Renovation Season,2025-05-01,The Trade Desk,46,3,43,0,43,29,13,13,9,5
+CMP-1012,HELOC Renovation Season,2025-06-01,The Trade Desk,52,1,51,39,12,9,2,2,2,2
+CMP-1013,Checking Switch Bonus $300,2025-03-01,Meta Ads,443,12,431,0,431,313,236,180,156,138
+CMP-1013,Checking Switch Bonus $300,2025-04-01,Meta Ads,439,7,432,0,432,326,263,217,195,165
+CMP-1013,Checking Switch Bonus $300,2025-05-01,Meta Ads,412,21,391,0,391,289,223,175,160,137
+CMP-1013,Checking Switch Bonus $300,2025-06-01,Meta Ads,350,6,344,248,96,68,55,42,39,34
+CMP-1014,Student Banking Refresh,2025-02-01,TikTok Ads,232,6,226,0,226,121,73,58,55,45
+CMP-1014,Student Banking Refresh,2025-03-01,TikTok Ads,271,15,256,0,256,140,81,63,56,47
+CMP-1014,Student Banking Refresh,2025-04-01,TikTok Ads,249,12,237,0,237,141,94,70,62,50
+CMP-1014,Student Banking Refresh,2025-05-01,TikTok Ads,271,6,265,174,91,52,34,31,28,23
+CMP-1015,Auto Year-End Clearance,2024-11-01,Reddit Ads,334,10,324,0,324,179,75,60,53,41
+CMP-1015,Auto Year-End Clearance,2024-12-01,Reddit Ads,370,10,360,0,360,191,68,54,48,36
+CMP-1015,Auto Year-End Clearance,2025-01-01,Reddit Ads,165,5,160,130,30,14,6,5,5,4
+CMP-1016,Credit Card Travel Rewards,2025-03-01,Pinterest Ads,233,7,226,0,226,136,70,54,48,40
+CMP-1016,Credit Card Travel Rewards,2025-04-01,Pinterest Ads,260,4,256,0,256,145,78,60,57,39
+CMP-1016,Credit Card Travel Rewards,2025-05-01,Pinterest Ads,257,12,245,0,245,128,66,48,44,35
+CMP-1016,Credit Card Travel Rewards,2025-06-01,Pinterest Ads,229,10,219,145,74,37,20,15,13,7
+CMP-1017,Brand Safety Flight - YouTube,2024-06-01,YouTube Ads,42,2,40,0,40,17,7,5,4,4
+CMP-1017,Brand Safety Flight - YouTube,2024-07-01,YouTube Ads,49,0,49,0,49,12,5,4,4,4
+CMP-1017,Brand Safety Flight - YouTube,2024-08-01,YouTube Ads,58,0,58,0,58,22,9,8,6,5
+CMP-1017,Brand Safety Flight - YouTube,2024-09-01,YouTube Ads,50,0,50,26,24,9,6,5,4,4
+CMP-1018,Gen-Z Checking Snapchat,2025-04-01,Snapchat Ads,101,2,99,0,99,44,28,26,25,18
+CMP-1018,Gen-Z Checking Snapchat,2025-05-01,Snapchat Ads,114,3,111,0,111,52,35,28,25,21
+CMP-1018,Gen-Z Checking Snapchat,2025-06-01,Snapchat Ads,110,1,109,45,64,41,16,15,15,14

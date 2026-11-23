@@ -1,0 +1,13 @@
+marketId,marketDisplayName,stateAbbr,salesRegion,marketTier,regionId,primaryCity
+MKT-ATL,Atlanta Metro,GA,South,Tier 1,REG-S,Atlanta
+MKT-CHI,Chicago Metro,IL,Midwest,Tier 1,REG-MW,Chicago
+MKT-DAL,Dallas-Fort Worth,TX,South,Tier 1,REG-S,Dallas
+MKT-DEN,Denver Front Range,CO,West,Tier 2,REG-W,Denver
+MKT-HOU,Greater Houston,TX,South,Tier 1,REG-S,Houston
+MKT-LAX,Greater Los Angeles,CA,West,Tier 1,REG-W,Los Angeles
+MKT-MIA,South Florida,FL,South,Tier 2,REG-S,Miami
+MKT-NYC,New York Metro,NY,Northeast,Tier 1,REG-NE,New York
+MKT-PHX,Phoenix Valley,AZ,Southwest,Tier 2,REG-SW,Phoenix
+MKT-SFO,San Francisco Bay,CA,West,Tier 1,REG-W,San Francisco
+MKT-SEA,Puget Sound,WA,West,Tier 2,REG-W,Seattle
+MKT-BOS,Greater Boston,MA,Northeast,Tier 1,REG-NE,Boston

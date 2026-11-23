@@ -1,0 +1,8 @@
+orderId,campaignKey,orderName,screenNetwork,marketIds,creativeId,flightStart,flightEnd,bookedImpressions,audiencePackage,grossCost
+DOOH-00001,CMP-5001,Transit Network Digital Blitz Order 1,Hivestack,MKT-HOU,CR-001-1,2024-08-25,2024-11-03,2464277,Commuters AM/PM,55045
+DOOH-00002,CMP-5001,Transit Network Digital Blitz Order 2,Place Exchange,MKT-SFO,CR-001-2,2024-08-02,2024-11-08,3860990,Commuters AM/PM,43911
+DOOH-00003,CMP-5001,Transit Network Digital Blitz Order 3,Vistar Media,MKT-SFO,CR-001-3,2024-08-02,2024-10-18,4913386,Commuters AM/PM,42950
+DOOH-00004,CMP-5001,Transit Network Digital Blitz Order 4,Vistar Media,MKT-PHX,CR-001-4,2024-08-04,2024-11-17,2134442,Fitness & Lifestyle,42973
+DOOH-00005,CMP-5002,Mall Screen Mortgage Moments Order 1,Place Exchange,MKT-ATL,CR-002-1,2025-03-05,2025-06-04,4881204,Commuters AM/PM,52522
+DOOH-00006,CMP-5002,Mall Screen Mortgage Moments Order 2,Vistar Media,MKT-PHX,CR-002-2,2025-03-14,2025-06-06,2379347,Fitness & Lifestyle,45334
+DOOH-00007,CMP-5002,Mall Screen Mortgage Moments Order 3,Place Exchange,MKT-ATL,CR-002-3,2025-03-10,2025-05-19,3238477,Shoppers Weekend,55212

@@ -1,0 +1,46 @@
+campaignKey,campaignTitle,campaignName,initiativeType,productCd,marketScope,planCurrency,startDt,endDt,approvalStatus,businessOwner,productCategory,estimatedValueUsd,plannedBudget,channelGroup,platform,dataMode,packVersion
+CMP-1001,Spring Checking Acquisition,spring-checking-acquisition-2024,Customer Acquisition,PRD-CHK,National,USD,2024-02-01,2024-05-31,Approved,R. Sharma,Deposits,138,240000,Paid Digital,Google Ads,SYNTHETIC,v1.4.0
+CMP-1002,High-Yield Savings Push,high-yield-savings-push-2024,Customer Acquisition,PRD-SAV,National,USD,2024-03-01,2024-08-31,Approved,M. Chen,Deposits,176,210000,Paid Digital,Meta Ads,SYNTHETIC,v1.4.0
+CMP-1003,Auto Loan Spring Event,auto-loan-spring-event-2024,Customer Acquisition,PRD-AUTO,Regional,USD,2024-03-01,2024-06-30,Approved,D. Okafor,Lending,742,260000,Paid Digital,Google Ads,SYNTHETIC,v1.4.0
+CMP-1004,Credit Card Cashback Launch,credit-card-cashback-launch-2024,Product Launch,PRD-CC,National,USD,2024-05-01,2024-09-30,Approved,S. Patel,Cards,502,225000,Paid Digital,Meta Ads,SYNTHETIC,v1.4.0
+CMP-1005,First-Time Homebuyer Program,first-time-homebuyer-2024,Customer Acquisition,PRD-MTG,Regional,USD,2024-06-01,2024-12-31,Approved,J. Whitfield,Lending,5230,290000,Paid Digital,LinkedIn Ads,SYNTHETIC,v1.4.0
+CMP-1006,Personal Loan Consolidate,personal-loan-consolidate-2024,Customer Acquisition,PRD-PL,National,USD,2024-07-01,2024-10-31,In Review,L. Nguyen,Lending,845,185000,Paid Digital,Google Ads,SYNTHETIC,v1.4.0
+CMP-1007,CD Rate Leader 18-Month,cd-rate-leader-18mo-2024,Customer Acquisition,PRD-CD,National,USD,2024-09-01,2024-12-31,Approved,T. Brooks,Deposits,238,130000,Paid Digital,TikTok Ads,SYNTHETIC,v1.4.0
+CMP-1008,Small Business Checking,small-business-checking-2024,Customer Acquisition,PRD-BIZ,Regional,USD,2024-10-01,2025-02-28,Approved,K. Alvarez,Business,366,175000,Paid Digital,LinkedIn Ads,SYNTHETIC,v1.4.0
+CMP-1009,Holiday Savings Match,holiday-savings-match-2024,Cross-Sell,PRD-SAV,National,USD,2024-11-01,2025-01-31,Approved,R. Sharma,Deposits,176,150000,Paid Digital,Meta Ads,SYNTHETIC,v1.4.0
+CMP-1010,Mortgage Rate Drop Alert,mortgage-rate-drop-alert-2025,Customer Acquisition,PRD-MTG,National,USD,2025-01-01,2025-04-30,Approved,M. Chen,Lending,5230,340000,Paid Digital,Google Ads,SYNTHETIC,v1.4.0
+CMP-1011,Wealth Management Intro,wealth-management-intro-2025,Customer Acquisition,PRD-WM,Regional,USD,2025-01-01,2025-06-30,Approved,D. Okafor,Wealth,2660,220000,Paid Digital,LinkedIn Ads,SYNTHETIC,v1.4.0
+CMP-1012,HELOC Renovation Season,heloc-renovation-season-2025,Customer Acquisition,PRD-HELOC,National,USD,2025-02-01,2025-06-30,Approved,S. Patel,Lending,812,250000,Paid Digital,The Trade Desk,SYNTHETIC,v1.4.0
+CMP-1013,Checking Switch Bonus $300,checking-switch-bonus-2025,Customer Acquisition,PRD-CHK,National,USD,2025-03-01,2025-06-30,Approved,J. Whitfield,Deposits,138,205000,Paid Digital,Meta Ads,SYNTHETIC,v1.4.0
+CMP-1014,Student Banking Refresh,student-banking-refresh-2025,Customer Acquisition,PRD-CHK,Regional,USD,2025-02-01,2025-05-31,Approved,L. Nguyen,Deposits,138,110000,Paid Digital,TikTok Ads,SYNTHETIC,v1.4.0
+CMP-1015,Auto Year-End Clearance,auto-year-end-clearance-2024,Customer Acquisition,PRD-AUTO,National,USD,2024-11-01,2025-01-15,Approved,T. Brooks,Lending,742,160000,Paid Digital,Reddit Ads,SYNTHETIC,v1.4.0
+CMP-1016,Credit Card Travel Rewards,credit-card-travel-rewards-2025,Product Launch,PRD-CC,National,USD,2025-03-01,2025-06-30,Approved,K. Alvarez,Cards,502,230000,Paid Digital,Pinterest Ads,SYNTHETIC,v1.4.0
+CMP-1017,Brand Safety Flight - YouTube,brand-safety-flight-youtube-2024,Brand Awareness,PRD-CHK,National,USD,2024-06-01,2024-09-30,Approved,R. Sharma,Deposits,138,300000,Paid Digital,YouTube Ads,SYNTHETIC,v1.4.0
+CMP-1018,Gen-Z Checking Snapchat,genz-checking-snapchat-2025,Customer Acquisition,PRD-CHK,National,USD,2025-04-01,2025-06-30,Approved,M. Chen,Deposits,138,95000,Paid Digital,Snapchat Ads,SYNTHETIC,v1.4.0
+CMP-2001,Onboarding Journey 2024,onboarding-journey-2024,Retention,PRD-CHK,National,USD,2024-01-01,2025-06-30,Approved,D. Okafor,Deposits,138,45000,Email,,SYNTHETIC,v1.4.0
+CMP-2002,Savings Rate Alert Newsletter,savings-rate-alert-2024,Retention,PRD-SAV,National,USD,2024-01-01,2025-06-30,Approved,S. Patel,Deposits,176,38000,Email,,SYNTHETIC,v1.4.0
+CMP-2003,Mortgage Readiness Series,mortgage-readiness-series-2024,Customer Acquisition,PRD-MTG,National,USD,2024-06-01,2024-12-31,Approved,J. Whitfield,Lending,5230,52000,Email,,SYNTHETIC,v1.4.0
+CMP-2004,Credit Card Upgrade Offers,credit-card-upgrade-2025,Cross-Sell,PRD-CC,National,USD,2025-01-01,2025-06-30,Approved,L. Nguyen,Cards,502,40000,Email,,SYNTHETIC,v1.4.0
+CMP-2005,Wealth Insights Digest,wealth-insights-digest-2024,Retention,PRD-WM,National,USD,2024-04-01,2025-06-30,In Review,T. Brooks,Wealth,2660,36000,Email,,SYNTHETIC,v1.4.0
+CMP-3001,Branch Neighbor Mailer,branch-neighbor-mailer-2024,Customer Acquisition,PRD-CHK,Local,USD,2024-03-01,2024-09-30,Approved,K. Alvarez,Deposits,138,22000,Direct Mail,,SYNTHETIC,v1.4.0
+CMP-3002,HELOC Homeowner Campaign,heloc-homeowner-campaign-2024,Customer Acquisition,PRD-HELOC,Regional,USD,2024-05-01,2024-11-30,Approved,R. Sharma,Lending,812,28000,Direct Mail,,SYNTHETIC,v1.4.0
+CMP-3003,CD Maturity Winback,cd-maturity-winback-2024,Retention,PRD-CD,National,USD,2024-10-01,2025-03-31,Approved,M. Chen,Deposits,238,24000,Direct Mail,,SYNTHETIC,v1.4.0
+CMP-3004,Premium Checking Invite,premium-checking-invite-2025,Cross-Sell,PRD-CHK,Regional,USD,2025-01-01,2025-06-30,Approved,D. Okafor,Deposits,138,26000,Direct Mail,,SYNTHETIC,v1.4.0
+CMP-4001,City Skyline Brand Takeover,city-skyline-brand-takeover-2024,Brand Awareness,PRD-CHK,National,USD,2024-04-01,2024-10-31,Approved,S. Patel,Deposits,138,520000,OOH,,SYNTHETIC,v1.4.0
+CMP-4002,Auto Loan Interstate Boards,auto-loan-interstate-boards-2024,Customer Acquisition,PRD-AUTO,Regional,USD,2024-06-01,2024-12-31,Approved,J. Whitfield,Lending,742,430000,OOH,,SYNTHETIC,v1.4.0
+CMP-4003,Checking Downtown Wrap,checking-downtown-wrap-2025,Customer Acquisition,PRD-CHK,Regional,USD,2025-02-01,2025-06-30,Approved,L. Nguyen,Deposits,138,280000,OOH,,SYNTHETIC,v1.4.0
+CMP-5001,Transit Network Digital Blitz,transit-network-digital-blitz-2024,Brand Awareness,PRD-CHK,National,USD,2024-08-01,2025-01-31,Approved,T. Brooks,Deposits,138,210000,DOOH,,SYNTHETIC,v1.4.0
+CMP-5002,Mall Screen Mortgage Moments,mall-screen-mortgage-2025,Customer Acquisition,PRD-MTG,Regional,USD,2025-03-01,2025-06-30,Approved,K. Alvarez,Lending,5230,160000,DOOH,,SYNTHETIC,v1.4.0
+CMP-6001,Prime Time Brand Flight,prime-time-brand-flight-2024,Brand Awareness,PRD-CHK,National,USD,2024-05-01,2024-08-31,Approved,R. Sharma,Deposits,138,1150000,Broadcast,,SYNTHETIC,v1.4.0
+CMP-6002,Auto Loan TV Blast,auto-loan-tv-blast-2024,Customer Acquisition,PRD-AUTO,National,USD,2024-09-01,2024-12-31,Approved,M. Chen,Lending,742,860000,Broadcast,,SYNTHETIC,v1.4.0
+CMP-6003,Spring Mortgage TV,spring-mortgage-tv-2025,Customer Acquisition,PRD-MTG,National,USD,2025-02-01,2025-05-31,Approved,D. Okafor,Lending,5230,740000,Broadcast,,SYNTHETIC,v1.4.0
+CMP-7001,Community Seminar Series,community-seminar-series-2024,Customer Acquisition,PRD-CHK,National,USD,2024-02-01,2025-06-30,Approved,S. Patel,Deposits,138,130000,Branch,,SYNTHETIC,v1.4.0
+CMP-7002,VIP Client Nights,vip-client-nights-2024,Retention,PRD-WM,Regional,USD,2024-06-01,2025-06-30,Approved,J. Whitfield,Wealth,2660,95000,Branch,,SYNTHETIC,v1.4.0
+CMP-8001,Warm Call Follow-Up Program,warm-call-followup-2024,Cross-Sell,PRD-SAV,National,USD,2024-01-01,2025-06-30,Approved,L. Nguyen,Deposits,176,140000,Call Center,,SYNTHETIC,v1.4.0
+CMP-8101,Refer-a-Friend $100,refer-a-friend-100-2024,Customer Acquisition,PRD-CHK,National,USD,2024-04-01,2025-06-30,Approved,T. Brooks,Deposits,138,90000,Referral,,SYNTHETIC,v1.4.0
+CMP-8201,Financial Literacy Content Series,financial-literacy-content-2024,Brand Awareness,PRD-CHK,National,USD,2024-01-01,2025-06-30,In Review,K. Alvarez,Deposits,138,60000,Social Organic,,SYNTHETIC,v1.4.0
+CMP-8202,Community Stories Video Series,community-stories-video-2024,Brand Awareness,PRD-CHK,National,USD,2024-07-01,2025-06-30,Approved,R. Sharma,Deposits,138,55000,Social Organic,,SYNTHETIC,v1.4.0
+CMP-9001,Riding Gear Spring Sale,riding-gear-spring-sale-2024,Product Launch,PRD-CHK,National,USD,2024-03-01,2024-05-31,Approved,M. Chen,Deposits,138,85000,E-Commerce,Meta Ads,SYNTHETIC,v1.4.0
+CMP-9002,Service Parts Promo,service-parts-promo-2024,Cross-Sell,PRD-CHK,National,USD,2024-09-01,2024-11-30,Approved,D. Okafor,Deposits,138,65000,E-Commerce,Google Ads,SYNTHETIC,v1.4.0
+CMP-9003,Holiday Gift Guide,holiday-gift-guide-2024,Product Launch,PRD-CHK,National,USD,2024-11-01,2025-01-15,Approved,S. Patel,Deposits,138,110000,E-Commerce,Meta Ads,SYNTHETIC,v1.4.0
+CMP-9004,Spring Ride Essentials,spring-ride-essentials-2025,Product Launch,PRD-CHK,National,USD,2025-03-01,2025-06-30,Approved,J. Whitfield,Deposits,138,95000,E-Commerce,Google Ads,SYNTHETIC,v1.4.0

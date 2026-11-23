@@ -1,0 +1,128 @@
+observationMonth,sourceChannel,campaignKey,geographyValue,metric,metricValue
+2024-03-01,Direct Mail,CMP-3001,All Markets,mail_pieces_delivered,775
+2024-03-01,Direct Mail,CMP-3001,All Markets,responses,41
+2024-04-01,Direct Mail,CMP-3001,All Markets,mail_pieces_delivered,525
+2024-04-01,Direct Mail,CMP-3001,All Markets,responses,30
+2024-05-01,Direct Mail,CMP-3001,All Markets,mail_pieces_delivered,860
+2024-05-01,Direct Mail,CMP-3001,All Markets,responses,46
+2024-07-01,Direct Mail,CMP-3001,All Markets,mail_pieces_delivered,514
+2024-07-01,Direct Mail,CMP-3001,All Markets,responses,30
+2024-08-01,Direct Mail,CMP-3001,All Markets,mail_pieces_delivered,655
+2024-08-01,Direct Mail,CMP-3001,All Markets,responses,43
+2024-05-01,Direct Mail,CMP-3002,All Markets,mail_pieces_delivered,776
+2024-05-01,Direct Mail,CMP-3002,All Markets,responses,34
+2024-06-01,Direct Mail,CMP-3002,All Markets,mail_pieces_delivered,812
+2024-06-01,Direct Mail,CMP-3002,All Markets,responses,37
+2024-07-01,Direct Mail,CMP-3002,All Markets,mail_pieces_delivered,597
+2024-07-01,Direct Mail,CMP-3002,All Markets,responses,40
+2024-09-01,Direct Mail,CMP-3002,All Markets,mail_pieces_delivered,733
+2024-09-01,Direct Mail,CMP-3002,All Markets,responses,39
+2024-10-01,Direct Mail,CMP-3002,All Markets,mail_pieces_delivered,762
+2024-10-01,Direct Mail,CMP-3002,All Markets,responses,37
+2024-10-01,Direct Mail,CMP-3003,All Markets,mail_pieces_delivered,644
+2024-10-01,Direct Mail,CMP-3003,All Markets,responses,36
+2024-11-01,Direct Mail,CMP-3003,All Markets,mail_pieces_delivered,590
+2024-11-01,Direct Mail,CMP-3003,All Markets,responses,46
+2024-12-01,Direct Mail,CMP-3003,All Markets,mail_pieces_delivered,772
+2024-12-01,Direct Mail,CMP-3003,All Markets,responses,32
+2025-01-01,Direct Mail,CMP-3003,All Markets,mail_pieces_delivered,649
+2025-01-01,Direct Mail,CMP-3003,All Markets,responses,43
+2025-02-01,Direct Mail,CMP-3003,All Markets,mail_pieces_delivered,626
+2025-02-01,Direct Mail,CMP-3003,All Markets,responses,31
+2025-01-01,Direct Mail,CMP-3004,All Markets,mail_pieces_delivered,805
+2025-01-01,Direct Mail,CMP-3004,All Markets,responses,48
+2025-02-01,Direct Mail,CMP-3004,All Markets,mail_pieces_delivered,608
+2025-02-01,Direct Mail,CMP-3004,All Markets,responses,42
+2025-04-01,Direct Mail,CMP-3004,All Markets,mail_pieces_delivered,672
+2025-04-01,Direct Mail,CMP-3004,All Markets,responses,37
+2025-05-01,Direct Mail,CMP-3004,All Markets,mail_pieces_delivered,748
+2025-05-01,Direct Mail,CMP-3004,All Markets,responses,37
+2024-04-01,OOH,CMP-4001,All Markets,billboard_impressions,8529010
+2024-05-01,OOH,CMP-4001,All Markets,billboard_impressions,12793090
+2024-06-01,OOH,CMP-4001,All Markets,billboard_impressions,10702415
+2024-07-01,OOH,CMP-4001,All Markets,billboard_impressions,2333335
+2024-06-01,OOH,CMP-4002,All Markets,billboard_impressions,11982326
+2024-07-01,OOH,CMP-4002,All Markets,billboard_impressions,17628584
+2024-08-01,OOH,CMP-4002,All Markets,billboard_impressions,10917788
+2024-09-01,OOH,CMP-4002,All Markets,billboard_impressions,628872
+2025-02-01,OOH,CMP-4003,All Markets,billboard_impressions,17172740
+2025-03-01,OOH,CMP-4003,All Markets,billboard_impressions,27699132
+2025-04-01,OOH,CMP-4003,All Markets,billboard_impressions,18416091
+2025-05-01,OOH,CMP-4003,All Markets,billboard_impressions,4642896
+2024-08-01,DOOH,CMP-5001,All Markets,dooh_plays,1121285
+2024-09-01,DOOH,CMP-5001,All Markets,dooh_plays,1184604
+2024-10-01,DOOH,CMP-5001,All Markets,dooh_plays,938547
+2024-11-01,DOOH,CMP-5001,All Markets,dooh_plays,205582
+2025-03-01,DOOH,CMP-5002,All Markets,dooh_plays,931211
+2025-04-01,DOOH,CMP-5002,All Markets,dooh_plays,1012016
+2025-05-01,DOOH,CMP-5002,All Markets,dooh_plays,927734
+2024-06-01,Broadcast,CMP-6001,All Markets,tv_spots_aired,222
+2024-06-01,Broadcast,CMP-6001,All Markets,tv_estimated_reach,38560731
+2024-07-01,Broadcast,CMP-6001,All Markets,tv_spots_aired,51
+2024-07-01,Broadcast,CMP-6001,All Markets,tv_estimated_reach,8954120
+2024-05-01,Broadcast,CMP-6001,All Markets,tv_spots_aired,98
+2024-05-01,Broadcast,CMP-6001,All Markets,tv_estimated_reach,17076744
+2024-08-01,Broadcast,CMP-6001,All Markets,tv_spots_aired,2
+2024-08-01,Broadcast,CMP-6001,All Markets,tv_estimated_reach,373969
+2024-11-01,Broadcast,CMP-6002,All Markets,tv_spots_aired,87
+2024-11-01,Broadcast,CMP-6002,All Markets,tv_estimated_reach,14425141
+2024-10-01,Broadcast,CMP-6002,All Markets,tv_spots_aired,253
+2024-10-01,Broadcast,CMP-6002,All Markets,tv_estimated_reach,40092040
+2024-09-01,Broadcast,CMP-6002,All Markets,tv_spots_aired,156
+2024-09-01,Broadcast,CMP-6002,All Markets,tv_estimated_reach,26067358
+2025-03-01,Broadcast,CMP-6003,All Markets,tv_spots_aired,188
+2025-03-01,Broadcast,CMP-6003,All Markets,tv_estimated_reach,32922407
+2025-04-01,Broadcast,CMP-6003,All Markets,tv_spots_aired,74
+2025-04-01,Broadcast,CMP-6003,All Markets,tv_estimated_reach,12312106
+2025-02-01,Broadcast,CMP-6003,All Markets,tv_spots_aired,98
+2025-02-01,Broadcast,CMP-6003,All Markets,tv_estimated_reach,16491629
+2024-01-01,Call Center,CMP-8001,All Markets,calls_connected,73
+2024-02-01,Call Center,CMP-8001,All Markets,calls_connected,66
+2024-03-01,Call Center,CMP-8001,All Markets,calls_connected,90
+2024-04-01,Call Center,CMP-8001,All Markets,calls_connected,60
+2024-05-01,Call Center,CMP-8001,All Markets,calls_connected,87
+2024-06-01,Call Center,CMP-8001,All Markets,calls_connected,76
+2024-07-01,Call Center,CMP-8001,All Markets,calls_connected,84
+2024-08-01,Call Center,CMP-8001,All Markets,calls_connected,82
+2024-09-01,Call Center,CMP-8001,All Markets,calls_connected,91
+2024-10-01,Call Center,CMP-8001,All Markets,calls_connected,66
+2024-11-01,Call Center,CMP-8001,All Markets,calls_connected,92
+2024-12-01,Call Center,CMP-8001,All Markets,calls_connected,87
+2025-01-01,Call Center,CMP-8001,All Markets,calls_connected,96
+2025-02-01,Call Center,CMP-8001,All Markets,calls_connected,83
+2025-03-01,Call Center,CMP-8001,All Markets,calls_connected,69
+2025-04-01,Call Center,CMP-8001,All Markets,calls_connected,63
+2025-05-01,Call Center,CMP-8001,All Markets,calls_connected,95
+2025-06-01,Call Center,CMP-8001,All Markets,calls_connected,79
+2024-01-01,Branch,CMP-7001,All Markets,branch_attendees,17
+2024-02-01,Branch,CMP-7001,All Markets,branch_attendees,53
+2024-03-01,Branch,CMP-7001,All Markets,branch_attendees,47
+2024-04-01,Branch,CMP-7001,All Markets,branch_attendees,58
+2024-05-01,Branch,CMP-7001,All Markets,branch_attendees,56
+2024-06-01,Branch,CMP-7001,All Markets,branch_attendees,33
+2024-07-01,Branch,CMP-7001,All Markets,branch_attendees,55
+2024-08-01,Branch,CMP-7001,All Markets,branch_attendees,48
+2024-09-01,Branch,CMP-7001,All Markets,branch_attendees,48
+2024-10-01,Branch,CMP-7001,All Markets,branch_attendees,57
+2024-11-01,Branch,CMP-7001,All Markets,branch_attendees,41
+2024-12-01,Branch,CMP-7001,All Markets,branch_attendees,49
+2025-01-01,Branch,CMP-7001,All Markets,branch_attendees,35
+2025-02-01,Branch,CMP-7001,All Markets,branch_attendees,33
+2025-03-01,Branch,CMP-7001,All Markets,branch_attendees,64
+2025-04-01,Branch,CMP-7001,All Markets,branch_attendees,42
+2025-05-01,Branch,CMP-7001,All Markets,branch_attendees,53
+2025-06-01,Branch,CMP-7001,All Markets,branch_attendees,35
+2024-06-01,Branch,CMP-7002,All Markets,branch_attendees,30
+2024-05-01,Branch,CMP-7002,All Markets,branch_attendees,15
+2024-07-01,Branch,CMP-7002,All Markets,branch_attendees,15
+2024-08-01,Branch,CMP-7002,All Markets,branch_attendees,27
+2024-09-01,Branch,CMP-7002,All Markets,branch_attendees,30
+2024-10-01,Branch,CMP-7002,All Markets,branch_attendees,17
+2024-11-01,Branch,CMP-7002,All Markets,branch_attendees,15
+2024-12-01,Branch,CMP-7002,All Markets,branch_attendees,33
+2025-01-01,Branch,CMP-7002,All Markets,branch_attendees,42
+2025-02-01,Branch,CMP-7002,All Markets,branch_attendees,13
+2025-03-01,Branch,CMP-7002,All Markets,branch_attendees,21
+2025-04-01,Branch,CMP-7002,All Markets,branch_attendees,34
+2025-05-01,Branch,CMP-7002,All Markets,branch_attendees,32
+2025-06-01,Branch,CMP-7002,All Markets,branch_attendees,7

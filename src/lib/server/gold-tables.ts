@@ -1,0 +1,73 @@
+// AUTO-GENERATED from prisma/schema.prisma — gold table registry.
+// Maps gold table names (from the uploaded gold schema CSV) to Prisma models
+// and their gold column order (surrogate id excluded).
+
+export interface GoldTableDef {
+	model: string;
+	columns: string[];
+}
+
+export const GOLD_TABLES: Record<string, GoldTableDef> = {
+	"audit_campaign_crosswalk": { model: "AuditCampaignCrosswalk", columns: ["sourceSystem", "sourceCampaignId", "proposedCampaignKey", "mappingStatus", "evidence", "sourceRecordCount", "dataMode", "packVersion", "mappingSourceSystem", "campaignMatchToken"] },
+	"audit_unresolved_campaign_ids": { model: "AuditUnresolvedCampaignId", columns: ["mappingSourceSystem", "campaignMatchToken", "campaignResolutionStatus", "affectedRows", "modelTable"] },
+	"bridge_campaign_approved": { model: "BridgeCampaignApproved", columns: ["sourceSystem", "sourceCampaignId", "mappingSourceSystem", "campaignMatchToken", "campaignKey", "approvalOrigin"] },
+	"bridge_campaign_source": { model: "BridgeCampaignSource", columns: ["mappingSourceSystem", "campaignMatchToken", "proposedCampaignKey", "enterpriseCandidateCount", "sourceStatuses", "decisionStatus", "resolvedCampaignKey", "approvalOrigin", "resolutionStatus"] },
+	"dim_branch": { model: "Branch", columns: ["branchCode", "branchName", "marketCode", "stateCode", "branchType", "openStatus", "latitude", "longitude", "regionId"] },
+	"dim_campaign": { model: "Campaign", columns: ["campaignKey", "campaignTitle", "campaignName", "initiativeType", "productCd", "marketScope", "planCurrency", "startDt", "endDt", "approvalStatus", "businessOwner", "productCategory", "estimatedValueUsd", "plannedBudget", "channelGroup", "platform", "dataMode", "packVersion"] },
+	"dim_customer": { model: "Customer", columns: ["customerId", "partyId", "valueSegment", "relationshipTenureMonths", "homeMarketCd", "homeBranchCd", "digitalBankingFlag", "emailOptIn", "smsOptIn", "directMailEligible", "contactPreference", "customerSince", "segmentId", "zipCode", "marketId", "regionId"] },
+	"dim_customer_segment": { model: "CustomerSegment", columns: ["segmentId", "segment", "segmentGroup", "segmentDescription", "suggestedMessageTheme"] },
+	"dim_date": { model: "DateDim", columns: ["calendarDate", "calendarYear", "calendarQuarter", "monthStart", "weekStart", "isWeekend", "holidayName"] },
+	"dim_demo_experiment_variant": { model: "ExperimentVariant", columns: ["experimentId", "experimentName", "hypothesis", "primaryMetric", "campaignKey", "variantId", "variant", "allocationPct", "beginDate", "endDate", "status", "ownerTeam", "eligibleUnits", "convertedUnits"] },
+	"dim_ecom_product": { model: "EcomProduct", columns: ["sku", "productName", "category", "brand", "listPriceUsd", "unitCostUsd", "isActive"] },
+	"dim_market": { model: "Market", columns: ["marketId", "marketDisplayName", "stateAbbr", "salesRegion", "marketTier", "regionId", "primaryCity"] },
+	"dim_product": { model: "Product", columns: ["productId", "productName", "productFamily", "productType", "primarySuccessEvent", "productCategory", "estimatedValueUsd", "isActive"] },
+	"dim_region": { model: "Region", columns: ["regionId", "regionName", "regionDescription"] },
+	"fact_banking_account": { model: "BankingAccount", columns: ["accountRef", "campaignKey", "productCd", "openedDate", "accountState", "fundedFlag", "currencyCd", "bookingBranchCode", "newToBankFlag", "customerId", "productId", "marketId", "initialFundingAmount"] },
+	"fact_banking_application": { model: "BankingApplication", columns: ["applicationRef", "campaignKey", "productCode", "appReceivedTs", "applicationStatus", "captureChannel", "marketCd", "originationBranch", "requestedAmount", "customerId", "productId", "marketId"] },
+	"fact_banking_relationship_monthly": { model: "RelationshipMonthly", columns: ["customerId", "accountRef", "valueSnapshotMonth", "productCode", "avgBalanceUsd", "interestIncomeUsd", "feeIncomeUsd", "fundingCostUsd", "servicingCostUsd", "netInterestIncomeUsd", "netContributionUsd", "dataStatus", "productId", "marketId"] },
+	"fact_billboard_booking": { model: "BillboardBooking", columns: ["bookingRef", "campaignKey", "boardAssetId", "vendor", "format", "marketLabel", "startDate", "endDate", "estimatedWeeklyViews", "rateCard"] },
+	"fact_billboard_delivery": { model: "BillboardDelivery", columns: ["vendorReportId", "bookingRef", "campaignKey", "weekStart", "reportedImpressions", "measurementMethod", "proofOfPlay", "marketCode", "estimatedCost"] },
+	"fact_branch_event": { model: "BranchEvent", columns: ["eventCode", "campaignKey", "eventTitle", "eventType", "branchOrMarket", "eventDate", "registrationVendor", "eventStatus", "marketId", "regionId", "budgetUsd"] },
+	"fact_branch_registration": { model: "BranchRegistration", columns: ["registrationId", "eventCode", "campaignKey", "registrationDate", "attendanceStatus", "appointmentBooked", "followUpNeeded", "marketId", "customerId", "becameLead"] },
+	"fact_brand_lift_survey": { model: "BrandLiftSurvey", columns: ["surveyWaveId", "campaignKey", "surveyDate", "marketCode", "measurementWave", "sampleSize", "brandAwarenessPct", "considerationPct", "messageRecallPct", "collectionMethod", "sourceNote"] },
+	"fact_broadcast_as_run": { model: "BroadcastAsRun", columns: ["asRunId", "campaignKey", "mediaPlanLine", "station", "program", "scheduledTime", "actualTime", "spotSeconds", "airStatus", "estimatedReach", "marketCode"] },
+	"fact_broadcast_plan_line": { model: "BroadcastPlanLine", columns: ["mediaPlanLine", "campaignKey", "advertiser", "station", "programTier", "spotLengthSec", "airStart", "airEnd", "plannedSpots", "ratingEstimate", "grossRate"] },
+	"fact_call": { model: "CallRecord", columns: ["callId", "campaignKey", "dialedNumber", "callStartTime", "durationSeconds", "disposition", "sourceCampaignCode", "market", "customerId", "leadCreated"] },
+	"fact_campaign_spend_monthly": { model: "CampaignSpendMonthly", columns: ["campaignKey", "spendMonth", "channelGroup", "platform", "spendUsd"] },
+	"fact_crm_lead": { model: "CrmLead", columns: ["leadNumber", "campaignKey", "sourceCampaignId", "campaignSourceSystem", "leadCreatedAt", "productInterest", "leadChannel", "leadMarket", "qualificationStatus", "leadScore", "salesOwnerTeam", "customerId", "productId"] },
+	"fact_demo_finance_reconciliation": { model: "FinanceReconciliation", columns: ["financeLinkId", "currency", "spendMonth", "invoiceNetUsd", "glPostingCount", "glCampaignCount", "glNetUsd", "invoiceMinusGlUsd", "reconciliationStatus", "campaignKey"] },
+	"fact_direct_mail_fulfillment": { model: "DirectMailFulfillment", columns: ["recipientJobId", "orderNo", "campaignKey", "partyRecipient", "addrMarket", "zip3", "mailDate", "mailStatus", "postageUsd", "personalizationFlag", "qrScanned", "responded"] },
+	"fact_direct_mail_order": { model: "DirectMailOrder", columns: ["orderNo", "campaignKey", "creativeName", "dropWave", "mailVendor", "mailQuantity", "postalScope", "dateInHome", "promoCode", "estimatedCost"] },
+	"fact_direct_mail_response": { model: "DirectMailResponse", columns: ["responseKey", "recipientJobId", "campaignKey", "responseMethod", "responseTs", "promoCode", "outcome", "market"] },
+	"fact_dooh_order": { model: "DoohOrder", columns: ["orderId", "campaignKey", "orderName", "screenNetwork", "marketIds", "creativeId", "flightStart", "flightEnd", "bookedImpressions", "audiencePackage", "grossCost"] },
+	"fact_dooh_play": { model: "DoohPlay", columns: ["playLogKey", "orderId", "campaignKey", "screenId", "playWeek", "playCount", "estimatedAudience", "creative", "qrScans", "proofStatus"] },
+	"fact_ecom_order": { model: "EcomOrder", columns: ["orderId", "campaignKey", "gaSessionId", "customerRef", "orderTs", "orderStatus", "currency", "paymentMethod", "shipZip", "utmCampaign", "couponCode", "orderTotal", "taxAmount", "shippingAmount"] },
+	"fact_ecom_order_item": { model: "EcomOrderItem", columns: ["orderItemId", "orderId", "sku", "quantity", "unitPrice", "lineDiscount", "salePrice"] },
+	"fact_email_daily": { model: "EmailDaily", columns: ["campaignKey", "cmpgnId", "sendDt", "sent", "delivered", "uniqueOpens", "uniqueClicks", "bounces", "optOuts"] },
+	"fact_marketing_gl_posting": { model: "MarketingGlPosting", columns: ["postDate", "marketingCostCenter", "campaignKey", "channelName", "accountCode", "debitUsd", "creditUsd", "postingSource", "periodLabel"] },
+	"fact_paid_ad_delivery_daily": { model: "PaidAdDeliveryDaily", columns: ["adId", "reportDate", "impressions", "linkClicks", "reactions", "comments", "shares", "videoStarts", "videoCompletes", "responseStarts", "responseSubmissions", "spendUsd", "sourceCampaignId", "platform", "campaignKey", "marketId", "format"] },
+	"fact_paid_submission": { model: "PaidSubmission", columns: ["submissionId", "submittedAt", "formId", "responseType", "linkStatus", "isDuplicate", "sourceCampaignId", "platform", "campaignKey", "marketId", "format", "leadId", "applicationId", "accountId", "customerId"] },
+	"fact_referral": { model: "Referral", columns: ["referralEventId", "campaignKey", "referralOfferCode", "referrerParty", "createdDt", "referralChannel", "referralStatus", "market", "customerId"] },
+	"fact_sales_target_monthly": { model: "SalesTargetMonthly", columns: ["targetMonth", "productId", "marketId", "targetFundedAccounts", "targetContributionUsd", "planVersion"] },
+	"fact_social_post_snapshot": { model: "SocialPostSnapshot", columns: ["postKey", "campaignKey", "platform", "publishedDate", "impressionsReach", "likesReactions", "comments", "shares", "videoViews", "linkClicks", "engagementRate"] },
+	"fact_vendor_delivery": { model: "VendorDelivery", columns: ["sourceTable", "platform", "reportDate", "campaignKey", "sourceCampaignId", "deviceType", "reportedImpressions", "reportedClicks", "clickEvent", "spendAmount", "reportedConversions", "conversionEvent", "reportedConversionValue", "reportedReach"] },
+	"fact_vendor_invoice_line": { model: "VendorInvoiceLine", columns: ["invoiceLineId", "vendorInvoiceNo", "supplierName", "campaignKey", "invoicePeriodStart", "invoicePeriodEnd", "invoiceLineType", "currencyCode", "poNumber", "invoiceStatus", "invoiceReceivedDt", "amount", "taxAmount"] },
+	"fact_web_session": { model: "WebSession", columns: ["sessionId", "sessionStartTime", "landingPagePath", "channelGroup", "utmCampaign", "deviceCategory", "geoRegion", "engagementMsec", "sessionEngaged", "appSubmitted", "campaignKey"] },
+	"gold_entity_catalog": { model: "GoldEntityCatalog", columns: ["goldTable", "modelTable", "grainColumns", "rowCount", "note", "tableKind", "domain"] },
+	"gold_mart_catalog": { model: "GoldMartCatalog", columns: ["martTable", "grainColumns", "modelSources", "rowCount", "metricNotes"] },
+	"gold_source_coverage": { model: "GoldSourceCoverage", columns: ["dqTable", "dqRows", "selectedColumns", "goldTables", "useCases", "silverContractSha"] },
+	"gold_use_case_tables": { model: "GoldUseCaseTable", columns: ["useCase", "goldTable", "tableKind"] },
+	"mart_campaign_attribution_coverage": { model: "AttributionCoverageMart", columns: ["reportMonth", "platform", "currency", "campaignResolutionStatus", "sourceRowCount", "distinctSourceCampaigns", "spendAmount"] },
+	"mart_demo_relationship_value_monthly": { model: "RelationshipValueMart", columns: ["campaignKey", "campaignName", "valueMonth", "productId", "marketId", "valueStatus", "observedAccounts", "netInterestIncomeUsd", "netContributionUsd"] },
+	"mart_demo_submission_funnel": { model: "SubmissionFunnelMart", columns: ["campaignKey", "campaignName", "submissionMonth", "platform", "submissions", "duplicateSubmissions", "eligibleSubmissions", "withoutCrmMatch", "withLeads", "withQualifiedLeads", "withApplications", "withApprovedApplications", "withOpenedAccounts", "withFundedAccounts"] },
+	"mart_direct_mail_performance_monthly": { model: "DirectMailPerformanceMart", columns: ["mailMonth", "campaignKey", "addrMarket", "mailJobs", "deliveredJobs", "deliveredJobsWithResponse", "deliveredJobsWithQrScan", "linkedResponseEvents", "postageUsd"] },
+	"mart_new_funded_customers_monthly": { model: "NewFundedCustomersMart", columns: ["acquisitionMonth", "productId", "marketId", "segmentId", "campaignKey", "newFundedCustomers"] },
+	"mart_offline_activity_monthly": { model: "OfflineActivityMart", columns: ["observationMonth", "sourceChannel", "campaignKey", "geographyValue", "metric", "metricValue"] },
+	"mart_sales_target_attainment_monthly": { model: "SalesTargetAttainmentMart", columns: ["targetMonth", "productId", "marketId", "planVersion", "targetFundedAccounts", "targetContributionUsd", "openedAccounts", "fundedAccounts", "fundedAccountGap", "fundedAccountAttainment"] },
+	"ref_fx_rate": { model: "RefFxRate", columns: ["rateDate", "baseCcy", "quoteCcy", "rate"] },
+	"ref_sales_target_override_candidate": { model: "RefSalesTargetOverride", columns: ["targetMonth", "productId", "marketId", "planVersion", "selectedFundedAccounts", "selectedContributionUsd", "rejectedFundedAccounts", "rejectedContributionUsd", "overrideStatus", "reason"] },
+	"ref_source_acceptance_check": { model: "RefSourceAcceptanceCheck", columns: ["checkId", "acceptanceCriterion", "observedResult", "expectedResult", "status"] },
+	"schema_column": { model: "SchemaColumn", columns: ["tableName", "columnName", "dataType", "tableKind", "domain"] },
+};
+
+export const GOLD_TABLE_NAMES = Object.keys(GOLD_TABLES).sort();

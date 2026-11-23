@@ -12,8 +12,14 @@ import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fmtNumber } from "@/lib/format";
-import { Database, Braces, PackageCheck, Hash, Search } from "lucide-react";
+import { Database, Braces, PackageCheck, Hash, Search, Download, FolderDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+interface ExportListResponse {
+  tables: { table: string; columns: number; rows: number }[];
+  count: number;
+  totalRows: number;
+}
 
 const KIND_ORDER = ["Dimension", "Fact", "Mart", "Bridge", "Reference", "Audit", "Metadata"];
 
@@ -40,6 +46,12 @@ const TYPE_BADGES: Record<string, string> = {
 
 export function SchemaTab() {
   const { data, isLoading } = useAnalyticsQuery<SchemaResponse>("schema", { withFilters: false });
+  const { data: exportList } = useAnalyticsQuery<ExportListResponse>("export", { withFilters: false });
+
+  const exportableTables = useMemo(
+    () => new Set((exportList?.tables ?? []).map((t) => t.table)),
+    [exportList]
+  );
 
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("All");
@@ -120,6 +132,39 @@ export function SchemaTab() {
         <MiniStat icon={PackageCheck} label="Materialized in POC" value={stats ? fmtNumber(stats.materialized) : "-"} accent="amber" loading={isLoading} />
         <MiniStat icon={Hash} label="Total Rows" value={stats ? fmtNumber(stats.totalRows, { compact: true }) : "-"} accent="violet" loading={isLoading} />
       </div>
+
+      {/* Sample data package banner */}
+      <Card className="border-teal-200 bg-gradient-to-r from-teal-50 via-cyan-50 to-white">
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white shadow-sm">
+              <FolderDown size={20} />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900">Gold sample data package</p>
+              <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-slate-600">
+                Every materialized gold table behind this app —{" "}
+                <span className="font-semibold text-slate-800 tabular-nums">{exportList ? fmtNumber(exportList.count) : "60"} tables</span>{" "}
+                /{" "}
+                <span className="font-semibold text-slate-800 tabular-nums">
+                  {exportList ? fmtNumber(exportList.totalRows) : "151,750"} sample rows
+                </span>{" "}
+                as CSV — plus your original gold schema (99 tables / 1,403 columns), a machine-readable manifest
+                and a README documenting grains, conventions and the use-case-to-table mapping. Swap in production
+                extracts with the same columns; no app changes required.
+              </p>
+            </div>
+          </div>
+          <a
+            href="/myhonda-gold-sample-data.zip"
+            download
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+          >
+            <Download className="h-4 w-4" />
+            Download .zip
+          </a>
+        </CardContent>
+      </Card>
 
       {/* Search + filters */}
       <Card>
@@ -221,9 +266,23 @@ export function SchemaTab() {
                             >
                               {t.tableName}
                             </span>
-                            <Badge variant="outline" className="shrink-0 px-1 text-[9.5px] text-slate-500 tabular-nums">
-                              {fmtNumber(t.rowCount, { compact: true })}
-                            </Badge>
+                            <span className="flex shrink-0 items-center gap-1">
+                              {exportableTables.has(t.tableName) ? (
+                                <a
+                                  href={`/api/export?table=${t.tableName}`}
+                                  download
+                                  aria-label={`Download ${t.tableName} sample CSV`}
+                                  title="Download sample CSV"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="rounded p-0.5 text-slate-300 transition-colors hover:bg-teal-50 hover:text-teal-600"
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                </a>
+                              ) : null}
+                              <Badge variant="outline" className="px-1 text-[9.5px] text-slate-500 tabular-nums">
+                                {fmtNumber(t.rowCount, { compact: true })}
+                              </Badge>
+                            </span>
                           </div>
                           <p className="mt-0.5 truncate text-[10px] text-slate-400">{t.domain}</p>
                         </button>
@@ -249,7 +308,7 @@ export function SchemaTab() {
                 <Skeleton className="h-64 w-full" />
               </div>
             ) : selectedTable ? (
-              <TableDetail table={selectedTable} />
+              <TableDetail table={selectedTable} exportable={exportableTables.has(selectedTable.tableName)} />
             ) : (
               <EmptyState message="Select a table to inspect it" />
             )}
@@ -334,7 +393,7 @@ function MiniStat({
   );
 }
 
-function TableDetail({ table }: { table: SchemaTableDto }) {
+function TableDetail({ table, exportable }: { table: SchemaTableDto; exportable: boolean }) {
   const materialized = !table.note.toLowerCase().includes("not materialized");
   return (
     <div className="space-y-4">
@@ -356,9 +415,21 @@ function TableDetail({ table }: { table: SchemaTableDto }) {
             )}
           </div>
         </div>
-        <Badge variant="outline" className="shrink-0 border-slate-200 bg-slate-50 text-slate-600 tabular-nums">
-          {fmtNumber(table.rowCount)} rows
-        </Badge>
+        <div className="flex shrink-0 items-center gap-2">
+          <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-600 tabular-nums">
+            {fmtNumber(table.rowCount)} rows
+          </Badge>
+          {exportable ? (
+            <a
+              href={`/api/export?table=${table.tableName}`}
+              download
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
+            >
+              <Download className="h-3.5 w-3.5" />
+              CSV
+            </a>
+          ) : null}
+        </div>
       </div>
 
       {/* Grain + note */}
