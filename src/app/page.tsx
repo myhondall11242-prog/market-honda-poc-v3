@@ -52,7 +52,7 @@ const TABS: TabDef[] = [
   { id: "experiments", label: "Experiments", shortLabel: "Experiments", icon: FlaskConical, group: "Advanced Analytics", description: "A/B test results with conversion uplift and statistical confidence (UC04)", hasFilters: false },
   { id: "brand", label: "Brand Lift", shortLabel: "Brand Lift", icon: Award, group: "Advanced Analytics", description: "Brand awareness, consideration and message recall by survey wave (UC10)", hasFilters: false },
   { id: "ecom", label: "E-Commerce", shortLabel: "E-Commerce", icon: ShoppingCart, group: "Advanced Analytics", description: "Order revenue, categories and campaign ROAS from the supplemental e-commerce domain (UC11)", hasFilters: true },
-  { id: "schema", label: "Schema Explorer", shortLabel: "Schema", icon: Database, group: "Data Platform", description: "Browse all 39 tables in the gold_business schema — dimensions, marts, reference data and lineage", hasFilters: false },
+  { id: "schema", label: "Schema Explorer", shortLabel: "Schema", icon: Database, group: "Data Platform", description: "Browse all tables in the gold_business schema — dimensions, marts, reference data, OTel telemetry and lineage", hasFilters: false },
   { id: "governance", label: "Governance & Quality", shortLabel: "Governance", icon: ShieldCheck, group: "Data Platform", description: "Campaign resolution, source coverage, acceptance checks and the governed KPI dictionary", hasFilters: false },
 ];
 
@@ -133,7 +133,7 @@ export default function Home() {
                 </span>
                 <p className="text-[11px] text-slate-500">Gold publication: fresh</p>
               </div>
-              <p className="mt-1 text-[10px] leading-relaxed text-slate-600">Bronze → Silver (DQX) → gold_business · 39 tables · 10 use cases</p>
+              <p className="mt-1 text-[10px] leading-relaxed text-slate-600">Bronze → Silver (DQX) → gold_business · 43 tables · 10 use cases</p>
             </div>
           </aside>
 
@@ -169,7 +169,7 @@ export default function Home() {
                 </div>
 
                 <div className="hidden shrink-0 items-center gap-2 xl:flex">
-                  <Badge variant="outline" className="border-teal-200 bg-teal-50 text-[10px] font-medium text-teal-700">Databricks App pattern</Badge>
+                  <Badge variant="outline" className="border-teal-200 bg-teal-50 text-[10px] font-medium text-teal-700">Databricks App · Unity Catalog</Badge>
                 </div>
               </div>
             </header>
@@ -201,11 +201,11 @@ export default function Home() {
             <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
               <div className="flex flex-col items-start justify-between gap-2 text-[11px] text-slate-400 sm:flex-row sm:items-center">
                 <p>
-                  myhonda Marketing Intelligence · Gold Layer <span className="font-medium text-slate-500">v2.1.0</span> · gold_business: 39 tables / 10 use cases
+                  myhonda Marketing Intelligence · Gold Layer <span className="font-medium text-slate-500">v2.1.0</span> · gold_business: 43 tables / 10 use cases
                 </p>
                 <p className="flex items-center gap-1.5">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-amber-400" />
-                  Synthetic demo data — interest &amp; fee income are modeled proxies, not audited revenue
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  Live Databricks SQL Warehouse connection · Unity Catalog gold schema
                 </p>
               </div>
             </footer>

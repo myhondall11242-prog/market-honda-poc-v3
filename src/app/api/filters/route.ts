@@ -4,7 +4,7 @@
 // (FiltersResponse contract; see src/lib/api-types.ts)
 // ============================================================
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { db, getTableRowCounts } from "@/lib/db";
 import type { FiltersResponse } from "@/lib/api-types";
 import { parseFilters, campaignChannelGroups } from "@/lib/server/filters";
 import { dateKey } from "@/lib/server/helpers";
@@ -12,18 +12,11 @@ import { GOLD_TABLES } from "@/lib/server/gold-tables";
 
 export const dynamic = "force-dynamic";
 
-/** Prisma delegate for a PascalCase model name (e.g. "Branch" -> db.branch). */
-function delegateFor(model: string): { count: () => Promise<number> } | undefined {
-  return (db as unknown as Record<string, { count: () => Promise<number> }>)[
-    model.charAt(0).toLowerCase() + model.slice(1)
-  ];
-}
-
 export async function GET(req: Request) {
   const f = await parseFilters(req); // filters ignored: this endpoint lists all options
   void f;
 
-  const [campaignRows, platformRows, markets, products, segments, dateAgg, fundedAgg] =
+  const [campaignRows, platformRows, markets, products, segments, dateAgg, fundedAgg, groups, rowCounts] =
     await Promise.all([
       db.campaign.findMany({
         select: { campaignKey: true, campaignTitle: true, initiativeType: true },
@@ -43,9 +36,9 @@ export async function GET(req: Request) {
       }),
       db.paidMediaDaily.aggregate({ _min: { reportDate: true }, _max: { reportDate: true } }),
       db.newFundedCustomersMonthly.aggregate({ _sum: { newFundedCustomers: true } }),
+      campaignChannelGroups(),
+      getTableRowCounts(),
     ]);
-
-  const groups = await campaignChannelGroups();
 
   const campaigns = campaignRows
     .map((c) => ({
@@ -58,14 +51,8 @@ export async function GET(req: Request) {
 
   const platforms = platformRows.map((p) => p.platform).sort();
 
-  // Row counts across every gold_business table (39 tables).
-  const counts = await Promise.all(
-    Object.values(GOLD_TABLES).map((def) => {
-      const delegate = delegateFor(def.model);
-      return delegate ? delegate.count() : Promise.resolve(0);
-    })
-  );
-  const goldRows = counts.reduce((a, b) => a + b, 0);
+  let goldRows = 0;
+  for (const count of rowCounts.values()) goldRows += count;
 
   const res: FiltersResponse = {
     campaigns,

@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fmtNumber } from "@/lib/format";
-import { Database, Braces, PackageCheck, Hash, Search, Download, FolderDown } from "lucide-react";
+import { Database, Braces, PackageCheck, Hash, Search, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ExportListResponse {
@@ -21,7 +21,7 @@ interface ExportListResponse {
   totalRows: number;
 }
 
-const KIND_ORDER = ["Dimension", "Fact", "Mart", "Bridge", "Reference", "Audit", "Metadata"];
+const KIND_ORDER = ["Dimension", "Fact", "Mart", "Bridge", "Reference", "Telemetry", "Audit", "Metadata"];
 
 const KIND_BADGES: Record<string, string> = {
   Dimension: "border-teal-200 bg-teal-50 text-teal-700",
@@ -29,6 +29,7 @@ const KIND_BADGES: Record<string, string> = {
   Mart: "border-violet-200 bg-violet-50 text-violet-700",
   Bridge: "border-amber-200 bg-amber-50 text-amber-700",
   Audit: "border-rose-200 bg-rose-50 text-rose-700",
+  Telemetry: "border-indigo-200 bg-indigo-50 text-indigo-700",
   Reference: "border-slate-200 bg-slate-100 text-slate-600",
   Metadata: "border-slate-200 bg-slate-100 text-slate-600",
 };
@@ -40,7 +41,10 @@ const TYPE_BADGES: Record<string, string> = {
   DOUBLE: "border-amber-200 bg-amber-50 text-amber-700",
   DECIMAL: "border-amber-200 bg-amber-50 text-amber-700",
   DATE: "border-violet-200 bg-violet-50 text-violet-700",
+  TIMESTAMP: "border-violet-200 bg-violet-50 text-violet-700",
   BOOLEAN: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  VARIANT: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  STRUCT: "border-indigo-200 bg-indigo-50 text-indigo-700",
   ARRAY: "border-rose-200 bg-rose-50 text-rose-700",
 };
 
@@ -129,40 +133,30 @@ export function SchemaTab() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MiniStat icon={Database} label="Tables" value={stats ? fmtNumber(stats.tables) : "-"} accent="teal" loading={isLoading} />
         <MiniStat icon={Braces} label="Columns" value={stats ? fmtNumber(stats.columns) : "-"} accent="cyan" loading={isLoading} />
-        <MiniStat icon={PackageCheck} label="Materialized in POC" value={stats ? fmtNumber(stats.materialized) : "-"} accent="amber" loading={isLoading} />
+        <MiniStat icon={PackageCheck} label="Populated Tables" value={stats ? fmtNumber(stats.materialized) : "-"} accent="amber" loading={isLoading} />
         <MiniStat icon={Hash} label="Total Rows" value={stats ? fmtNumber(stats.totalRows, { compact: true }) : "-"} accent="violet" loading={isLoading} />
       </div>
 
-      {/* Sample data package banner */}
+      {/* Live Unity Catalog banner */}
       <Card className="border-teal-200 bg-gradient-to-r from-teal-50 via-cyan-50 to-white">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white shadow-sm">
-              <FolderDown size={20} />
+              <Database size={20} />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900">Gold sample data package</p>
+              <p className="text-sm font-semibold text-slate-900">Databricks Unity Catalog Gold Schema</p>
               <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-slate-600">
-                Every materialized gold table behind this app —{" "}
-                <span className="font-semibold text-slate-800 tabular-nums">{exportList ? fmtNumber(exportList.count) : "39"} tables</span>{" "}
+                Live metadata and row counts across{" "}
+                <span className="font-semibold text-slate-800 tabular-nums">{exportList ? fmtNumber(exportList.count) : "43"} tables</span>{" "}
                 /{" "}
                 <span className="font-semibold text-slate-800 tabular-nums">
-                  {exportList ? fmtNumber(exportList.totalRows) : "26,854"} sample rows
+                  {exportList ? fmtNumber(exportList.totalRows) : "-"} rows
                 </span>{" "}
-                as CSV — plus your original gold_business schema (39 tables / 468 columns), a machine-readable manifest
-                and a README documenting grains, conventions and the use-case-to-table mapping. Swap in production
-                extracts with the same columns; no app changes required.
+                queried directly from your configured Databricks SQL Warehouse. Select any table below to inspect columns or export live CSV.
               </p>
             </div>
           </div>
-          <a
-            href="/myhonda-gold-sample-data.zip"
-            download
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
-          >
-            <Download className="h-4 w-4" />
-            Download .zip
-          </a>
         </CardContent>
       </Card>
 
@@ -271,8 +265,8 @@ export function SchemaTab() {
                                 <a
                                   href={`/api/export?table=${t.tableName}`}
                                   download
-                                  aria-label={`Download ${t.tableName} sample CSV`}
-                                  title="Download sample CSV"
+                                  aria-label={`Download ${t.tableName} live CSV`}
+                                  title="Download live CSV"
                                   onClick={(e) => e.stopPropagation()}
                                   className="rounded p-0.5 text-slate-300 transition-colors hover:bg-teal-50 hover:text-teal-600"
                                 >

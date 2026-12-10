@@ -330,7 +330,7 @@ export async function GET(req: Request) {
     {
       layer: "gold_business",
       items: [
-        "39 published tables",
+        "43 published tables (39 business + 4 OTel)",
         "campaign resolution bridges",
         "consumption marts",
         "reference data",

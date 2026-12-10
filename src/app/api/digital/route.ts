@@ -8,8 +8,7 @@
 // resolution / legal-clearance rates).
 // ============================================================
 import { NextResponse } from "next/server";
-import type { Prisma } from "@prisma/client";
-import { db } from "@/lib/db";
+import { db, type WhereInput } from "@/lib/db";
 import type { DigitalResponse } from "@/lib/api-types";
 import { parseFilters, webWhere, emailMartWhere } from "@/lib/server/filters";
 import { dateKey, safeDiv, round2, round4, groupBy, sumBy } from "@/lib/server/helpers";
@@ -44,7 +43,7 @@ export async function GET(req: Request) {
   // dim_social_campaign: campaign filter only (no metrics table to
   // constrain by date; platform values are social networks, not ad
   // platforms, so the global platform filter does not apply).
-  const socialWhere: Prisma.SocialCampaignWhereInput = {};
+  const socialWhere: WhereInput = {};
   if (f.campaign) socialWhere.resolvedCampaignKey = f.campaign;
 
   const [webRows, emailRows, socialRows, campaigns] = await Promise.all([

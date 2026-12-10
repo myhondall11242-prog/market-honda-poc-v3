@@ -13,25 +13,44 @@ export const RANGE_LABELS: Record<RangePreset, string> = {
   all: "All time",
 };
 
-// Data window in the gold layer: 2024-01-01 .. 2025-06-30
-const DATA_MAX = "2025-06-30";
-const RANGE_START: Record<RangePreset, string> = {
-  "30d": "2025-06-01",
-  "90d": "2025-04-01",
-  "6m": "2025-01-01",
-  "12m": "2024-07-01",
-  ytd: "2025-01-01",
-  all: "2024-01-01",
-};
+function computeRangeStart(preset: RangePreset, maxDateStr: string, minDateStr: string): string {
+  if (preset === "all") return minDateStr;
+  const max = new Date(`${maxDateStr}T00:00:00.000Z`);
+  if (Number.isNaN(max.getTime())) return minDateStr;
+
+  let start: Date;
+  switch (preset) {
+    case "30d":
+      start = new Date(Date.UTC(max.getUTCFullYear(), max.getUTCMonth(), 1));
+      break;
+    case "90d":
+      start = new Date(Date.UTC(max.getUTCFullYear(), max.getUTCMonth() - 2, 1));
+      break;
+    case "6m":
+      start = new Date(Date.UTC(max.getUTCFullYear(), max.getUTCMonth() - 5, 1));
+      break;
+    case "12m":
+      start = new Date(Date.UTC(max.getUTCFullYear(), max.getUTCMonth() - 11, 1));
+      break;
+    case "ytd":
+      start = new Date(Date.UTC(max.getUTCFullYear(), 0, 1));
+      break;
+  }
+  const iso = start.toISOString().slice(0, 10);
+  return minDateStr && iso < minDateStr ? minDateStr : iso;
+}
 
 interface FilterState {
   rangePreset: RangePreset;
+  dataMin: string;
+  dataMax: string;
   campaignKey: string;
   platform: string;
   marketId: string;
   productId: string;
   segmentId: string;
   setRange: (r: RangePreset) => void;
+  setDataBounds: (min: string, max: string) => void;
   setCampaign: (v: string) => void;
   setPlatform: (v: string) => void;
   setMarket: (v: string) => void;
@@ -44,29 +63,36 @@ interface FilterState {
 }
 
 export const useFilterStore = create<FilterState>((set, get) => ({
-  rangePreset: "12m",
+  rangePreset: "all",
+  dataMin: "",
+  dataMax: "",
   campaignKey: "",
   platform: "",
   marketId: "",
   productId: "",
   segmentId: "",
   setRange: (rangePreset) => set({ rangePreset }),
+  setDataBounds: (dataMin, dataMax) =>
+    set((s) => (s.dataMin === dataMin && s.dataMax === dataMax ? s : { dataMin, dataMax })),
   setCampaign: (campaignKey) => set({ campaignKey }),
   setPlatform: (platform) => set({ platform }),
   setMarket: (marketId) => set({ marketId }),
   setProduct: (productId) => set({ productId }),
   setSegment: (segmentId) => set({ segmentId }),
-  reset: () => set({ rangePreset: "12m", campaignKey: "", platform: "", marketId: "", productId: "", segmentId: "" }),
+  reset: () =>
+    set({ rangePreset: "all", campaignKey: "", platform: "", marketId: "", productId: "", segmentId: "" }),
   hasActiveFilters: () => {
     const s = get();
     return Boolean(s.campaignKey || s.platform || s.marketId || s.productId || s.segmentId);
   },
   toParams: () => {
     const s = get();
-    const params: Record<string, string> = {
-      from: RANGE_START[s.rangePreset],
-      to: DATA_MAX,
-    };
+    const params: Record<string, string> = {};
+    if (s.rangePreset !== "all" && s.dataMax) {
+      const from = computeRangeStart(s.rangePreset, s.dataMax, s.dataMin);
+      if (from) params.from = from;
+      params.to = s.dataMax;
+    }
     if (s.campaignKey) params.campaign = s.campaignKey;
     if (s.platform) params.platform = s.platform;
     if (s.marketId) params.market = s.marketId;

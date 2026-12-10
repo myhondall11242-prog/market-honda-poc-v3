@@ -1,0 +1,14 @@
+command:
+  - "npm"
+  - "run"
+  - "start"
+
+env:
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  - name: DATABRICKS_CATALOG
+    value: "media-poc"
+  - name: DATABRICKS_SCHEMA
+    value: "gold_business"
+  - name: NODE_ENV
+    value: "production"

@@ -8,8 +8,7 @@
 // campaignChannelGroups() for the channel rollup.
 // ============================================================
 import { NextResponse } from "next/server";
-import type { Prisma } from "@prisma/client";
-import { db } from "@/lib/db";
+import { db, type WhereInput } from "@/lib/db";
 import type { CustomersResponse } from "@/lib/api-types";
 import {
   parseFilters,
@@ -28,7 +27,7 @@ export async function GET(req: Request) {
 
   // dim_customer: segment + market filters apply; product filters do
   // not (customers are not product-scoped).
-  const custWhere: Prisma.CustomerWhereInput = {};
+  const custWhere: WhereInput = {};
   if (f.segment) custWhere.segmentId = f.segment;
   if (f.market) custWhere.marketId = f.market;
 

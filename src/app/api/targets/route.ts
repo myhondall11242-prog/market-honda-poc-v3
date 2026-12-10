@@ -8,8 +8,7 @@
 // ref_sales_target_override_candidate, dim_product, dim_market.
 // ============================================================
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import type { Prisma } from "@prisma/client";
+import { db, type WhereInput } from "@/lib/db";
 import type { TargetsResponse } from "@/lib/api-types";
 import { parseFilters, relWhere, targetWhere } from "@/lib/server/filters";
 import {
@@ -30,7 +29,7 @@ export async function GET(req: Request) {
 
   // Override candidates: product/market filters apply; the date range is
   // intentionally ignored so the review queue always shows every candidate.
-  const ovrWhere: Prisma.SalesTargetOverrideCandidateWhereInput = {};
+  const ovrWhere: WhereInput = {};
   if (f.product) ovrWhere.productId = f.product;
   if (f.market) ovrWhere.marketId = f.market;
 

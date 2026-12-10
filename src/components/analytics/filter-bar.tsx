@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useFilterStore, RANGE_LABELS } from "@/lib/store";
 import { useQuery } from "@tanstack/react-query";
@@ -19,6 +20,12 @@ export function FilterBar() {
     queryFn: () => apiGet<FiltersResponse>("filters"),
     staleTime: 600_000,
   });
+
+  useEffect(() => {
+    if (filters?.dateRange?.min && filters?.dateRange?.max) {
+      store.setDataBounds(filters.dateRange.min, filters.dateRange.max);
+    }
+  }, [filters?.dateRange?.min, filters?.dateRange?.max]);
 
   const selectCls = "h-8 w-full text-xs";
   const activeCount = [store.campaignKey, store.platform, store.marketId, store.productId, store.segmentId].filter(Boolean).length;
@@ -116,10 +123,10 @@ export function FilterBar() {
 
         <div className="ml-auto hidden items-center gap-2 md:flex">
           <Badge variant="outline" className="border-teal-200 bg-teal-50 text-[10px] font-medium text-teal-700">
-            Gold v1.4.0
+            Unity Catalog · Gold
           </Badge>
-          <Badge variant="outline" className="border-amber-200 bg-amber-50 text-[10px] font-medium text-amber-700">
-            Synthetic demo data
+          <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-[10px] font-medium text-emerald-700">
+            Databricks SQL
           </Badge>
         </div>
       </div>

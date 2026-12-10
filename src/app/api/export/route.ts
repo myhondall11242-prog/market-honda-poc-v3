@@ -5,7 +5,7 @@
 // Registry: GOLD_TABLES (table -> { model, fields: snake->camel }).
 // ============================================================
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { db, getTableRowCounts } from "@/lib/db";
 import { GOLD_TABLES } from "@/lib/server/gold-tables";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +28,8 @@ function csvEscape(v: unknown): string {
     s = midnight ? v.toISOString().slice(0, 10) : v.toISOString();
   } else if (typeof v === "boolean") {
     s = v ? "true" : "false";
+  } else if (typeof v === "object") {
+    s = JSON.stringify(v);
   } else {
     s = String(v);
   }
@@ -46,12 +48,14 @@ export async function GET(req: Request) {
   const table = new URL(req.url).searchParams.get("table");
 
   if (!table) {
-    const tables: { table: string; columns: number; rows: number }[] = [];
-    for (const [t, def] of Object.entries(GOLD_TABLES).sort(([a], [b]) => a.localeCompare(b))) {
-      const delegate = delegateFor(def.model);
-      const rows = delegate ? await delegate.count() : 0;
-      tables.push({ table: t, columns: Object.keys(def.fields).length, rows });
-    }
+    const rowCounts = await getTableRowCounts();
+    const tables = Object.entries(GOLD_TABLES)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([t, def]) => ({
+        table: t,
+        columns: Object.keys(def.fields).length,
+        rows: rowCounts.get(t) ?? 0,
+      }));
     return NextResponse.json({
       tables,
       count: tables.length,
