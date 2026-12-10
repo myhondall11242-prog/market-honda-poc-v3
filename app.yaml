@@ -10,5 +10,3 @@ env:
     value: "media-poc"
   - name: DATABRICKS_SCHEMA
     value: "gold_business"
-  - name: NODE_ENV
-    value: "production"
