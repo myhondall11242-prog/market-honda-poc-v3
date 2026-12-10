@@ -37,7 +37,7 @@ function csvEscape(v: unknown): string {
   return s;
 }
 
-/** Prisma delegate for a PascalCase model name (e.g. "Branch" -> db.branch). */
+/** Table delegate for a PascalCase model name (e.g. "Branch" -> db.branch). */
 function delegateFor(model: string): Delegate | null {
   return (db as unknown as Record<string, Delegate>)[
     model.charAt(0).toLowerCase() + model.slice(1)
@@ -76,7 +76,7 @@ export async function GET(req: Request) {
   }
 
   const rows = await delegate.findMany();
-  // Registry order: snake_case header -> camelCase Prisma field.
+  // Registry order: snake_case header -> camelCase field.
   const entries = Object.entries(def.fields);
   const lines = [entries.map(([snake]) => snake).join(",")];
   for (const r of rows) lines.push(entries.map(([, camel]) => csvEscape(r[camel])).join(","));
