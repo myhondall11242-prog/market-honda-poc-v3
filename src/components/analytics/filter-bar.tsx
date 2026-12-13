@@ -6,6 +6,7 @@ import { useFilterStore, RANGE_LABELS, type FilterKey } from "@/lib/store";
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "@/lib/api";
 import type { FiltersResponse } from "@/lib/api-types";
+import { platformLabel } from "@/lib/server/platform-metrics";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -90,7 +91,7 @@ export function FilterBar({ allowedFilters }: { allowedFilters: FilterKey[] }) {
               <SelectContent>
                 <SelectItem value={ANY} className="text-xs">All platforms</SelectItem>
                 {(filters?.platforms ?? []).map((p) => (
-                  <SelectItem key={p} value={p} className="text-xs">{p}</SelectItem>
+                  <SelectItem key={p} value={p} className="text-xs">{platformLabel(p)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>

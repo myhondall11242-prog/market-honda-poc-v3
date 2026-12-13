@@ -32,7 +32,7 @@ export interface OverviewResponse {
   monthly: { month: string; spend: number; leads: number; applications: number; fundedAccounts: number; contribution: number }[];
   channelMix: { channel: string; spend: number; fundedAccounts: number; cac: number }[];
   funnel: { stage: string; value: number; rate: number }[];
-  platformTable: { platform: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; cpm: number; submissions: number; fundedAccounts: number }[];
+  platformTable: { platform: string; platformLabel?: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; cpm: number; submissions: number; fundedAccounts: number }[];
   topCampaigns: { campaignKey: string; campaignTitle: string; channelGroup: string; spend: number; fundedAccounts: number; cac: number; contribution: number; roi: number }[];
   attainment: { targetFunded: number; actualFunded: number; pct: number };
   dataQuality: { resolvedPct: number; pendingLinks: number; reconciliationRate: number; openVarianceUsd: number };
@@ -55,12 +55,12 @@ export interface CampaignsResponse {
 // ---------- paid media ----------
 export interface PaidMediaResponse {
   kpis: { spend: number; impressions: number; clicks: number; ctr: number; cpc: number; cpm: number; conversions: number; cpConv: number; uniqueReach: number; frequency: number };
-  platform: { platform: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; cpm: number; submissions: number; fundedAccounts: number; cac: number }[];
+  platform: { platform: string; platformLabel?: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; cpm: number; submissions: number; fundedAccounts: number; cac: number }[];
   daily: { date: string; spend: number; impressions: number; clicks: number }[];
   format: { format: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; submissions: number }[];
   reach: { campaignKey: string; campaignTitle: string; platform: string; uniqueReach: number; impressions: number; frequency: number }[];
   ads: { adId: string; campaignKey: string; campaignTitle: string; platform: string; format: string; market: string; effectiveStart: string; effectiveEnd: string; resolutionStatus: string }[];
-  vendorVsModel: { platform: string; modelSpend: number; vendorSpend: number; variancePct: number }[];
+  vendorVsModel: { platform: string; platformLabel?: string; modelSpend: number; vendorSpend: number; variancePct: number }[];
 }
 
 // ---------- funnel ----------

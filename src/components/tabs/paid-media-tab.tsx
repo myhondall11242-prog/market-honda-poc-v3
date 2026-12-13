@@ -15,6 +15,7 @@ import {
 import { DollarSign, Eye, MousePointerClick, Percent, Coins, BarChart3 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { platformLabel } from "@/lib/server/platform-metrics";
 
 function cacCell(funded: number, cac: number) {
   if (funded <= 0) return <span className="text-[#74767C]">-</span>;
@@ -43,7 +44,7 @@ export function PaidMediaTab() {
   const k = data?.kpis;
 
   const platformCols: Column<PaidMediaResponse["platform"][number]>[] = [
-    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-[#12151B]">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-[#12151B]">{platformLabel(r.platform)}</span>, sortValue: (r) => r.platform },
     { key: "spend", header: "Spend", align: "right", cell: (r) => fmtCurrency(r.spend, { compact: true }), sortValue: (r) => r.spend },
     { key: "impressions", header: "Impr.", align: "right", cell: (r) => fmtNumber(r.impressions, { compact: true }), sortValue: (r) => r.impressions },
     { key: "clicks", header: "Clicks", align: "right", cell: (r) => fmtNumber(r.clicks, { compact: true }), sortValue: (r) => r.clicks },
@@ -101,6 +102,10 @@ export function PaidMediaTab() {
   ];
 
   const daily = data?.daily ?? [];
+  const vendorVsModelData = (data?.vendorVsModel ?? []).map((row) => ({
+    ...row,
+    platformLabel: platformLabel(row.platform),
+  }));
 
   if (isError) {
     return (
@@ -208,9 +213,9 @@ export function PaidMediaTab() {
           {data?.vendorVsModel?.length ? (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={data.vendorVsModel} margin={{ top: 5, right: 5, bottom: 0, left: 0 }}>
+                <ComposedChart data={vendorVsModelData} margin={{ top: 5, right: 5, bottom: 0, left: 0 }}>
                   <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="platform" {...AXIS} interval={0} />
+                  <XAxis dataKey="platformLabel" {...AXIS} interval={0} />
                   <YAxis yAxisId="left" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} width={62} />
                   <YAxis yAxisId="right" orientation="right" tickFormatter={(v: number) => fmtPct(v)} {...AXIS} width={52} />
                   <Tooltip

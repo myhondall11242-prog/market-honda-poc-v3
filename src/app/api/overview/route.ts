@@ -3,7 +3,7 @@
 // mix, funnel, platform table, top campaigns, attainment, data
 // quality and computed insights. (OverviewResponse contract)
 //
-// Sources (gold_business): mart_demo_paid_media_daily,
+// Sources (gold_business): mart_vendor_media_daily,
 // mart_demo_submission_funnel, mart_demo_relationship_value_monthly,
 // mart_sales_target_attainment_monthly,
 // mart_demo_finance_reconciliation_monthly,
@@ -15,13 +15,13 @@ import { db } from "@/lib/db";
 import type { OverviewResponse } from "@/lib/api-types";
 import {
   parseFilters,
-  paidMediaWhere,
   funnelWhere,
   relWhere,
   targetWhere,
   reconWhere,
   coverageWhere,
   dmWhere,
+  vendorWhere,
   campaignChannelGroups,
 } from "@/lib/server/filters";
 import {
@@ -31,30 +31,34 @@ import {
   round2,
   round4,
   seriesDelta,
-  groupBy,
   bump,
   sumBy,
   fmtMoney,
   withErrorHandler,
 } from "@/lib/server/helpers";
+import {
+  normalizePlatform,
+  platformLabel,
+  summarizeVendorByPlatform,
+} from "@/lib/server/platform-metrics";
 
 export const dynamic = "force-dynamic";
 
 export const GET = withErrorHandler("overview", async (req: Request) => {
   const f = await parseFilters(req);
 
-  const [paidRows, funnelRows, relRows, targetRows, reconRows, coverageRows, dmRows, campaigns] =
+  const [vendorRows, funnelRows, relRows, targetRows, reconRows, coverageRows, dmRows, campaigns] =
     await Promise.all([
-      db.paidMediaDaily.findMany({
-        where: paidMediaWhere(f),
+      db.vendorMediaDaily.findMany({
+        where: vendorWhere(f),
         select: {
-          campaignKey: true,
+          resolvedCampaignKey: true,
           reportDate: true,
           platform: true,
-          spendUsd: true,
-          impressions: true,
-          linkClicks: true,
-          reportedResponseSubmissions: true,
+          spendAmount: true,
+          reportedImpressions: true,
+          reportedClicks: true,
+          reportedConversions: true,
         },
       }),
       db.submissionFunnelMart.findMany({
@@ -96,9 +100,10 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
   const campaignTitle = new Map(campaigns.map((c) => [c.campaignKey, c.campaignTitle]));
 
   // ---------- KPIs ----------
-  const spend = sumBy(paidRows, (r) => r.spendUsd);
-  const impressions = sumBy(paidRows, (r) => r.impressions);
-  const clicks = sumBy(paidRows, (r) => r.linkClicks);
+  // Spend and delivery KPIs come from the vendor mart, which covers every platform.
+  const spend = sumBy(vendorRows, (r) => r.spendAmount);
+  const impressions = sumBy(vendorRows, (r) => r.reportedImpressions);
+  const clicks = sumBy(vendorRows, (r) => r.reportedClicks);
   const submissions = sumBy(funnelRows, (r) => r.submissions);
   const leads = sumBy(funnelRows, (r) => r.submissionsWithLeads);
   const applications = sumBy(funnelRows, (r) => r.submissionsWithApplications);
@@ -109,7 +114,7 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
 
   // ---------- monthly series ----------
   const spendM = new Map<string, number>();
-  for (const r of paidRows) bump(spendM, monthKey(r.reportDate), r.spendUsd);
+  for (const r of vendorRows) bump(spendM, monthKey(r.reportDate), r.spendAmount);
   const leadsM = new Map<string, number>();
   const appsM = new Map<string, number>();
   const fundedM = new Map<string, number>();
@@ -123,7 +128,7 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
   for (const r of relRows) bump(contribM, monthKey(r.valueMonth), r.netRelationshipContributionUsd);
 
   const axis = monthAxis(f.from, f.to, [
-    ...paidRows.map((r) => r.reportDate),
+    ...vendorRows.map((r) => r.reportDate),
     ...funnelRows.map((r) => r.submissionMonth),
     ...relRows.map((r) => r.valueMonth),
   ]);
@@ -153,11 +158,11 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
   };
 
   // ---------- channel mix ----------
-  // Paid spend via campaign -> channel group; Direct Mail postage added
-  // separately (its spend never flows through the paid media mart).
+  // Vendor spend is attributed through campaign groups; Direct Mail postage added separately.
   const spendByChannel = new Map<string, number>();
-  for (const r of paidRows) {
-    bump(spendByChannel, groups.get(r.campaignKey) ?? "Paid Digital", r.spendUsd);
+  for (const r of vendorRows) {
+    const key = r.resolvedCampaignKey ?? "UNATTRIBUTED";
+    bump(spendByChannel, groups.get(key) ?? "Paid Digital", r.spendAmount);
   }
   bump(spendByChannel, "Direct Mail", sumBy(dmRows, (r) => r.postageUsd));
   const fundedByChannel = new Map<string, number>();
@@ -196,33 +201,33 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
   }));
 
   // ---------- platform table ----------
-  const paidByPlatform = groupBy(paidRows, (r) => r.platform);
   const fundedByPlatform = new Map<string, number>();
-  for (const r of funnelRows) bump(fundedByPlatform, r.platform, r.submissionsWithFundedAccounts);
-  const platformTable = Array.from(paidByPlatform.entries())
-    .map(([platform, rows]) => {
-      const pSpend = sumBy(rows, (r) => r.spendUsd);
-      const pImpr = sumBy(rows, (r) => r.impressions);
-      const pClicks = sumBy(rows, (r) => r.linkClicks);
-      const pFunded = fundedByPlatform.get(platform) ?? 0;
-      return {
-        platform,
-        spend: round2(pSpend),
-        impressions: pImpr,
-        clicks: pClicks,
-        ctr: round4(safeDiv(pClicks, pImpr)),
-        cpc: round2(safeDiv(pSpend, pClicks)),
-        cpm: round2(safeDiv(pSpend, pImpr) * 1000),
-        submissions: sumBy(rows, (r) => r.reportedResponseSubmissions),
-        fundedAccounts: pFunded,
-        cac: round2(safeDiv(pSpend, pFunded)),
-      };
-    })
-    .sort((a, b) => b.spend - a.spend);
+  for (const r of funnelRows) {
+    bump(fundedByPlatform, normalizePlatform(r.platform), r.submissionsWithFundedAccounts);
+  }
+  const vendorSummary = summarizeVendorByPlatform(vendorRows);
+  const platformTable = vendorSummary.map((summary) => {
+    const pFunded = fundedByPlatform.get(summary.platform) ?? 0;
+    return {
+      platform: summary.platform,
+      platformLabel: platformLabel(summary.platform),
+      spend: round2(summary.spend),
+      impressions: summary.impressions,
+      clicks: summary.clicks,
+      ctr: round4(safeDiv(summary.clicks, summary.impressions)),
+      cpc: round2(safeDiv(summary.spend, summary.clicks)),
+      cpm: round2(safeDiv(summary.spend, summary.impressions) * 1000),
+      submissions: summary.conversions,
+      fundedAccounts: pFunded,
+      cac: round2(safeDiv(summary.spend, pFunded)),
+    };
+  });
 
   // ---------- top campaigns ----------
   const spendByCmp = new Map<string, number>();
-  for (const r of paidRows) bump(spendByCmp, r.campaignKey, r.spendUsd);
+  for (const r of vendorRows) {
+    bump(spendByCmp, r.resolvedCampaignKey ?? "UNATTRIBUTED", r.spendAmount);
+  }
   const fundedByCmp = new Map<string, number>();
   for (const r of funnelRows) {
     if (r.campaignKey === "UNATTRIBUTED") continue;

@@ -9,6 +9,7 @@ import type { FiltersResponse } from "@/lib/api-types";
 import { parseFilters, campaignChannelGroups } from "@/lib/server/filters";
 import { dateKey , withErrorHandler } from "@/lib/server/helpers";
 import { GOLD_TABLES } from "@/lib/server/gold-tables";
+import { mergePlatformIds } from "@/lib/server/platform-metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +17,13 @@ export const GET = withErrorHandler("filters", async (req: Request) => {
   const f = await parseFilters(req); // filters ignored: this endpoint lists all options
   void f;
 
-  const [campaignRows, platformRows, markets, products, segments, dateAgg, fundedAgg, groups, rowCounts] =
+  const [campaignRows, platformRows, vendorPlatformRows, markets, products, segments, dateAgg, fundedAgg, groups, rowCounts] =
     await Promise.all([
       db.campaign.findMany({
         select: { campaignKey: true, campaignTitle: true, initiativeType: true },
       }),
       db.paidMediaDaily.findMany({ distinct: ["platform"], select: { platform: true } }),
+      db.vendorMediaDaily.findMany({ distinct: ["platform"], select: { platform: true } }),
       db.market.findMany({
         orderBy: { marketId: "asc" },
         select: { marketId: true, marketDisplayName: true, regionId: true },
@@ -34,12 +36,11 @@ export const GET = withErrorHandler("filters", async (req: Request) => {
         orderBy: { segmentId: "asc" },
         select: { segmentId: true, segment: true, segmentGroup: true },
       }),
-      db.paidMediaDaily.aggregate({ _min: { reportDate: true }, _max: { reportDate: true } }),
+      db.vendorMediaDaily.aggregate({ _min: { reportDate: true }, _max: { reportDate: true } }),
       db.newFundedCustomersMonthly.aggregate({ _sum: { newFundedCustomers: true } }),
       campaignChannelGroups(),
       getTableRowCounts(),
     ]);
-
   const campaigns = campaignRows
     .map((c) => ({
       campaignKey: c.campaignKey,
@@ -49,7 +50,9 @@ export const GET = withErrorHandler("filters", async (req: Request) => {
     }))
     .sort((a, b) => (a.campaignKey < b.campaignKey ? -1 : a.campaignKey > b.campaignKey ? 1 : 0));
 
-  const platforms = platformRows.map((p) => p.platform).sort();
+  const modelPlatformIds = platformRows.map((p) => p.platform);
+  const vendorPlatformIds = vendorPlatformRows.map((p) => p.platform);
+  const platforms = mergePlatformIds(vendorPlatformIds, modelPlatformIds);
 
   let goldRows = 0;
   for (const count of rowCounts.values()) goldRows += count;

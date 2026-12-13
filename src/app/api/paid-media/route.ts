@@ -23,6 +23,11 @@ import {
   sumBy,
   withErrorHandler,
 } from "@/lib/server/helpers";
+import {
+  normalizePlatform,
+  platformLabel,
+  summarizeVendorByPlatform,
+} from "@/lib/server/platform-metrics";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +85,14 @@ export const GET = withErrorHandler("paid-media", async (req: Request) => {
     }),
     db.vendorMediaDaily.findMany({
       where: vendorWhere(f),
-      select: { platform: true, spendAmount: true },
+      select: {
+        platform: true,
+        reportDate: true,
+        spendAmount: true,
+        reportedImpressions: true,
+        reportedClicks: true,
+        reportedConversions: true,
+      },
     }),
     db.campaign.findMany({ select: { campaignKey: true, campaignTitle: true } }),
   ]);
@@ -88,10 +100,11 @@ export const GET = withErrorHandler("paid-media", async (req: Request) => {
   const campaignTitle = new Map(campaigns.map((c) => [c.campaignKey, c.campaignTitle]));
 
   // ---------- KPIs ----------
-  const spend = sumBy(paidRows, (r) => r.spendUsd);
-  const impressions = sumBy(paidRows, (r) => r.impressions);
-  const clicks = sumBy(paidRows, (r) => r.linkClicks);
-  const conversions = sumBy(paidRows, (r) => r.reportedResponseSubmissions);
+  // The vendor mart is the system of record for platform delivery and spend.
+  const spend = sumBy(vendorRows, (r) => r.spendAmount);
+  const impressions = sumBy(vendorRows, (r) => r.reportedImpressions);
+  const clicks = sumBy(vendorRows, (r) => r.reportedClicks);
+  const conversions = sumBy(vendorRows, (r) => r.reportedConversions);
   const uniqueReach = sumBy(reachRows, (r) => r.uniqueReach);
   const reachImpressions = sumBy(reachRows, (r) => r.impressions);
   const kpis: PaidMediaResponse["kpis"] = {
@@ -109,37 +122,35 @@ export const GET = withErrorHandler("paid-media", async (req: Request) => {
 
   // ---------- platform ----------
   const fundedByPlatform = new Map<string, number>();
-  for (const r of funnelRows) bump(fundedByPlatform, r.platform, r.submissionsWithFundedAccounts);
-  const paidByPlatform = groupBy(paidRows, (r) => r.platform);
-  const platform = Array.from(paidByPlatform.entries())
-    .map(([p, rows]) => {
-      const pSpend = sumBy(rows, (r) => r.spendUsd);
-      const pImpr = sumBy(rows, (r) => r.impressions);
-      const pClicks = sumBy(rows, (r) => r.linkClicks);
-      const pFunded = fundedByPlatform.get(p) ?? 0;
-      return {
-        platform: p,
-        spend: round2(pSpend),
-        impressions: pImpr,
-        clicks: pClicks,
-        ctr: round4(safeDiv(pClicks, pImpr)),
-        cpc: round2(safeDiv(pSpend, pClicks)),
-        cpm: round2(safeDiv(pSpend, pImpr) * 1000),
-        submissions: sumBy(rows, (r) => r.reportedResponseSubmissions),
-        fundedAccounts: pFunded,
-        cac: round2(safeDiv(pSpend, pFunded)),
-      };
-    })
-    .sort((a, b) => b.spend - a.spend);
+  for (const r of funnelRows) {
+    bump(fundedByPlatform, normalizePlatform(r.platform), r.submissionsWithFundedAccounts);
+  }
+  const vendorSummary = summarizeVendorByPlatform(vendorRows);
+  const platform = vendorSummary.map((summary) => {
+    const pFunded = fundedByPlatform.get(summary.platform) ?? 0;
+    return {
+      platform: summary.platform,
+      platformLabel: platformLabel(summary.platform),
+      spend: round2(summary.spend),
+      impressions: summary.impressions,
+      clicks: summary.clicks,
+      ctr: round4(safeDiv(summary.clicks, summary.impressions)),
+      cpc: round2(safeDiv(summary.spend, summary.clicks)),
+      cpm: round2(safeDiv(summary.spend, summary.impressions) * 1000),
+      submissions: summary.conversions,
+      fundedAccounts: pFunded,
+      cac: round2(safeDiv(summary.spend, pFunded)),
+    };
+  });
 
   // ---------- daily ----------
-  const paidByDate = groupBy(paidRows, (r) => dateKey(r.reportDate));
-  const daily = Array.from(paidByDate.entries())
+  const vendorByDate = groupBy(vendorRows, (r) => dateKey(r.reportDate));
+  const daily = Array.from(vendorByDate.entries())
     .map(([date, rows]) => ({
       date,
-      spend: round2(sumBy(rows, (r) => r.spendUsd)),
-      impressions: sumBy(rows, (r) => r.impressions),
-      clicks: sumBy(rows, (r) => r.linkClicks),
+      spend: round2(sumBy(rows, (r) => r.spendAmount)),
+      impressions: sumBy(rows, (r) => r.reportedImpressions),
+      clicks: sumBy(rows, (r) => r.reportedClicks),
     }))
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
@@ -198,9 +209,9 @@ export const GET = withErrorHandler("paid-media", async (req: Request) => {
 
   // ---------- vendor vs model ----------
   const modelSpendByPlatform = new Map<string, number>();
-  for (const r of paidRows) bump(modelSpendByPlatform, r.platform, r.spendUsd);
+  for (const r of paidRows) bump(modelSpendByPlatform, normalizePlatform(r.platform), r.spendUsd);
   const vendorSpendByPlatform = new Map<string, number>();
-  for (const r of vendorRows) bump(vendorSpendByPlatform, r.platform, r.spendAmount);
+  for (const r of vendorRows) bump(vendorSpendByPlatform, normalizePlatform(r.platform), r.spendAmount);
   const vendorVsModel = Array.from(
     new Set([...modelSpendByPlatform.keys(), ...vendorSpendByPlatform.keys()])
   )
@@ -209,6 +220,7 @@ export const GET = withErrorHandler("paid-media", async (req: Request) => {
       const vendor = vendorSpendByPlatform.get(p) ?? 0;
       return {
         platform: p,
+        platformLabel: platformLabel(p),
         modelSpend: round2(model),
         vendorSpend: round2(vendor),
         variancePct: round4(safeDiv(vendor - model, model)),

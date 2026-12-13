@@ -6,6 +6,8 @@ Enterprise marketing analytics application connected directly to Databricks Unit
 
 - **Frontend**: Next.js 16 (App Router), React 19, Tailwind CSS, shadcn/ui, Recharts, TanStack Query
 - **Backend**: Next.js API Routes (`/api/*`) querying Databricks SQL Warehouses using `@databricks/sql`
+- **Platform coverage**: Paid-media delivery KPIs use `mart_vendor_media_daily` as the system of record across all ten platforms (Google Ads, YouTube, Meta, TikTok, Programmatic, X, LinkedIn, Reddit, Pinterest, Snapchat). `mart_demo_paid_media_daily` is used only for modeled comparison and creative-format detail, so overlapping platforms are never double counted.
+- **Testing**: `npm test` runs the platform-metrics regression suite with `tsx --test`.
 - **Authentication**:
   - **Databricks Apps**: Automatic OAuth M2M via injected `DATABRICKS_HOST`, `DATABRICKS_CLIENT_ID`, and `DATABRICKS_CLIENT_SECRET`, plus `DATABRICKS_WAREHOUSE_ID` bound in `app.yaml`
   - **Local Development**: PAT (`DATABRICKS_TOKEN`) or Service Principal OAuth M2M (`DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET`)

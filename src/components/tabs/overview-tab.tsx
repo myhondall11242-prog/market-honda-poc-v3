@@ -18,6 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
+import { platformLabel } from "@/lib/server/platform-metrics";
 
 export function OverviewTab() {
   const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<OverviewResponse>("overview", {
@@ -42,7 +43,7 @@ export function OverviewTab() {
   ];
 
   const platformCols: Column<OverviewResponse["platformTable"][number]>[] = [
-    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-[#12151B]">{r.platform}</span> },
+    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-[#12151B]">{platformLabel(r.platform)}</span> },
     { key: "spend", header: "Spend", align: "right", cell: (r) => fmtCurrency(r.spend, { compact: true }) },
     { key: "impressions", header: "Impr.", align: "right", cell: (r) => fmtNumber(r.impressions, { compact: true }) },
     { key: "ctr", header: "CTR", align: "right", cell: (r) => fmtPct(r.ctr, 2) },
