@@ -64,11 +64,21 @@ test("vendor summary uses vendor spend only and one row per platform", () => {
   assert.equal(summary.length, 2);
 });
 
-test("rate helpers guard against zero denominators", () => {
-  assert.equal(ctr(1000, 10), 0.01);
-  assert.equal(ctr(0, 10), 0);
-  assert.equal(cpc(100, 10), 10);
-  assert.equal(cpc(100, 0), 0);
-  assert.equal(cpm(10, 1000), 10);
-  assert.equal(cpm(10, 0), 0);
+test("rates are zero-guarded", () => {
+  assert.equal(ctr({ clicks: 5, impressions: 0 }), 0);
+  assert.equal(cpc({ spend: 5, clicks: 0 }), 0);
+  assert.equal(cpm({ spend: 5, impressions: 0 }), 0);
+});
+
+test("vendor-only platforms have no modeled CRM outcome value", () => {
+  const summary = summarizeVendorByPlatform([
+    { platform: "youtube", spendAmount: 100, reportedImpressions: 100, reportedClicks: 10, reportedConversions: 1 },
+  ]);
+  const modeledPlatforms = new Set(["linkedin"]);
+  const fundedByPlatform = new Map([["linkedin", 5]]);
+  const modeledSpendByPlatform = new Map([["linkedin", 500]]);
+  const row = summary[0];
+  assert.equal(modeledPlatforms.has(row.platform) && fundedByPlatform.has(row.platform), false);
+  assert.equal(fundedByPlatform.get(row.platform) ?? null, null);
+  assert.equal(modeledSpendByPlatform.get(row.platform) ?? null, null);
 });

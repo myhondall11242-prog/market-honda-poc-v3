@@ -26,13 +26,15 @@ export interface FiltersResponse {
 export interface OverviewResponse {
   kpis: {
     spend: number; impressions: number; clicks: number; submissions: number; leads: number;
-    applications: number; fundedAccounts: number; cac: number; contribution: number; roi: number; ctr: number; cpc: number;
+    applications: number; fundedAccounts: number; cac: number | null; contribution: number; roi: number | null; ctr: number; cpc: number;
   };
-  deltas: { spend: number; leads: number; fundedAccounts: number; cac: number; contribution: number };
+  vendorDelivery: { spend: number; impressions: number; clicks: number; ctr: number; cpc: number };
+  modeledEconomics: { spend: number; fundedAccounts: number; contribution: number; cac: number | null; roi: number } | null;
+  deltas: { spend: number; leads: number; fundedAccounts: number; cac: number | null; contribution: number };
   monthly: { month: string; spend: number; leads: number; applications: number; fundedAccounts: number; contribution: number }[];
-  channelMix: { channel: string; spend: number; fundedAccounts: number; cac: number }[];
+  channelMix: { channel: string; spend: number; fundedAccounts: number | null; cac: number | null }[];
   funnel: { stage: string; value: number; rate: number }[];
-  platformTable: { platform: string; platformLabel?: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; cpm: number; submissions: number; fundedAccounts: number }[];
+  platformTable: { platform: string; platformLabel?: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; cpm: number; submissions: number; fundedAccounts: number | null; cac: number | null; outcomeCoverage?: string }[];
   topCampaigns: { campaignKey: string; campaignTitle: string; channelGroup: string; spend: number; fundedAccounts: number; cac: number; contribution: number; roi: number }[];
   attainment: { targetFunded: number; actualFunded: number; pct: number };
   dataQuality: { resolvedPct: number; pendingLinks: number; reconciliationRate: number; openVarianceUsd: number };
@@ -55,12 +57,12 @@ export interface CampaignsResponse {
 // ---------- paid media ----------
 export interface PaidMediaResponse {
   kpis: { spend: number; impressions: number; clicks: number; ctr: number; cpc: number; cpm: number; conversions: number; cpConv: number; uniqueReach: number; frequency: number };
-  platform: { platform: string; platformLabel?: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; cpm: number; submissions: number; fundedAccounts: number; cac: number }[];
+  platform: { platform: string; platformLabel?: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; cpm: number; submissions: number; fundedAccounts: number | null; cac: number | null; outcomeCoverage?: string }[];
   daily: { date: string; spend: number; impressions: number; clicks: number }[];
   format: { format: string; spend: number; impressions: number; clicks: number; ctr: number; cpc: number; submissions: number }[];
   reach: { campaignKey: string; campaignTitle: string; platform: string; uniqueReach: number; impressions: number; frequency: number }[];
   ads: { adId: string; campaignKey: string; campaignTitle: string; platform: string; format: string; market: string; effectiveStart: string; effectiveEnd: string; resolutionStatus: string }[];
-  vendorVsModel: { platform: string; platformLabel?: string; modelSpend: number; vendorSpend: number; variancePct: number }[];
+  vendorVsModel: { platform: string; platformLabel?: string; modelSpend: number; vendorSpend: number }[];
 }
 
 // ---------- funnel ----------
@@ -142,8 +144,32 @@ export interface TargetsResponse {
   monthly: { month: string; targetFunded: number; actualFunded: number; targetContribution: number; actualContribution: number; attainment: number }[];
   byProduct: { productId: string; product: string; target: number; actual: number; attainment: number; gap: number }[];
   byMarket: { marketId: string; market: string; target: number; actual: number; attainment: number; gap: number }[];
-  overrides: { month: string; product: string; market: string; status: string; reason: string; amount: number }[];
+  overrides: { month: string; product: string; market: string; planVersion: string; status: string; reason: string; selectedFundedAccounts: number; selectedContributionUsd: number; rejectedFundedAccounts: number; rejectedContributionUsd: number }[];
   planVersions: { planVersion: string; targetFunded: number; actualFunded: number }[];
+}
+
+// ---------- commerce ----------
+export interface CommerceResponse {
+  kpis: { totalOrders: number; recognizedOrders: number; recognizedSalesUsd: number; aovUsd: number | null; sourceMonths: number; fxIncompleteRecognizedRows: number };
+  monthly: { month: string; orders: number; recognizedOrders: number; recognizedSalesUsd: number; otherOrders: number; otherSalesUsd: number; unrecognizedFxRows: number }[];
+  byStatus: { status: string; orders: number; nativeAmount: number; currencies: string; recognized: boolean }[];
+  byCurrency: { currency: string; orders: number; nativeAmount: number; recognizedOrders: number; recognizedNativeAmount: number; recognizedSalesUsd: number; missingFxRows: number }[];
+  sourceNote: string;
+}
+
+// ---------- banking operations ----------
+export interface BankingResponse {
+  monthly: { month: string; openedAccounts: number; fundedAccounts: number; fundingRate: number }[];
+  byProduct: { productId: string; product: string; openedAccounts: number; fundedAccounts: number; fundingRate: number }[];
+  byMarket: { marketId: string; market: string; openedAccounts: number; fundedAccounts: number; fundingRate: number }[];
+  sourceNote: string;
+}
+
+// ---------- creative operations ----------
+export interface CreativeResponse {
+  assets: { creativeAssetId: string; assetName: string; sourceSystem: string; adFormat: string; dimensions: string; legalApprovalStatus: string; campaignResolutionStatus: string; resolvedCampaignKey: string | null; campaignTitle: string; effectiveStart: string; effectiveEnd: string; destinationUrl: string }[];
+  kpis: { total: number; pendingLegal: number; approvedLegal: number; unmapped: number };
+  sourceNote: string;
 }
 
 // ---------- experiments ----------

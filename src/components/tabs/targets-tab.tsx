@@ -133,12 +133,16 @@ export function TargetsTab() {
     { key: "month", header: "Month", cell: (r) => <span className="text-[#5F6168]">{fmtMonth(r.month)}</span>, sortValue: (r) => r.month },
     { key: "product", header: "Product", cell: (r) => <span className="font-medium text-[#12151B]">{r.product}</span> },
     { key: "market", header: "Market", cell: (r) => <span className="text-[#5F6168]">{r.market}</span> },
+    { key: "planVersion", header: "Plan", cell: (r) => <span className="text-[#5F6168]">{r.planVersion}</span> },
     {
       key: "status", header: "Status", cell: (r) => (
         <Badge variant="outline" className={cn("text-[10px]", overrideStatusClass(r.status))}>{r.status}</Badge>
       ),
     },
-    { key: "amount", header: "Amount", align: "right", cell: (r) => fmtNumber(r.amount), sortValue: (r) => r.amount },
+    { key: "selectedFundedAccounts", header: "Selected funded", align: "right", cell: (r) => fmtNumber(r.selectedFundedAccounts), sortValue: (r) => r.selectedFundedAccounts },
+    { key: "selectedContributionUsd", header: "Selected contribution", align: "right", cell: (r) => fmtCurrency(r.selectedContributionUsd), sortValue: (r) => r.selectedContributionUsd },
+    { key: "rejectedFundedAccounts", header: "Rejected funded", align: "right", cell: (r) => fmtNumber(r.rejectedFundedAccounts), sortValue: (r) => r.rejectedFundedAccounts },
+    { key: "rejectedContributionUsd", header: "Rejected contribution", align: "right", cell: (r) => fmtCurrency(r.rejectedContributionUsd), sortValue: (r) => r.rejectedContributionUsd },
     {
       key: "reason", header: "Reason", cell: (r) => (
         <span className="block max-w-[380px] truncate text-[#5F6168]" title={r.reason}>{r.reason}</span>

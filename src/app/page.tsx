@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { FilterBar } from "@/components/analytics/filter-bar";
 import type { FilterKey } from "@/lib/store";
 import {
-  LayoutDashboard, Megaphone, MousePointerClick, ListFilter, MonitorSmartphone, RadioTower, Users,
-  TrendingUp, Receipt, Flag, FlaskConical, Award, ShieldCheck, Menu, ChevronRight, AlertTriangle,
+  LayoutDashboard, Megaphone, MonitorSmartphone, RadioTower, Users,
+  Receipt, FlaskConical, ShieldCheck, Menu, ChevronRight, AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
@@ -18,6 +18,9 @@ import { CampaignsTab } from "@/components/tabs/campaigns-tab";
 import { PaidMediaTab } from "@/components/tabs/paid-media-tab";
 import { FunnelTab } from "@/components/tabs/funnel-tab";
 import { DigitalTab } from "@/components/tabs/digital-tab";
+import { CreativeTab } from "@/components/tabs/creative-tab";
+import { CommerceTab } from "@/components/tabs/commerce-tab";
+import { BankingTab } from "@/components/tabs/banking-tab";
 import { OmnichannelTab } from "@/components/tabs/omnichannel-tab";
 import { CustomersTab } from "@/components/tabs/customers-tab";
 import { ContributionTab } from "@/components/tabs/contribution-tab";
@@ -55,22 +58,21 @@ interface TabDef {
 }
 
 const TABS: TabDef[] = [
-  { id: "overview", label: "Control Tower", shortLabel: "Control Tower", icon: LayoutDashboard, group: "Executive", description: "Enterprise marketing performance at a glance — spend, funnel, acquisition economics and data health", filters: ["date", "campaign", "platform"] },
-  { id: "campaigns", label: "Campaign Performance", shortLabel: "Campaigns", icon: Megaphone, group: "Marketing Performance", description: "Budget utilization, acquisition economics and ROI for every campaign in the gold campaign master", filters: ["date", "campaign", "platform", "product"] },
-  { id: "paid-media", label: "Paid Media", shortLabel: "Paid Media", icon: MousePointerClick, group: "Marketing Performance", description: "Cross-platform advertising performance — standardized spend, CTR, CPC, CPM and reach", filters: ["date", "campaign", "platform"] },
-  { id: "funnel", label: "Acquisition Funnel", shortLabel: "Funnel", icon: ListFilter, group: "Marketing Performance", description: "End-to-end funnel from submission to funded account with stage conversion rates (UC01)", filters: ["date", "campaign", "platform"] },
-  { id: "digital", label: "Digital Engagement", shortLabel: "Digital", icon: MonitorSmartphone, group: "Marketing Performance", description: "Website sessions, landing pages, device engagement and email performance (UC03)", filters: ["date", "campaign"] },
-  { id: "omnichannel", label: "Omnichannel & Offline", shortLabel: "Omnichannel", icon: RadioTower, group: "Marketing Performance", description: "Direct mail, billboards, DOOH, TV, call center, branch and referral performance (UC05)", filters: ["date", "campaign"] },
-  { id: "customers", label: "Customer Acquisition", shortLabel: "Customers", icon: Users, group: "Customers & Revenue", description: "Which segments, markets and products marketing acquires — and lead quality by campaign (UC06)", filters: ["date", "campaign", "market", "product", "segment"] },
-  { id: "contribution", label: "Revenue & Contribution", shortLabel: "Contribution", icon: TrendingUp, group: "Customers & Revenue", description: "Relationship value, product contribution and campaign payback (UC07)", filters: ["date", "campaign", "market", "product"] },
-  { id: "finance", label: "Finance Reconciliation", shortLabel: "Reconciliation", icon: Receipt, group: "Finance & Planning", description: "Platform spend vs vendor invoices vs GL postings with variance analysis (UC08)", filters: ["date", "campaign", "platform"] },
-  { id: "targets", label: "Targets & Attainment", shortLabel: "Targets", icon: Flag, group: "Finance & Planning", description: "Plan versus actual funded accounts and contribution by product and market (UC09)", filters: ["date", "market", "product"] },
-  { id: "experiments", label: "Experiments", shortLabel: "Experiments", icon: FlaskConical, group: "Advanced Analytics", description: "A/B test results with conversion uplift and statistical confidence (UC04)", filters: [] },
-  { id: "brand", label: "Brand Lift", shortLabel: "Brand Lift", icon: Award, group: "Advanced Analytics", description: "Brand awareness, consideration and message recall by survey wave (UC10)", filters: ["campaign"] },
-  { id: "governance", label: "Governance & Quality", shortLabel: "Governance", icon: ShieldCheck, group: "Data Platform", description: "Campaign resolution, source coverage, acceptance checks and the governed KPI dictionary", filters: [] },
+  { id: "overview", label: "Executive Control Tower", shortLabel: "Executive", icon: LayoutDashboard, group: "Executive", description: "Vendor delivery and modeled CRM economics kept separate, plus funnel, attainment and data health", filters: ["date", "campaign", "platform"] },
+  { id: "campaigns", label: "Campaigns & Paid Media", shortLabel: "Paid", icon: Megaphone, group: "Campaigns & Paid Media", description: "Campaign performance, cross-platform delivery and the creative operations queue", filters: ["date", "campaign", "platform", "product"] },
+  { id: "funnel", label: "Funnel & Customers", shortLabel: "Customers", icon: Users, group: "Funnel & Customers", description: "Acquisition funnel, customer economics and banking operational outcomes — without mixing scopes", filters: ["date", "campaign", "platform", "market", "product", "segment"] },
+  { id: "digital", label: "Digital & Commerce", shortLabel: "Commerce", icon: MonitorSmartphone, group: "Digital & Commerce", description: "Digital engagement and native/USD commerce trends; commerce is not attributed to campaigns or ROAS", filters: ["date", "campaign"] },
+  { id: "omnichannel", label: "Omnichannel & Offline", shortLabel: "Omnichannel", icon: RadioTower, group: "Omnichannel & Offline", description: "Direct mail, billboards, DOOH, TV, call center, branch and referral performance (UC05)", filters: ["date", "campaign"] },
+  { id: "finance", label: "Finance & Planning", shortLabel: "Finance", icon: Receipt, group: "Finance & Planning", description: "Spend reconciliation, target attainment and proposed override review; candidates are never silently applied", filters: ["date", "campaign", "platform", "market", "product"] },
+  { id: "experiments", label: "Growth Lab", shortLabel: "Growth", icon: FlaskConical, group: "Growth Lab", description: "A/B experiment results and brand lift measurement (UC04, UC10)", filters: ["campaign"] },
+  { id: "governance", label: "Data Quality", shortLabel: "Data Quality", icon: ShieldCheck, group: "Data Quality", description: "Campaign resolution, source coverage, acceptance checks and governed KPI definitions", filters: [] },
 ];
 
-const GROUPS = ["Executive", "Marketing Performance", "Customers & Revenue", "Finance & Planning", "Advanced Analytics", "Data Platform"];
+const GROUPS = ["Executive", "Campaigns & Paid Media", "Funnel & Customers", "Digital & Commerce", "Omnichannel & Offline", "Finance & Planning", "Growth Lab", "Data Quality"];
+
+function SectionHeading({ children }: { children: string }) {
+  return <h2 className="mt-2 text-[15px] font-semibold tracking-tight text-[#12151B]">{children}</h2>;
+}
 
 function renderStyledTitle(label: string) {
   const words = label.split(" ");
@@ -254,17 +256,53 @@ function ShellContent() {
 
             <div key={activeId} className="animate-in fade-in-50 slide-in-from-bottom-1 duration-300">
               {activeId === "overview" ? <OverviewTab /> : null}
-              {activeId === "campaigns" ? <CampaignsTab /> : null}
-              {activeId === "paid-media" ? <PaidMediaTab /> : null}
-              {activeId === "funnel" ? <FunnelTab /> : null}
-              {activeId === "digital" ? <DigitalTab /> : null}
+              {activeId === "campaigns" ? (
+                <>
+                  <SectionHeading>Campaign performance</SectionHeading>
+                  <CampaignsTab />
+                  <SectionHeading>Paid media</SectionHeading>
+                  <PaidMediaTab />
+                  <SectionHeading>Creative operations</SectionHeading>
+                  <CreativeTab />
+                </>
+              ) : null}
+              {activeId === "funnel" ? (
+                <>
+                  <SectionHeading>Acquisition funnel</SectionHeading>
+                  <FunnelTab />
+                  <SectionHeading>Customer acquisition</SectionHeading>
+                  <CustomersTab />
+                  <SectionHeading>Banking operational outcomes</SectionHeading>
+                  <BankingTab />
+                </>
+              ) : null}
+              {activeId === "digital" ? (
+                <>
+                  <SectionHeading>Digital engagement</SectionHeading>
+                  <DigitalTab />
+                  <SectionHeading>Commerce</SectionHeading>
+                  <CommerceTab />
+                </>
+              ) : null}
               {activeId === "omnichannel" ? <OmnichannelTab /> : null}
-              {activeId === "customers" ? <CustomersTab /> : null}
-              {activeId === "contribution" ? <ContributionTab /> : null}
-              {activeId === "finance" ? <FinanceTab /> : null}
-              {activeId === "targets" ? <TargetsTab /> : null}
-              {activeId === "experiments" ? <ExperimentsTab /> : null}
-              {activeId === "brand" ? <BrandTab /> : null}
+              {activeId === "finance" ? (
+                <>
+                  <SectionHeading>Finance reconciliation</SectionHeading>
+                  <FinanceTab />
+                  <SectionHeading>Revenue & contribution</SectionHeading>
+                  <ContributionTab />
+                  <SectionHeading>Targets & attainment</SectionHeading>
+                  <TargetsTab />
+                </>
+              ) : null}
+              {activeId === "experiments" ? (
+                <>
+                  <SectionHeading>Experiments</SectionHeading>
+                  <ExperimentsTab />
+                  <SectionHeading>Brand lift</SectionHeading>
+                  <BrandTab />
+                </>
+              ) : null}
               {activeId === "governance" ? <GovernanceTab /> : null}
             </div>
           </main>

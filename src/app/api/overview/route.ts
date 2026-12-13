@@ -15,6 +15,7 @@ import { db } from "@/lib/db";
 import type { OverviewResponse } from "@/lib/api-types";
 import {
   parseFilters,
+  paidMediaWhere,
   funnelWhere,
   relWhere,
   targetWhere,
@@ -47,8 +48,20 @@ export const dynamic = "force-dynamic";
 export const GET = withErrorHandler("overview", async (req: Request) => {
   const f = await parseFilters(req);
 
-  const [vendorRows, funnelRows, relRows, targetRows, reconRows, coverageRows, dmRows, campaigns] =
+  const [paidRows, vendorRows, funnelRows, relRows, targetRows, reconRows, coverageRows, dmRows, campaigns] =
     await Promise.all([
+      db.paidMediaDaily.findMany({
+        where: paidMediaWhere(f),
+        select: {
+          campaignKey: true,
+          reportDate: true,
+          platform: true,
+          spendUsd: true,
+          impressions: true,
+          linkClicks: true,
+          reportedResponseSubmissions: true,
+        },
+      }),
       db.vendorMediaDaily.findMany({
         where: vendorWhere(f),
         select: {
@@ -109,8 +122,9 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
   const applications = sumBy(funnelRows, (r) => r.submissionsWithApplications);
   const fundedAccounts = sumBy(funnelRows, (r) => r.submissionsWithFundedAccounts);
   const contribution = sumBy(relRows, (r) => r.netRelationshipContributionUsd);
-  const cac = safeDiv(spend, fundedAccounts);
-  const roi = safeDiv(contribution - spend, spend);
+  const modeledSpend = sumBy(paidRows, (r) => r.spendUsd);
+  const cac = modeledSpend > 0 && fundedAccounts > 0 ? safeDiv(modeledSpend, fundedAccounts) : null;
+  const roi = modeledSpend > 0 ? safeDiv(contribution - modeledSpend, modeledSpend) : null;
 
   // ---------- monthly series ----------
   const spendM = new Map<string, number>();
@@ -145,9 +159,14 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
   });
 
   // ---------- deltas: last month present vs previous ----------
+  // Modeled CAC deltas are shown separately, not blended with vendor spend.
+  const modeledSpendM = new Map<string, number>();
+  for (const r of paidRows) bump(modeledSpendM, monthKey(r.reportDate), r.spendUsd);
   const cacM = new Map<string, number>();
-  for (const k of new Set([...spendM.keys(), ...fundedM.keys()])) {
-    cacM.set(k, safeDiv(spendM.get(k) ?? 0, fundedM.get(k) ?? 0));
+  for (const k of new Set([...modeledSpendM.keys(), ...fundedM.keys()])) {
+    const modeledSpendForMonth = modeledSpendM.get(k) ?? 0;
+    const fundedForMonth = fundedM.get(k) ?? 0;
+    cacM.set(k, modeledSpendForMonth > 0 && fundedForMonth > 0 ? safeDiv(modeledSpendForMonth, fundedForMonth) : null);
   }
   const deltas = {
     spend: seriesDelta(spendM),
@@ -170,17 +189,17 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
     if (r.campaignKey === "UNATTRIBUTED") continue;
     bump(fundedByChannel, groups.get(r.campaignKey) ?? "Paid Digital", r.submissionsWithFundedAccounts);
   }
+  // Channel spend and CRM outcomes are not blended into a single CAC until attribution coverage is complete.
   const channelMix = Array.from(
     new Set([...spendByChannel.keys(), ...fundedByChannel.keys()])
   )
     .map((channel) => {
       const chSpend = spendByChannel.get(channel) ?? 0;
-      const chFunded = fundedByChannel.get(channel) ?? 0;
       return {
         channel,
         spend: round2(chSpend),
-        fundedAccounts: chFunded,
-        cac: round2(safeDiv(chSpend, chFunded)),
+        fundedAccounts: null,
+        cac: null,
       };
     })
     .sort((a, b) => b.spend - a.spend);
@@ -205,9 +224,11 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
   for (const r of funnelRows) {
     bump(fundedByPlatform, normalizePlatform(r.platform), r.submissionsWithFundedAccounts);
   }
+  const modeledPlatformKeys = new Set(paidRows.map((r) => normalizePlatform(r.platform)));
   const vendorSummary = summarizeVendorByPlatform(vendorRows);
   const platformTable = vendorSummary.map((summary) => {
-    const pFunded = fundedByPlatform.get(summary.platform) ?? 0;
+    const hasCrmCoverage = modeledPlatformKeys.has(summary.platform) && fundedByPlatform.has(summary.platform);
+    const pFunded = hasCrmCoverage ? fundedByPlatform.get(summary.platform)! : null;
     return {
       platform: summary.platform,
       platformLabel: platformLabel(summary.platform),
@@ -219,15 +240,14 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
       cpm: round2(safeDiv(summary.spend, summary.impressions) * 1000),
       submissions: summary.conversions,
       fundedAccounts: pFunded,
-      cac: round2(safeDiv(summary.spend, pFunded)),
+      cac: null,
+      outcomeCoverage: hasCrmCoverage ? "Modeled CRM" : "Vendor delivery only",
     };
   });
 
-  // ---------- top campaigns ----------
+  // ---------- top campaigns: modeled economics only ----------
   const spendByCmp = new Map<string, number>();
-  for (const r of vendorRows) {
-    bump(spendByCmp, r.resolvedCampaignKey ?? "UNATTRIBUTED", r.spendAmount);
-  }
+  for (const r of paidRows) bump(spendByCmp, r.campaignKey, r.spendUsd);
   const fundedByCmp = new Map<string, number>();
   for (const r of funnelRows) {
     if (r.campaignKey === "UNATTRIBUTED") continue;
@@ -294,11 +314,15 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
 
   // ---------- insights (computed, never hardcoded) ----------
   const insights: string[] = [];
-  const qualifiedPlatforms = platformTable.filter((p) => p.fundedAccounts >= 20);
+  const qualifiedPlatforms = platformTable.filter((p) => p.fundedAccounts !== null && p.fundedAccounts >= 20);
   if (qualifiedPlatforms.length > 0) {
-    const best = qualifiedPlatforms.reduce((a, b) => (b.cac < a.cac ? b : a));
+    const modeledSpendByPlatform = new Map<string, number>();
+    for (const r of paidRows) bump(modeledSpendByPlatform, normalizePlatform(r.platform), r.spendUsd);
+    const best = qualifiedPlatforms
+      .map((p) => ({ ...p, modeledCac: safeDiv(modeledSpendByPlatform.get(p.platform) ?? 0, p.fundedAccounts!) }))
+      .reduce((a, b) => (b.modeledCac < a.modeledCac ? b : a));
     insights.push(
-      `${best.platform} delivered the lowest CPA at $${fmtMoney(best.cac)} among platforms with 20+ funded accounts`
+      `${platformLabel(best.platform)} delivered the lowest modeled CAC at $${fmtMoney(best.modeledCac)} among platforms with 20+ funded accounts`
     );
   }
   if (topCampaigns.length > 0) {
@@ -340,11 +364,25 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
       leads,
       applications,
       fundedAccounts,
-      cac: round2(cac),
+      cac: cac === null ? null : round2(cac),
       contribution: round2(contribution),
-      roi: round4(roi),
+      roi: roi,
       ctr: round4(safeDiv(clicks, impressions)),
       cpc: round2(safeDiv(spend, clicks)),
+    },
+    vendorDelivery: {
+      spend: round2(spend),
+      impressions,
+      clicks,
+      ctr: round4(safeDiv(clicks, impressions)),
+      cpc: round2(safeDiv(spend, clicks)),
+    },
+    modeledEconomics: {
+      spend: round2(modeledSpend),
+      fundedAccounts,
+      contribution: round2(contribution),
+      cac: cac === null ? null : round2(cac),
+      roi: roi === null ? null : round4(roi),
     },
     deltas,
     monthly,

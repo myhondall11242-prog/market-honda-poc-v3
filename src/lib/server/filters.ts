@@ -173,10 +173,9 @@ export function offlineWhere(f: FilterParams): WhereInput {
   return w;
 }
 
-/** mart_vendor_media_daily — campaign + platform + day. */
+/** mart_vendor_media_daily — platform + day only. Campaign filtering must not empty vendor delivery because campaign mapping can be incomplete. */
 export function vendorWhere(f: FilterParams): WhereInput {
   const w: WhereInput = {};
-  if (f.campaign) w.resolvedCampaignKey = f.campaign;
   if (f.platform) w.platform = f.platform;
   const d = dayRange(f);
   if (d) w.reportDate = d;

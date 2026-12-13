@@ -17,17 +17,23 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { platformLabel } from "@/lib/server/platform-metrics";
 
-function cacCell(funded: number, cac: number) {
-  if (funded <= 0) return <span className="text-[#74767C]">-</span>;
+function outcomeCell(r: { fundedAccounts: number | null; cac: number | null; outcomeCoverage?: string }) {
+  if (r.fundedAccounts === null || r.cac === null) {
+    return (
+      <div className="text-right">
+        <span className="text-[#74767C]">—</span>
+        <span className="ml-1.5 text-[10px] text-[#74767C]">{r.outcomeCoverage === "Modeled CRM" ? "No funded accounts" : "CRM not covered"}</span>
+      </div>
+    );
+  }
   return (
-    <span
-      className={cn(
-        "font-semibold tabular-nums",
-        cac < 500 ? "text-[#2E7D5B]" : cac < 1000 ? "text-[#12151B]" : "text-[#B3261E]"
-      )}
-    >
-      {fmtCurrency(cac)}
-    </span>
+    <div className="text-right">
+      <span
+        className={cn("font-semibold tabular-nums", r.cac < 500 ? "text-[#2E7D5B]" : r.cac < 1000 ? "text-[#12151B]" : "text-[#B3261E]")}
+      >
+        {fmtCurrency(r.cac)}
+      </span>
+    </div>
   );
 }
 
@@ -52,8 +58,8 @@ export function PaidMediaTab() {
     { key: "cpc", header: "CPC", align: "right", cell: (r) => fmtCurrency(r.cpc), sortValue: (r) => r.cpc },
     { key: "cpm", header: "CPM", align: "right", cell: (r) => fmtCurrency(r.cpm), sortValue: (r) => r.cpm },
     { key: "submissions", header: "Submissions", align: "right", cell: (r) => fmtNumber(r.submissions), sortValue: (r) => r.submissions },
-    { key: "fundedAccounts", header: "Funded", align: "right", cell: (r) => fmtNumber(r.fundedAccounts), sortValue: (r) => r.fundedAccounts },
-    { key: "cac", header: "CAC", align: "right", cell: (r) => cacCell(r.fundedAccounts, r.cac), sortValue: (r) => r.cac },
+    { key: "fundedAccounts", header: "Funded", align: "right", cell: (r) => (r.fundedAccounts === null ? <span className="text-[#74767C]">—</span> : fmtNumber(r.fundedAccounts)), sortValue: (r) => r.fundedAccounts },
+    { key: "cac", header: "CAC", align: "right", cell: outcomeCell, sortValue: (r) => r.cac },
   ];
 
   const reachCols: Column<PaidMediaResponse["reach"][number]>[] = [
@@ -186,7 +192,7 @@ export function PaidMediaTab() {
 
       {/* Format mix + model vs vendor */}
       <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title="Creative format mix" subtitle="Spend distribution by creative format" loading={isLoading}>
+        <ChartCard title="Creative format mix" subtitle="Modeled platforms only — not all-platform vendor delivery" loading={isLoading}>
           {data?.format?.length ? (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
@@ -209,7 +215,7 @@ export function PaidMediaTab() {
           )}
         </ChartCard>
 
-        <ChartCard title="Model vs vendor spend" subtitle="Modeled platform spend vs vendor-invoiced spend with variance" loading={isLoading}>
+        <ChartCard title="Delivery spend by source" subtitle="Modeled and vendor-invoiced spend are shown separately; source periods differ" loading={isLoading}>
           {data?.vendorVsModel?.length ? (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
@@ -217,17 +223,13 @@ export function PaidMediaTab() {
                   <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="platformLabel" {...AXIS} interval={0} />
                   <YAxis yAxisId="left" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} width={62} />
-                  <YAxis yAxisId="right" orientation="right" tickFormatter={(v: number) => fmtPct(v)} {...AXIS} width={52} />
                   <Tooltip
-                    content={
-                      <ChartTooltip valueFormatter={(v, n) => (n.includes("Variance") ? fmtPct(v) : fmtCurrency(v, { compact: true }))} />
-                    }
+                    content={<ChartTooltip valueFormatter={(v) => fmtCurrency(v, { compact: true })} />}
                     cursor={{ fill: "rgba(148,163,184,0.08)" }}
                   />
                   <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={7} />
                   <Bar yAxisId="left" dataKey="modelSpend" name="Model spend" fill={CHART_COLORS[0]} radius={[3, 3, 0, 0]} maxBarSize={22} />
                   <Bar yAxisId="left" dataKey="vendorSpend" name="Vendor spend" fill={CHART_COLORS[1]} radius={[3, 3, 0, 0]} maxBarSize={22} />
-                  <Line yAxisId="right" dataKey="variancePct" name="Variance" stroke={CHART_COLORS[2]} strokeWidth={2} dot={{ r: 3 }} />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>

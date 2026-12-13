@@ -121,13 +121,17 @@ export const GET = withErrorHandler("paid-media", async (req: Request) => {
   };
 
   // ---------- platform ----------
+  const modelSpendByPlatform = new Map<string, number>();
+  for (const r of paidRows) bump(modelSpendByPlatform, normalizePlatform(r.platform), r.spendUsd);
   const fundedByPlatform = new Map<string, number>();
   for (const r of funnelRows) {
     bump(fundedByPlatform, normalizePlatform(r.platform), r.submissionsWithFundedAccounts);
   }
   const vendorSummary = summarizeVendorByPlatform(vendorRows);
   const platform = vendorSummary.map((summary) => {
-    const pFunded = fundedByPlatform.get(summary.platform) ?? 0;
+    const hasCrmCoverage = fundedByPlatform.has(summary.platform);
+    const pFunded = hasCrmCoverage ? fundedByPlatform.get(summary.platform)! : null;
+    const modeledSpend = modelSpendByPlatform.get(summary.platform);
     return {
       platform: summary.platform,
       platformLabel: platformLabel(summary.platform),
@@ -139,7 +143,8 @@ export const GET = withErrorHandler("paid-media", async (req: Request) => {
       cpm: round2(safeDiv(summary.spend, summary.impressions) * 1000),
       submissions: summary.conversions,
       fundedAccounts: pFunded,
-      cac: round2(safeDiv(summary.spend, pFunded)),
+      cac: hasCrmCoverage && pFunded && modeledSpend ? round2(safeDiv(modeledSpend, pFunded)) : null,
+      outcomeCoverage: hasCrmCoverage ? "Modeled CRM" : "Vendor delivery only",
     };
   });
 
@@ -208,8 +213,6 @@ export const GET = withErrorHandler("paid-media", async (req: Request) => {
     .slice(0, 60);
 
   // ---------- vendor vs model ----------
-  const modelSpendByPlatform = new Map<string, number>();
-  for (const r of paidRows) bump(modelSpendByPlatform, normalizePlatform(r.platform), r.spendUsd);
   const vendorSpendByPlatform = new Map<string, number>();
   for (const r of vendorRows) bump(vendorSpendByPlatform, normalizePlatform(r.platform), r.spendAmount);
   const vendorVsModel = Array.from(
@@ -223,7 +226,6 @@ export const GET = withErrorHandler("paid-media", async (req: Request) => {
         platformLabel: platformLabel(p),
         modelSpend: round2(model),
         vendorSpend: round2(vendor),
-        variancePct: round4(safeDiv(vendor - model, model)),
       };
     })
     .sort((a, b) => b.modelSpend - a.modelSpend || b.vendorSpend - a.vendorSpend);

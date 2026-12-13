@@ -13,7 +13,7 @@ import {
   PieChart, Pie, Cell,
 } from "recharts";
 import {
-  DollarSign, Users, FileCheck2, Landmark, Target, TrendingUp, Lightbulb, ShieldCheck, Activity, MousePointerClick,
+  DollarSign, Users, FileCheck2, Landmark, Target, Lightbulb, ShieldCheck, Activity, MousePointerClick,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -48,7 +48,7 @@ export function OverviewTab() {
     { key: "impressions", header: "Impr.", align: "right", cell: (r) => fmtNumber(r.impressions, { compact: true }) },
     { key: "ctr", header: "CTR", align: "right", cell: (r) => fmtPct(r.ctr, 2) },
     { key: "cpc", header: "CPC", align: "right", cell: (r) => fmtCurrency(r.cpc) },
-    { key: "fundedAccounts", header: "Funded", align: "right", cell: (r) => fmtNumber(r.fundedAccounts) },
+    { key: "fundedAccounts", header: "Funded", align: "right", cell: (r) => (r.fundedAccounts === null ? <span className="text-[#74767C]">— CRM not covered</span> : fmtNumber(r.fundedAccounts)), sortValue: (r) => r.fundedAccounts },
   ];
 
   if (isError) {
@@ -86,9 +86,33 @@ export function OverviewTab() {
         <KpiCard label="Marketing Spend" value={fmtCurrency(k?.spend, { compact: true })} delta={data?.deltas.spend} deltaLabel="vs prior period" icon={DollarSign} loading={isLoading} accent="slate" />
         <KpiCard label="Leads" value={fmtNumber(k?.leads)} delta={data?.deltas.leads} deltaLabel="vs prior period" icon={Users} loading={isLoading} accent="cyan" />
         <KpiCard label="Applications" value={fmtNumber(k?.applications)} icon={FileCheck2} loading={isLoading} accent="violet" description="submitted applications" />
-        <KpiCard label="Funded Accounts" value={fmtNumber(k?.fundedAccounts)} delta={data?.deltas.fundedAccounts} deltaLabel="vs prior period" icon={Landmark} loading={isLoading} accent="teal" />
-        <KpiCard label="Blended CAC" value={fmtCurrency(k?.cac)} delta={data?.deltas.cac} invertDelta deltaLabel="vs prior period" icon={Target} loading={isLoading} accent="amber" />
-        <KpiCard label="Net Contribution" value={fmtCurrency(k?.contribution, { compact: true })} delta={data?.deltas.contribution} deltaLabel="observed to date" icon={TrendingUp} loading={isLoading} accent="rose" />
+        <KpiCard label="Funded Accounts" value={fmtNumber(k?.fundedAccounts)} delta={data?.deltas.fundedAccounts} deltaLabel="vs prior period" icon={Landmark} loading={isLoading} accent="teal" description="Modeled CRM scope" />
+        <KpiCard label="Vendor Spend" value={fmtCurrency(data?.vendorDelivery?.spend, { compact: true })} delta={data?.deltas.spend} deltaLabel="vs prior period" icon={DollarSign} loading={isLoading} accent="slate" description="10-platform vendor delivery" />
+        <KpiCard label="Modeled CAC" value={fmtCurrency(data?.modeledEconomics?.cac)} delta={data?.deltas.cac} invertDelta deltaLabel="vs prior period" icon={Target} loading={isLoading} accent="amber" description="Modeled spend ÷ CRM funded" />
+      </div>
+
+      {/* Scoped economics panels */}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <ChartCard title="Vendor delivery economics" subtitle="All-platform vendor spend and delivery efficiency; no CRM CAC" loading={isLoading}>
+          {data?.vendorDelivery ? (
+            <div className="grid grid-cols-2 gap-3 py-2">
+              <div><p className="text-[11px] text-[#74767C]">Vendor spend</p><p className="text-xl font-semibold tabular-nums">{fmtCurrency(data.vendorDelivery.spend)}</p></div>
+              <div><p className="text-[11px] text-[#74767C]">Impressions</p><p className="text-xl font-semibold tabular-nums">{fmtNumber(data.vendorDelivery.impressions)}</p></div>
+              <div><p className="text-[11px] text-[#74767C]">Clicks</p><p className="text-xl font-semibold tabular-nums">{fmtNumber(data.vendorDelivery.clicks)}</p></div>
+              <div><p className="text-[11px] text-[#74767C]">CPC</p><p className="text-xl font-semibold tabular-nums">{fmtCurrency(data.vendorDelivery.cpc)}</p></div>
+            </div>
+          ) : <EmptyState message="No vendor delivery" />}
+        </ChartCard>
+        <ChartCard title="Modeled campaign economics" subtitle="Modeled spend, CRM outcomes and observed ROI only" loading={isLoading}>
+          {data?.modeledEconomics ? (
+            <div className="grid grid-cols-2 gap-3 py-2">
+              <div><p className="text-[11px] text-[#74767C]">Modeled spend</p><p className="text-xl font-semibold tabular-nums">{fmtCurrency(data.modeledEconomics.spend)}</p></div>
+              <div><p className="text-[11px] text-[#74767C]">Funded accounts</p><p className="text-xl font-semibold tabular-nums">{fmtNumber(data.modeledEconomics.fundedAccounts)}</p></div>
+              <div><p className="text-[11px] text-[#74767C]">CAC</p><p className="text-xl font-semibold tabular-nums">{fmtCurrency(data.modeledEconomics.cac)}</p></div>
+              <div><p className="text-[11px] text-[#74767C]">ROI</p><p className="text-xl font-semibold tabular-nums">{fmtX(data.modeledEconomics.roi)}</p></div>
+            </div>
+          ) : <EmptyState message="Modeled economics not available" />}
+        </ChartCard>
       </div>
 
       {/* Monthly + funnel */}
@@ -158,7 +182,7 @@ export function OverviewTab() {
 
       {/* Channel mix + platform + right column */}
       <div className="grid gap-4 xl:grid-cols-3">
-        <ChartCard title="Channel mix" subtitle="Spend and funded accounts by channel group" loading={isLoading}>
+        <ChartCard title="Channel mix" subtitle="Vendor spend by channel group; delivery and CRM economics are not blended" loading={isLoading}>
           {data?.channelMix?.length ? (
             <div className="h-60">
               <ResponsiveContainer width="100%" height="100%">

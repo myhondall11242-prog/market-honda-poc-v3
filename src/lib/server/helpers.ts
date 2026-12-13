@@ -168,11 +168,12 @@ export function fmtMoney(n: number): string {
   return Math.round(n).toLocaleString("en-US");
 }
 
-/** Last-vs-previous month percentage delta over a { "YYYY-MM": value } series. */
-export function seriesDelta(series: Map<string, number>): number {
+/** Last-vs-previous month percentage delta over a { "YYYY-MM": value } series; null values are not comparable. */
+export function seriesDelta(series: Map<string, number | null>): number | null {
   const keys = [...series.keys()].sort();
-  if (keys.length < 2) return 0;
+  if (keys.length < 2) return null;
   const last = series.get(keys[keys.length - 1]) ?? 0;
   const prev = series.get(keys[keys.length - 2]) ?? 0;
+  if (last === null || prev === null) return null;
   return round4(pctDelta(last, prev));
 }

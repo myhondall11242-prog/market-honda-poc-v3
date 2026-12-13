@@ -57,9 +57,13 @@ export const GET = withErrorHandler("targets", async (req: Request) => {
         targetMonth: true,
         productId: true,
         marketId: true,
+        planVersion: true,
         overrideStatus: true,
         reason: true,
+        selectedFundedAccounts: true,
         selectedContributionUsd: true,
+        rejectedFundedAccounts: true,
+        rejectedContributionUsd: true,
       },
     }),
     db.product.findMany({ select: { productId: true, productName: true } }),
@@ -154,9 +158,13 @@ export const GET = withErrorHandler("targets", async (req: Request) => {
       month: monthKey(r.targetMonth),
       product: productName.get(r.productId) ?? r.productId,
       market: marketName.get(r.marketId) ?? r.marketId,
+      planVersion: r.planVersion,
       status: r.overrideStatus,
       reason: r.reason ?? "",
-      amount: round2(r.selectedContributionUsd),
+      selectedFundedAccounts: r.selectedFundedAccounts,
+      selectedContributionUsd: round2(r.selectedContributionUsd),
+      rejectedFundedAccounts: r.rejectedFundedAccounts,
+      rejectedContributionUsd: round2(r.rejectedContributionUsd),
     }))
     .sort((a, b) => (a.month < b.month ? 1 : a.month > b.month ? -1 : 0))
     .slice(0, 40);
