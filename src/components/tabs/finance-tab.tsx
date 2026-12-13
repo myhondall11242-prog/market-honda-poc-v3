@@ -3,7 +3,7 @@
 import { useAnalyticsQuery } from "@/lib/api";
 import type { FinanceResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { CHART_COLORS, AXIS, GRID_STROKE, NEUTRAL, GOOD, BAD } from "@/lib/chart-theme";
@@ -99,7 +99,7 @@ function sourceTableLabel(sourceTable: string): string {
 }
 
 export function FinanceTab() {
-  const { data, isLoading } = useAnalyticsQuery<FinanceResponse>("finance");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<FinanceResponse>("finance");
   const k = data?.kpis;
 
   const varianceCols: Column<FinanceResponse["varianceByCampaign"][number]>[] = [
@@ -142,6 +142,16 @@ export function FinanceTab() {
       ),
     },
   ];
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Finance Reconciliation"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

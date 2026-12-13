@@ -3,7 +3,7 @@
 import { useAnalyticsQuery } from "@/lib/api";
 import type { PaidMediaResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { CHART_COLORS, AXIS, GRID_STROKE } from "@/lib/chart-theme";
@@ -37,7 +37,7 @@ function adResolutionClass(status: string): string {
 }
 
 export function PaidMediaTab() {
-  const { data, isLoading } = useAnalyticsQuery<PaidMediaResponse>("paid-media");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<PaidMediaResponse>("paid-media");
   const k = data?.kpis;
 
   const platformCols: Column<PaidMediaResponse["platform"][number]>[] = [
@@ -99,6 +99,16 @@ export function PaidMediaTab() {
   ];
 
   const daily = data?.daily ?? [];
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Paid Media"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

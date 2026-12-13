@@ -3,7 +3,7 @@
 import { useAnalyticsQuery } from "@/lib/api";
 import type { TargetsResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { CHART_COLORS, AXIS, GRID_STROKE, GOOD } from "@/lib/chart-theme";
@@ -117,7 +117,7 @@ function AttainmentList({ rows, emptyMessage }: { rows: AttainmentItem[]; emptyM
 }
 
 export function TargetsTab() {
-  const { data, isLoading } = useAnalyticsQuery<TargetsResponse>("targets");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<TargetsResponse>("targets");
   const k = data?.kpis;
 
   const productRows: AttainmentItem[] = (data?.byProduct ?? []).map((p) => ({
@@ -143,6 +143,16 @@ export function TargetsTab() {
       ),
     },
   ];
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Targets & Attainment"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

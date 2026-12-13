@@ -4,7 +4,7 @@ import { Fragment, useMemo } from "react";
 import { useAnalyticsQuery } from "@/lib/api";
 import type { GovernanceResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { fmtCurrency, fmtNumber, fmtPct, fmtDate, safeDiv } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
@@ -64,7 +64,7 @@ function resolutionStatusClass(status: string): string {
 }
 
 export function GovernanceTab() {
-  const { data, isLoading } = useAnalyticsQuery<GovernanceResponse>("governance", { withFilters: false });
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<GovernanceResponse>("governance", { withFilters: false });
 
   const crosswalk = data?.crosswalk;
   const resolutionRate = crosswalk ? safeDiv(crosswalk.resolved, crosswalk.total) : 0;
@@ -155,6 +155,16 @@ export function GovernanceTab() {
   }, [data?.fxRates]);
 
   const useCaseDefault = data?.useCaseMap?.[0]?.useCase;
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Governance & Quality"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useAnalyticsQuery } from "@/lib/api";
 import type { ExperimentsResponse, ExperimentVariantDto } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,7 +16,7 @@ const CONTROL_COLOR = "#9A9CA3";
 const TREATMENT_COLOR = "#814AC8";
 
 export function ExperimentsTab() {
-  const { data, isLoading } = useAnalyticsQuery<ExperimentsResponse>("experiments", { withFilters: false });
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<ExperimentsResponse>("experiments", { withFilters: false });
   const s = data?.summary;
 
   const experiments = useMemo(() => {
@@ -28,6 +28,16 @@ export function ExperimentsTab() {
       return b.bestLiftRel - a.bestLiftRel;
     });
   }, [data]);
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Experiments"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

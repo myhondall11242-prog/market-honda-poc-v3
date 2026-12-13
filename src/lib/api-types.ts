@@ -169,27 +169,6 @@ export interface BrandResponse {
   timeline: { month: string; avgAwareness: number; avgConsideration: number; avgRecall: number }[];
 }
 
-// ---------- e-commerce ----------
-export interface EcomResponse {
-  kpis: { orders: number; grossSales: number; netSales: number; aov: number; returnRate: number; avgTax: number; avgShipping: number };
-  monthly: { month: string; orders: number; gross: number; net: number }[];
-  statusMix: { status: string; orders: number; amount: number; tax: number; shipping: number }[];
-  catalog: { sku: string; name: string; category: string; brand: string; listPrice: number; unitCost: number; margin: number; active: boolean }[];
-  categoryPrices: { category: string; products: number; avgPrice: number; avgMargin: number }[];
-}
-
-// ---------- schema explorer ----------
-export interface SchemaTableDto {
-  tableName: string; tableKind: string; domain: string; rowCount: number; grain: string; note: string;
-  columns: { name: string; type: string }[];
-}
-export interface SchemaResponse {
-  groups: { kind: string; count: number }[];
-  tables: SchemaTableDto[];
-  marts: { martTable: string; grainColumns: string; modelSources: string; rowCount: number; metricNotes: string }[];
-  stats: { tables: number; columns: number; materialized: number; totalRows: number };
-}
-
 // ---------- governance ----------
 export interface GovernanceResponse {
   crosswalk: { total: number; resolved: number; pending: number; proposed: number; bySource: { sourceSystem: string; rows: number; resolved: number }[] };

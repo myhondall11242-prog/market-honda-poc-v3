@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useAnalyticsQuery } from "@/lib/api";
 import type { CampaignsResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { CHART_COLORS, AXIS, GRID_STROKE, GOOD, BAD, TOOLTIP_STYLE } from "@/lib/chart-theme";
@@ -91,7 +91,7 @@ function ScatterTip({ active, payload }: { active?: boolean; payload?: { payload
 }
 
 export function CampaignsTab() {
-  const { data, isLoading } = useAnalyticsQuery<CampaignsResponse>("campaigns");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<CampaignsResponse>("campaigns");
 
   const totals = useMemo(() => {
     const rs = data?.rows ?? [];
@@ -165,6 +165,16 @@ export function CampaignsTab() {
   const scatter = data?.scatter ?? [];
   const positiveRoi = scatter.filter((p) => p.roi >= 0);
   const negativeRoi = scatter.filter((p) => p.roi < 0);
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Campaign Performance"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

@@ -3,7 +3,7 @@
 import { useAnalyticsQuery } from "@/lib/api";
 import type { OverviewResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { CHART_COLORS, AXIS, GRID_STROKE, GOOD, BAD } from "@/lib/chart-theme";
@@ -20,7 +20,7 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 export function OverviewTab() {
-  const { data, isLoading } = useAnalyticsQuery<OverviewResponse>("overview");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<OverviewResponse>("overview");
   const k = data?.kpis;
 
   const topCampaignCols: Column<OverviewResponse["topCampaigns"][number]>[] = [
@@ -47,6 +47,16 @@ export function OverviewTab() {
     { key: "cpc", header: "CPC", align: "right", cell: (r) => fmtCurrency(r.cpc) },
     { key: "fundedAccounts", header: "Funded", align: "right", cell: (r) => fmtNumber(r.fundedAccounts) },
   ];
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Control Tower"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

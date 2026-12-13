@@ -3,7 +3,7 @@
 import { useAnalyticsQuery } from "@/lib/api";
 import type { CustomersResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { CHART_COLORS, AXIS, GRID_STROKE } from "@/lib/chart-theme";
@@ -19,7 +19,7 @@ import { UserPlus, UserCheck, Target, Clock, Smartphone, Mail } from "lucide-rea
 import { cn } from "@/lib/utils";
 
 export function CustomersTab() {
-  const { data, isLoading } = useAnalyticsQuery<CustomersResponse>("customers");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<CustomersResponse>("customers");
   const k = data?.kpis;
   const overallRate = k?.leadToCustomerRate ?? 0;
   const tenureValue = k ? `${fmtNumber(k.avgTenureMonths, { decimals: 1 })} mo` : "-";
@@ -85,6 +85,16 @@ export function CustomersTab() {
       sortValue: (r) => r.rate,
     },
   ];
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Customer Acquisition"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

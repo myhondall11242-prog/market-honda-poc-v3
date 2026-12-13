@@ -3,7 +3,7 @@
 import { useAnalyticsQuery } from "@/lib/api";
 import type { OmnichannelResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { CHART_COLORS, AXIS, GRID_STROKE } from "@/lib/chart-theme";
@@ -113,7 +113,7 @@ function toneBadge(value: string, positive: string[], warning: string[], negativ
 }
 
 export function OmnichannelTab() {
-  const { data, isLoading } = useAnalyticsQuery<OmnichannelResponse>("omnichannel");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<OmnichannelResponse>("omnichannel");
   const k = data?.kpis;
 
   // Median cost-per-response across DM campaigns, used for relative cost coloring
@@ -229,6 +229,16 @@ export function OmnichannelTab() {
     { key: "budget", header: "Budget", align: "right", cell: (r) => fmtCurrency(r.budget, { compact: true }), sortValue: (r) => r.budget },
     { key: "flight", header: "Flight", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.flight}</span>, sortValue: (r) => r.flight },
   ];
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Omnichannel & Offline"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

@@ -13,7 +13,16 @@ export async function apiGet<T>(endpoint: string, params?: Record<string, string
   const res = await fetch(`/api/${endpoint}${qs.toString() ? `?${qs.toString()}` : ""}`);
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`API ${endpoint} failed: ${res.status} ${body.slice(0, 200)}`);
+    let msg = body.slice(0, 200);
+    try {
+      const parsed = JSON.parse(body) as { error?: string };
+      if (parsed && typeof parsed.error === "string" && parsed.error) {
+        msg = parsed.error;
+      }
+    } catch {
+      // keep raw text slice when body is not JSON
+    }
+    throw new Error(msg || `Request to /api/${endpoint} failed (${res.status})`);
   }
   return res.json() as Promise<T>;
 }

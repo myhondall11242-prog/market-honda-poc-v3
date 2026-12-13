@@ -3,7 +3,7 @@
 import { useAnalyticsQuery } from "@/lib/api";
 import type { ContributionResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { CHART_COLORS, AXIS, GRID_STROKE, GOOD, BAD, NEUTRAL } from "@/lib/chart-theme";
@@ -19,7 +19,7 @@ import { DollarSign, User, Percent, Receipt, TrendingUp, CalendarClock, Hourglas
 import { cn } from "@/lib/utils";
 
 export function ContributionTab() {
-  const { data, isLoading } = useAnalyticsQuery<ContributionResponse>("contribution");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<ContributionResponse>("contribution");
   const k = data?.kpis;
   const roi = k?.roi ?? 0;
 
@@ -72,6 +72,16 @@ export function ContributionTab() {
     { key: "monthlyPerCustomer", header: "Monthly / Customer", align: "right", cell: (r) => fmtCurrency(r.monthlyPerCustomer, { decimals: 2 }), sortValue: (r) => r.monthlyPerCustomer },
     { key: "contribution", header: "Contribution", align: "right", cell: (r) => fmtCurrency(r.contribution, { compact: true }), sortValue: (r) => r.contribution },
   ];
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Revenue & Contribution"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

@@ -51,3 +51,36 @@ export function EmptyState({ message = "No data for the selected filters" }: { m
     </div>
   );
 }
+
+interface ErrorStateProps {
+  title?: string;
+  message?: string;
+  onRetry?: () => void;
+}
+
+export function ErrorState({
+  title = "Unable to load tab data",
+  message = "The Databricks SQL Warehouse query failed. Verify warehouse connectivity and try again.",
+  onRetry,
+}: ErrorStateProps) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-[12px] border border-[#B3261E]/25 bg-[#FFFFFF] px-6 py-12 text-center shadow-[0_1px_2px_rgba(18,21,27,0.04)]">
+      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FDECEA] text-[#B3261E]">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="h-5 w-5" aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008ZM10.29 3.86l-7.5 13A1.75 1.75 0 0 0 4.305 19.5h15.39a1.75 1.75 0 0 0 1.515-2.64l-7.5-13a1.75 1.75 0 0 0-3.42 0Z" />
+        </svg>
+      </div>
+      <h3 className="mt-3 text-sm font-semibold text-[#12151B]">{title}</h3>
+      <p className="mt-1 max-w-md text-xs leading-relaxed text-[#5F6168]">{message}</p>
+      {onRetry ? (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-4 inline-flex items-center rounded-[8px] bg-[#814AC8] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#6D38B0] focus:outline-none focus:ring-2 focus:ring-[#814AC8]/30"
+        >
+          Retry query
+        </button>
+      ) : null}
+    </div>
+  );
+}

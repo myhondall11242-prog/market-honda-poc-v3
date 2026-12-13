@@ -3,7 +3,7 @@
 import { useAnalyticsQuery } from "@/lib/api";
 import type { DigitalResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { CHART_COLORS, AXIS, GRID_STROKE } from "@/lib/chart-theme";
@@ -45,7 +45,7 @@ function toneBadge(value: string, positive: string[], warning: string[]) {
 }
 
 export function DigitalTab() {
-  const { data, isLoading } = useAnalyticsQuery<DigitalResponse>("digital");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<DigitalResponse>("digital");
   const wk = data?.webKpis;
   const ek = data?.emailKpis;
   const sk = data?.socialKpis;
@@ -150,6 +150,16 @@ export function DigitalTab() {
     { key: "legalStatus", header: "Legal", cell: (r) => toneBadge(r.legalStatus, ["Cleared"], ["Review Required"]), sortValue: (r) => r.legalStatus },
     { key: "resolutionStatus", header: "Resolution", cell: (r) => toneBadge(r.resolutionStatus, ["Resolved"], ["Pending"]), sortValue: (r) => r.resolutionStatus },
   ];
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Digital Engagement"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

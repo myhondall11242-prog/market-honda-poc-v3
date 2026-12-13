@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { FilterBar } from "@/components/analytics/filter-bar";
 import {
   LayoutDashboard, Megaphone, MousePointerClick, ListFilter, MonitorSmartphone, RadioTower, Users,
-  TrendingUp, Receipt, Flag, FlaskConical, Award, ShoppingCart, Database, ShieldCheck, Menu, ChevronRight, AlertTriangle,
+  TrendingUp, Receipt, Flag, FlaskConical, Award, ShieldCheck, Menu, ChevronRight, AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
@@ -24,8 +24,6 @@ import { FinanceTab } from "@/components/tabs/finance-tab";
 import { TargetsTab } from "@/components/tabs/targets-tab";
 import { ExperimentsTab } from "@/components/tabs/experiments-tab";
 import { BrandTab } from "@/components/tabs/brand-tab";
-import { EcomTab } from "@/components/tabs/ecom-tab";
-import { SchemaTab } from "@/components/tabs/schema-tab";
 import { GovernanceTab } from "@/components/tabs/governance-tab";
 
 interface HealthResponse {
@@ -68,8 +66,6 @@ const TABS: TabDef[] = [
   { id: "targets", label: "Targets & Attainment", shortLabel: "Targets", icon: Flag, group: "Finance & Planning", description: "Plan versus actual funded accounts and contribution by product and market (UC09)", hasFilters: true },
   { id: "experiments", label: "Experiments", shortLabel: "Experiments", icon: FlaskConical, group: "Advanced Analytics", description: "A/B test results with conversion uplift and statistical confidence (UC04)", hasFilters: false },
   { id: "brand", label: "Brand Lift", shortLabel: "Brand Lift", icon: Award, group: "Advanced Analytics", description: "Brand awareness, consideration and message recall by survey wave (UC10)", hasFilters: false },
-  { id: "ecom", label: "E-Commerce", shortLabel: "E-Commerce", icon: ShoppingCart, group: "Advanced Analytics", description: "Order revenue, categories and campaign ROAS from the supplemental e-commerce domain (UC11)", hasFilters: true },
-  { id: "schema", label: "Schema Explorer", shortLabel: "Schema", icon: Database, group: "Data Platform", description: "Browse all tables in the gold_business schema — dimensions, marts, reference data, OTel telemetry and lineage", hasFilters: false },
   { id: "governance", label: "Governance & Quality", shortLabel: "Governance", icon: ShieldCheck, group: "Data Platform", description: "Campaign resolution, source coverage, acceptance checks and the governed KPI dictionary", hasFilters: false },
 ];
 
@@ -268,8 +264,6 @@ function ShellContent() {
               {activeId === "targets" ? <TargetsTab /> : null}
               {activeId === "experiments" ? <ExperimentsTab /> : null}
               {activeId === "brand" ? <BrandTab /> : null}
-              {activeId === "ecom" ? <EcomTab /> : null}
-              {activeId === "schema" ? <SchemaTab /> : null}
               {activeId === "governance" ? <GovernanceTab /> : null}
             </div>
           </main>

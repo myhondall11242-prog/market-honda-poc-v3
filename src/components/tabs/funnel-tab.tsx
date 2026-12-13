@@ -3,7 +3,7 @@
 import { useAnalyticsQuery } from "@/lib/api";
 import type { FunnelResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { CHART_COLORS, AXIS, GRID_STROKE } from "@/lib/chart-theme";
@@ -40,7 +40,7 @@ function DqStat({ label, value, pct }: { label: string; value: string; pct: numb
 }
 
 export function FunnelTab() {
-  const { data, isLoading } = useAnalyticsQuery<FunnelResponse>("funnel");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<FunnelResponse>("funnel");
   const stages = data?.stages ?? [];
 
   const stageVal = (needle: string): number | undefined =>
@@ -75,6 +75,16 @@ export function FunnelTab() {
   ];
 
   const maxStageValue = stages[0]?.value ?? 1;
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Acquisition Funnel"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">

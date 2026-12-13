@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { useAnalyticsQuery } from "@/lib/api";
 import type { BrandResponse } from "@/lib/api-types";
 import { KpiCard } from "@/components/analytics/kpi-card";
-import { ChartCard, EmptyState } from "@/components/analytics/chart-card";
+import { ChartCard, EmptyState, ErrorState } from "@/components/analytics/chart-card";
 import { DataTable, type Column } from "@/components/analytics/data-table";
 import { ChartTooltip } from "@/components/analytics/chart-tooltip";
 import { AXIS, GRID_STROKE } from "@/lib/chart-theme";
@@ -25,7 +25,7 @@ function fmtPp(v: number | null | undefined, decimals = 1): string {
 }
 
 export function BrandTab() {
-  const { data, isLoading } = useAnalyticsQuery<BrandResponse>("brand", { withFilters: false });
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<BrandResponse>("brand", { withFilters: false });
 
   // Awareness metrics may arrive as decimals (0.35) per the API contract; guard against raw pct (35).
   const scale = useMemo(() => {
@@ -94,6 +94,16 @@ export function BrandTab() {
       ), sortValue: (r) => r.avgLift,
     },
   ];
+
+  if (isError) {
+    return (
+      <ErrorState
+        title="Unable to load Brand Lift"
+        message={error instanceof Error ? error.message : undefined}
+        onRetry={() => refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
