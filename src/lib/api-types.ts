@@ -29,7 +29,7 @@ export interface OverviewResponse {
     applications: number; fundedAccounts: number; cac: number | null; contribution: number; roi: number | null; ctr: number; cpc: number;
   };
   vendorDelivery: { spend: number; impressions: number; clicks: number; ctr: number; cpc: number };
-  modeledEconomics: { spend: number; fundedAccounts: number; contribution: number; cac: number | null; roi: number } | null;
+  modeledEconomics: { spend: number; fundedAccounts: number; contribution: number; cac: number | null; roi: number | null } | null;
   deltas: { spend: number; leads: number; fundedAccounts: number; cac: number | null; contribution: number };
   monthly: { month: string; spend: number; leads: number; applications: number; fundedAccounts: number; contribution: number }[];
   channelMix: { channel: string; spend: number; fundedAccounts: number | null; cac: number | null }[];
