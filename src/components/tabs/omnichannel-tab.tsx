@@ -68,12 +68,12 @@ function ActivityTile({ metric, monthly, colorIndex, className }: { metric: stri
   const color = CHART_COLORS[colorIndex % CHART_COLORS.length];
   const latest = monthly.length ? monthly[monthly.length - 1].value : null;
   return (
-    <div className={cn("rounded-lg border border-slate-200 p-3", className)}>
+    <div className={cn("rounded-lg border border-[#D2D1D2] p-3", className)}>
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <p className="text-xs font-semibold text-slate-700">{label}</p>
+        <p className="text-xs font-semibold text-[#12151B]">{label}</p>
         {latest != null ? (
-          <p className="text-[11px] tabular-nums text-slate-500">
-            latest <span className="font-semibold text-slate-700">{fmtNumber(latest, { compact })}</span>
+          <p className="text-[11px] tabular-nums text-[#5F6168]">
+            latest <span className="font-semibold text-[#12151B]">{fmtNumber(latest, { compact })}</span>
           </p>
         ) : null}
       </div>
@@ -90,7 +90,7 @@ function ActivityTile({ metric, monthly, colorIndex, className }: { metric: stri
           </ResponsiveContainer>
         </div>
       ) : (
-        <p className="py-10 text-center text-xs text-slate-400">No activity in range</p>
+        <p className="py-10 text-center text-xs text-[#74767C]">No activity in range</p>
       )}
     </div>
   );
@@ -99,12 +99,12 @@ function ActivityTile({ metric, monthly, colorIndex, className }: { metric: stri
 /** Small status pill: emerald when positive, amber when warning, rose when negative, slate otherwise. */
 function toneBadge(value: string, positive: string[], warning: string[], negative: string[] = []) {
   const cls = positive.includes(value)
-    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+    ? "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]"
     : warning.includes(value)
-      ? "border-amber-200 bg-amber-50 text-amber-700"
+      ? "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]"
       : negative.includes(value)
-        ? "border-rose-200 bg-rose-50 text-rose-700"
-        : "text-slate-500";
+        ? "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]"
+        : "text-[#5F6168]";
   return (
     <Badge variant="outline" className={cn("text-[10.5px]", cls)}>
       {value}
@@ -141,8 +141,8 @@ export function OmnichannelTab() {
       header: "Campaign",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <p className="text-[11px] text-slate-400">{r.campaignKey}</p>
+          <p className="truncate font-medium text-[#12151B]">{r.campaignTitle}</p>
+          <p className="text-[11px] text-[#74767C]">{r.campaignKey}</p>
         </div>
       ),
       sortValue: (r) => r.campaignTitle,
@@ -162,10 +162,10 @@ export function OmnichannelTab() {
           className={cn(
             "font-semibold tabular-nums",
             cprMedian > 0 && r.costPerResponse <= cprMedian
-              ? "text-emerald-600"
+              ? "text-[#2E7D5B]"
               : cprMedian > 0 && r.costPerResponse <= cprMedian * 1.5
-                ? "text-amber-600"
-                : "text-rose-600"
+                ? "text-[#12151B]"
+                : "text-[#B3261E]"
           )}
         >
           {fmtCurrency(r.costPerResponse)}
@@ -184,8 +184,8 @@ export function OmnichannelTab() {
       header: "Campaign",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <Badge variant="outline" className="mt-0.5 text-[10px] text-slate-500">
+          <p className="truncate font-medium text-[#12151B]">{r.campaignTitle}</p>
+          <Badge variant="outline" className="mt-0.5 text-[10px] text-[#5F6168]">
             {r.channel}
           </Badge>
         </div>
@@ -205,9 +205,9 @@ export function OmnichannelTab() {
   ];
 
   const branchCols: Column<OmnichannelResponse["branchDirectory"][number]>[] = [
-    { key: "branchCode", header: "Code", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.branchCode}</span>, sortValue: (r) => r.branchCode },
-    { key: "branchName", header: "Branch", cell: (r) => <span className="font-medium text-slate-700">{r.branchName}</span>, sortValue: (r) => r.branchName },
-    { key: "market", header: "Market", cell: (r) => <span className="text-slate-600">{r.market}</span>, sortValue: (r) => r.market },
+    { key: "branchCode", header: "Code", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.branchCode}</span>, sortValue: (r) => r.branchCode },
+    { key: "branchName", header: "Branch", cell: (r) => <span className="font-medium text-[#12151B]">{r.branchName}</span>, sortValue: (r) => r.branchName },
+    { key: "market", header: "Market", cell: (r) => <span className="text-[#5F6168]">{r.market}</span>, sortValue: (r) => r.market },
     { key: "type", header: "Type", cell: (r) => r.type, sortValue: (r) => r.type },
     { key: "status", header: "Status", cell: (r) => toneBadge(r.status, ["Open"], [], ["Closed"]), sortValue: (r) => r.status },
   ];
@@ -217,17 +217,17 @@ export function OmnichannelTab() {
       key: "campaign",
       header: "Campaign",
       cell: (r) => (
-        <span className="block max-w-[220px] truncate font-medium text-slate-700" title={r.campaign}>
+        <span className="block max-w-[220px] truncate font-medium text-[#12151B]" title={r.campaign}>
           {r.campaign}
         </span>
       ),
       sortValue: (r) => r.campaign,
     },
-    { key: "platform", header: "Platform", cell: (r) => <span className="text-slate-600">{r.platform}</span>, sortValue: (r) => r.platform },
-    { key: "vendorSystem", header: "Vendor System", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.vendorSystem}</span>, sortValue: (r) => r.vendorSystem },
+    { key: "platform", header: "Platform", cell: (r) => <span className="text-[#5F6168]">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "vendorSystem", header: "Vendor System", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.vendorSystem}</span>, sortValue: (r) => r.vendorSystem },
     { key: "status", header: "Status", cell: (r) => toneBadge(r.status, ["Active"], ["Paused"]), sortValue: (r) => r.status },
     { key: "budget", header: "Budget", align: "right", cell: (r) => fmtCurrency(r.budget, { compact: true }), sortValue: (r) => r.budget },
-    { key: "flight", header: "Flight", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.flight}</span>, sortValue: (r) => r.flight },
+    { key: "flight", header: "Flight", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.flight}</span>, sortValue: (r) => r.flight },
   ];
 
   return (
@@ -272,7 +272,7 @@ export function OmnichannelTab() {
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={data.channelCompare} margin={{ top: 5, right: 5, bottom: 0, left: 0 }}>
                 <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="channel" {...AXIS} interval={0} angle={-18} textAnchor="end" height={52} tick={{ fontSize: 10, fill: "#64748b" }} />
+                <XAxis dataKey="channel" {...AXIS} interval={0} angle={-18} textAnchor="end" height={52} tick={{ fontSize: 10, fill: "#5F6168" }} />
                 <YAxis yAxisId="left" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} width={56} />
                 <YAxis yAxisId="right" orientation="right" tickFormatter={(v: number) => fmtNumber(v, { decimals: 0 })} {...AXIS} width={44} />
                 <Tooltip
@@ -403,7 +403,7 @@ export function OmnichannelTab() {
                 <YAxis yAxisId="right" orientation="right" tickFormatter={(v: number) => fmtNumber(v)} {...AXIS} width={44} />
                 <Tooltip content={<ChartTooltip valueFormatter={(v) => fmtNumber(v)} labelFormatter={(l) => fmtMonth(String(l))} />} cursor={{ fill: "rgba(148,163,184,0.08)" }} />
                 <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={7} />
-                <Bar yAxisId="left" dataKey="calls" name="Calls" fill="#94a3b8" radius={[3, 3, 0, 0]} maxBarSize={22} />
+                <Bar yAxisId="left" dataKey="calls" name="Calls" fill="#9A9CA3" radius={[3, 3, 0, 0]} maxBarSize={22} />
                 <Line yAxisId="right" dataKey="connected" name="Connected" stroke={CHART_COLORS[0]} strokeWidth={2.5} dot={false} />
                 <Line yAxisId="right" dataKey="converted" name="Converted" stroke={CHART_COLORS[1]} strokeWidth={2.5} dot={false} />
               </ComposedChart>

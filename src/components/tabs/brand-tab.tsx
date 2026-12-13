@@ -15,8 +15,8 @@ import {
 import { Award, TrendingUp, Percent, MessageSquare, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const PRE_COLOR = "#94a3b8";
-const POST_COLOR = "#0d9488";
+const PRE_COLOR = "#9A9CA3";
+const POST_COLOR = "#814AC8";
 
 /** Signed percentage-point label for values already converted to pp units. */
 function fmtPp(v: number | null | undefined, decimals = 1): string {
@@ -66,31 +66,31 @@ export function BrandTab() {
     {
       key: "campaignTitle", header: "Campaign", cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <p className="text-[11px] text-slate-400">{r.campaignKey}</p>
+          <p className="truncate font-medium text-[#12151B]">{r.campaignTitle}</p>
+          <p className="text-[11px] text-[#74767C]">{r.campaignKey}</p>
         </div>
       ), sortValue: (r) => r.campaignTitle,
     },
-    { key: "channel", header: "Channel", cell: (r) => <span className="text-slate-600">{r.channel}</span> },
-    { key: "preAwareness", header: "Pre", align: "right", cell: (r) => <span className="text-slate-500 tabular-nums">{pp(r.preAwareness).toFixed(1)}%</span>, sortValue: (r) => r.preAwareness },
-    { key: "postAwareness", header: "Post", align: "right", cell: (r) => <span className="font-semibold text-slate-700 tabular-nums">{pp(r.postAwareness).toFixed(1)}%</span>, sortValue: (r) => r.postAwareness },
+    { key: "channel", header: "Channel", cell: (r) => <span className="text-[#5F6168]">{r.channel}</span> },
+    { key: "preAwareness", header: "Pre", align: "right", cell: (r) => <span className="text-[#5F6168] tabular-nums">{pp(r.preAwareness).toFixed(1)}%</span>, sortValue: (r) => r.preAwareness },
+    { key: "postAwareness", header: "Post", align: "right", cell: (r) => <span className="font-semibold text-[#12151B] tabular-nums">{pp(r.postAwareness).toFixed(1)}%</span>, sortValue: (r) => r.postAwareness },
     {
       key: "lift", header: "Lift", align: "right", cell: (r) => (
-        <span className={cn("font-semibold tabular-nums", r.lift >= 0 ? "text-emerald-600" : "text-rose-600")}>{fmtPp(pp(r.lift))}</span>
+        <span className={cn("font-semibold tabular-nums", r.lift >= 0 ? "text-[#2E7D5B]" : "text-[#B3261E]")}>{fmtPp(pp(r.lift))}</span>
       ), sortValue: (r) => r.lift,
     },
-    { key: "relLift", header: "Rel. Lift", align: "right", cell: (r) => <span className="text-slate-600 tabular-nums">{fmtPct(r.relLift)}</span>, sortValue: (r) => r.relLift },
-    { key: "considerationLift", header: "Consideration Lift", align: "right", cell: (r) => <span className="text-slate-600 tabular-nums">{fmtPp(pp(r.considerationLift))}</span>, sortValue: (r) => r.considerationLift },
-    { key: "recallLift", header: "Recall Lift", align: "right", cell: (r) => <span className="text-slate-600 tabular-nums">{fmtPp(pp(r.recallLift))}</span>, sortValue: (r) => r.recallLift },
-    { key: "markets", header: "Markets", align: "right", cell: (r) => <span className="text-slate-600 tabular-nums">{r.markets}</span>, sortValue: (r) => r.markets },
+    { key: "relLift", header: "Rel. Lift", align: "right", cell: (r) => <span className="text-[#5F6168] tabular-nums">{fmtPct(r.relLift)}</span>, sortValue: (r) => r.relLift },
+    { key: "considerationLift", header: "Consideration Lift", align: "right", cell: (r) => <span className="text-[#5F6168] tabular-nums">{fmtPp(pp(r.considerationLift))}</span>, sortValue: (r) => r.considerationLift },
+    { key: "recallLift", header: "Recall Lift", align: "right", cell: (r) => <span className="text-[#5F6168] tabular-nums">{fmtPp(pp(r.recallLift))}</span>, sortValue: (r) => r.recallLift },
+    { key: "markets", header: "Markets", align: "right", cell: (r) => <span className="text-[#5F6168] tabular-nums">{r.markets}</span>, sortValue: (r) => r.markets },
   ];
 
   const methodCols: Column<BrandResponse["byMethod"][number]>[] = [
-    { key: "method", header: "Method", cell: (r) => <span className="font-medium text-slate-700">{r.method}</span> },
+    { key: "method", header: "Method", cell: (r) => <span className="font-medium text-[#12151B]">{r.method}</span> },
     { key: "waves", header: "Waves", align: "right", cell: (r) => <span className="tabular-nums">{r.waves}</span>, sortValue: (r) => r.waves },
     {
       key: "avgLift", header: "Avg Lift", align: "right", cell: (r) => (
-        <span className={cn("font-semibold tabular-nums", r.avgLift >= 0 ? "text-emerald-600" : "text-rose-600")}>{fmtPp(pp(r.avgLift))}</span>
+        <span className={cn("font-semibold tabular-nums", r.avgLift >= 0 ? "text-[#2E7D5B]" : "text-[#B3261E]")}>{fmtPp(pp(r.avgLift))}</span>
       ), sortValue: (r) => r.avgLift,
     },
   ];
@@ -119,12 +119,12 @@ export function BrandTab() {
                 <BarChart data={liftChart} layout="vertical" margin={{ top: 5, right: 48, bottom: 0, left: 0 }}>
                   <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tickFormatter={(v: number) => `${Math.round(v)}%`} {...AXIS} />
-                  <YAxis type="category" dataKey="campaign" width={150} {...AXIS} tick={{ fontSize: 10, fill: "#64748b" }} interval={0} />
+                  <YAxis type="category" dataKey="campaign" width={150} {...AXIS} tick={{ fontSize: 10, fill: "#5F6168" }} interval={0} />
                   <Tooltip content={<ChartTooltip valueFormatter={(v) => `${v.toFixed(1)}%`} />} cursor={{ fill: "rgba(148,163,184,0.08)" }} />
                   <Legend wrapperStyle={{ fontSize: 11, paddingTop: 4 }} iconType="circle" iconSize={7} />
                   <Bar dataKey="pre" name="Pre-wave" fill={PRE_COLOR} radius={[0, 3, 3, 0]} maxBarSize={13} />
                   <Bar dataKey="post" name="Post-wave" fill={POST_COLOR} radius={[0, 3, 3, 0]} maxBarSize={13}>
-                    <LabelList dataKey="liftLabel" position="right" fontSize={10} fill="#475569" />
+                    <LabelList dataKey="liftLabel" position="right" fontSize={10} fill="#5F6168" />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -149,9 +149,9 @@ export function BrandTab() {
                   <YAxis tickFormatter={(v: number) => `${Math.round(v)}%`} {...AXIS} width={44} domain={["auto", "auto"]} />
                   <Tooltip content={<ChartTooltip valueFormatter={(v) => `${v.toFixed(1)}%`} labelFormatter={(l) => fmtMonth(String(l))} />} />
                   <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={7} />
-                  <Line dataKey="awareness" name="Awareness" stroke="#0d9488" strokeWidth={2.5} dot={false} />
-                  <Line dataKey="consideration" name="Consideration" stroke="#f59e0b" strokeWidth={2} dot={false} />
-                  <Line dataKey="recall" name="Message recall" stroke="#7c3aed" strokeWidth={2} dot={false} strokeDasharray="5 3" />
+                  <Line dataKey="awareness" name="Awareness" stroke="#814AC8" strokeWidth={2.5} dot={false} />
+                  <Line dataKey="consideration" name="Consideration" stroke="#E8C47A" strokeWidth={2} dot={false} />
+                  <Line dataKey="recall" name="Message recall" stroke="#5B2F99" strokeWidth={2} dot={false} strokeDasharray="5 3" />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -223,9 +223,9 @@ export function BrandTab() {
       </div>
 
       {/* Methodology note */}
-      <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3.5 py-3">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
-        <p className="text-[11px] leading-relaxed text-amber-800">
+      <div className="flex items-start gap-2 rounded-lg border border-[#FFE8BF] bg-[#FFE8BF]/70 px-3.5 py-3">
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#12151B]" />
+        <p className="text-[11px] leading-relaxed text-[#12151B]">
           Pre/post waves measure change, not causation. Randomized control designs are required for causal incrementality claims.
         </p>
       </div>

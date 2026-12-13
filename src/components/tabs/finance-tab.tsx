@@ -21,12 +21,12 @@ import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 
 const KPI_ACCENTS: Record<string, string> = {
-  teal: "bg-teal-50 text-teal-600",
-  amber: "bg-amber-50 text-amber-600",
-  rose: "bg-rose-50 text-rose-600",
-  violet: "bg-violet-50 text-violet-600",
-  cyan: "bg-cyan-50 text-cyan-600",
-  slate: "bg-slate-100 text-slate-600",
+  teal: "bg-[#F4ECFD] text-[#814AC8]",
+  amber: "bg-[#FFE8BF] text-[#12151B]",
+  rose: "bg-[#FDECEA] text-[#B3261E]",
+  violet: "bg-[#F4ECFD] text-[#814AC8]",
+  cyan: "bg-[#DCE6FA] text-[#12151B]",
+  slate: "bg-[#F3F3F3] text-[#5F6168]",
 };
 
 /** KpiCard variant that allows a colored value (mirrors KpiCard layout). */
@@ -53,45 +53,45 @@ function KpiValueCard({
     );
   }
   return (
-    <Card className="group transition-shadow hover:shadow-md">
+    <Card className="group transition-colors hover:border-[#814AC8] hover:shadow-[0_0_0_1px_#814AC8]">
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-xs font-medium tracking-wide text-slate-500 uppercase">{label}</p>
-            <p className={cn("mt-1.5 truncate text-2xl font-semibold tracking-tight tabular-nums text-slate-900", valueClassName)}>{value}</p>
+            <p className="truncate text-xs font-medium tracking-wide text-[#5F6168] uppercase">{label}</p>
+            <p className={cn("mt-1.5 truncate text-2xl font-semibold tracking-tight tabular-nums text-[#12151B]", valueClassName)}>{value}</p>
           </div>
           <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", KPI_ACCENTS[accent])}>
             <Icon size={18} />
           </div>
         </div>
-        {description ? <p className="mt-2 truncate text-[11px] text-slate-400">{description}</p> : null}
+        {description ? <p className="mt-2 truncate text-[11px] text-[#74767C]">{description}</p> : null}
       </CardContent>
     </Card>
   );
 }
 
 function varianceTone(v: number): string {
-  if (v > 0) return "text-emerald-600";
-  if (v < 0) return "text-rose-600";
-  return "text-slate-500";
+  if (v > 0) return "text-[#2E7D5B]";
+  if (v < 0) return "text-[#B3261E]";
+  return "text-[#5F6168]";
 }
 
 function reconStatusClass(status: string): string {
   const s = status.toLowerCase();
-  if (s.includes("unmatched")) return "border-rose-200 bg-rose-50 text-rose-700";
-  if (s.includes("matched")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (s.includes("pending") || s.includes("review")) return "border-amber-200 bg-amber-50 text-amber-700";
-  if (s.includes("variance") || s.includes("escalat")) return "border-rose-200 bg-rose-50 text-rose-700";
-  if (s.includes("tolerance")) return "border-cyan-200 bg-cyan-50 text-cyan-700";
-  return "border-slate-200 bg-slate-100 text-slate-600";
+  if (s.includes("unmatched")) return "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]";
+  if (s.includes("matched")) return "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]";
+  if (s.includes("pending") || s.includes("review")) return "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]";
+  if (s.includes("variance") || s.includes("escalat")) return "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]";
+  if (s.includes("tolerance")) return "border-[#DCE6FA] bg-[#DCE6FA] text-[#12151B]";
+  return "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]";
 }
 
 function lineResolutionClass(status: string): string {
   const s = status.toLowerCase();
-  if (s.includes("unresolv") || s.includes("unmatch")) return "border-rose-200 bg-rose-50 text-rose-700";
-  if (s.includes("resolv") || s.includes("match")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (s.includes("pend")) return "border-amber-200 bg-amber-50 text-amber-700";
-  return "border-slate-200 bg-slate-100 text-slate-600";
+  if (s.includes("unresolv") || s.includes("unmatch")) return "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]";
+  if (s.includes("resolv") || s.includes("match")) return "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]";
+  if (s.includes("pend")) return "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]";
+  return "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]";
 }
 
 function sourceTableLabel(sourceTable: string): string {
@@ -106,8 +106,8 @@ export function FinanceTab() {
     {
       key: "campaignTitle", header: "Campaign", cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <p className="text-[11px] text-slate-400">{r.campaignKey}</p>
+          <p className="truncate font-medium text-[#12151B]">{r.campaignTitle}</p>
+          <p className="text-[11px] text-[#74767C]">{r.campaignKey}</p>
         </div>
       ), sortValue: (r) => r.campaignTitle,
     },
@@ -128,10 +128,10 @@ export function FinanceTab() {
   ];
 
   const vendorLineCols: Column<FinanceResponse["vendorLines"][number]>[] = [
-    { key: "sourceTable", header: "Source", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.sourceTable}</span> },
-    { key: "platform", header: "Platform", cell: (r) => <span className="text-slate-600">{r.platform}</span>, sortValue: (r) => r.platform },
-    { key: "period", header: "Period", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.period}</span> },
-    { key: "campaignTitle", header: "Campaign", cell: (r) => <span className="block max-w-[150px] truncate text-slate-600">{r.campaignTitle}</span> },
+    { key: "sourceTable", header: "Source", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.sourceTable}</span> },
+    { key: "platform", header: "Platform", cell: (r) => <span className="text-[#5F6168]">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "period", header: "Period", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.period}</span> },
+    { key: "campaignTitle", header: "Campaign", cell: (r) => <span className="block max-w-[150px] truncate text-[#5F6168]">{r.campaignTitle}</span> },
     { key: "spend", header: "Spend", align: "right", cell: (r) => fmtCurrency(r.spend, { compact: true }), sortValue: (r) => r.spend },
     { key: "impressions", header: "Impressions", align: "right", cell: (r) => fmtNumber(r.impressions, { compact: true }), sortValue: (r) => r.impressions },
     { key: "clicks", header: "Clicks", align: "right", cell: (r) => fmtNumber(r.clicks, { compact: true }), sortValue: (r) => r.clicks },
@@ -207,19 +207,19 @@ export function FinanceTab() {
           {data?.statusMix?.length ? (
             <div className="max-h-72 space-y-2 overflow-y-auto scrollbar-thin py-1 pr-1">
               {data.statusMix.map((s) => (
-                <div key={s.status} className="rounded-lg border border-slate-100 bg-slate-50/60 p-2.5">
+                <div key={s.status} className="rounded-lg border border-[#D2D1D2]/60 bg-[#F3F3F3]/60 p-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="outline" className={cn("max-w-[72%] truncate text-[10.5px]", reconStatusClass(s.status))}>{s.status}</Badge>
-                    <span className="shrink-0 text-[11px] text-slate-500 tabular-nums">{fmtNumber(s.links)} links</span>
+                    <span className="shrink-0 text-[11px] text-[#5F6168] tabular-nums">{fmtNumber(s.links)} links</span>
                   </div>
                   <div className="mt-2 grid grid-cols-2 gap-2">
                     <div>
-                      <p className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">Invoiced</p>
-                      <p className="mt-0.5 text-xs font-semibold text-slate-700 tabular-nums">{fmtCurrency(s.invoiceNet, { compact: true })}</p>
+                      <p className="text-[10px] font-semibold tracking-wide text-[#74767C] uppercase">Invoiced</p>
+                      <p className="mt-0.5 text-xs font-semibold text-[#12151B] tabular-nums">{fmtCurrency(s.invoiceNet, { compact: true })}</p>
                     </div>
                     <div>
-                      <p className="text-[10px] font-semibold tracking-wide text-slate-400 uppercase">GL posted</p>
-                      <p className="mt-0.5 text-xs font-semibold text-slate-700 tabular-nums">{fmtCurrency(s.glNet, { compact: true })}</p>
+                      <p className="text-[10px] font-semibold tracking-wide text-[#74767C] uppercase">GL posted</p>
+                      <p className="mt-0.5 text-xs font-semibold text-[#12151B] tabular-nums">{fmtCurrency(s.glNet, { compact: true })}</p>
                     </div>
                   </div>
                 </div>
@@ -324,7 +324,7 @@ export function FinanceTab() {
                     dataKey="sourceTable"
                     width={128}
                     {...AXIS}
-                    tick={{ fontSize: 10, fill: "#64748b" }}
+                    tick={{ fontSize: 10, fill: "#5F6168" }}
                     tickFormatter={(v: string) => sourceTableLabel(v)}
                     interval={0}
                   />
@@ -333,18 +333,18 @@ export function FinanceTab() {
                     {data.sourceMix.map((_, i) => (
                       <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                     ))}
-                    <LabelList dataKey="spend" position="right" fontSize={10} fill="#475569" formatter={(v) => (typeof v === "number" ? fmtCurrency(v, { compact: true }) : String(v))} />
+                    <LabelList dataKey="spend" position="right" fontSize={10} fill="#5F6168" formatter={(v) => (typeof v === "number" ? fmtCurrency(v, { compact: true }) : String(v))} />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
             <div>
-              <Separator className="mb-2 bg-slate-100" />
+              <Separator className="mb-2 bg-[#F3F3F3]" />
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 xl:grid-cols-6">
                 {data.sourceMix.map((s) => (
-                  <div key={s.sourceTable} className="rounded-md border border-slate-100 bg-slate-50/60 px-2 py-1.5">
-                    <p className="truncate font-mono text-[10px] text-slate-500" title={s.sourceTable}>{sourceTableLabel(s.sourceTable)}</p>
-                    <p className="mt-0.5 text-xs font-semibold text-slate-700 tabular-nums">{fmtNumber(s.rows)} rows</p>
+                  <div key={s.sourceTable} className="rounded-md border border-[#D2D1D2]/60 bg-[#F3F3F3]/60 px-2 py-1.5">
+                    <p className="truncate font-mono text-[10px] text-[#5F6168]" title={s.sourceTable}>{sourceTableLabel(s.sourceTable)}</p>
+                    <p className="mt-0.5 text-xs font-semibold text-[#12151B] tabular-nums">{fmtNumber(s.rows)} rows</p>
                   </div>
                 ))}
               </div>

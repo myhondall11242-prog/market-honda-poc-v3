@@ -17,12 +17,12 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 function cacCell(funded: number, cac: number) {
-  if (funded <= 0) return <span className="text-slate-400">-</span>;
+  if (funded <= 0) return <span className="text-[#74767C]">-</span>;
   return (
     <span
       className={cn(
         "font-semibold tabular-nums",
-        cac < 500 ? "text-emerald-600" : cac < 1000 ? "text-amber-600" : "text-rose-600"
+        cac < 500 ? "text-[#2E7D5B]" : cac < 1000 ? "text-[#12151B]" : "text-[#B3261E]"
       )}
     >
       {fmtCurrency(cac)}
@@ -32,8 +32,8 @@ function cacCell(funded: number, cac: number) {
 
 function adResolutionClass(status: string): string {
   const s = status.toLowerCase();
-  if (s.includes("resolv") && !s.includes("unresolv")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  return "border-amber-200 bg-amber-50 text-amber-700";
+  if (s.includes("resolv") && !s.includes("unresolv")) return "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]";
+  return "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]";
 }
 
 export function PaidMediaTab() {
@@ -41,7 +41,7 @@ export function PaidMediaTab() {
   const k = data?.kpis;
 
   const platformCols: Column<PaidMediaResponse["platform"][number]>[] = [
-    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-slate-700">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-[#12151B]">{r.platform}</span>, sortValue: (r) => r.platform },
     { key: "spend", header: "Spend", align: "right", cell: (r) => fmtCurrency(r.spend, { compact: true }), sortValue: (r) => r.spend },
     { key: "impressions", header: "Impr.", align: "right", cell: (r) => fmtNumber(r.impressions, { compact: true }), sortValue: (r) => r.impressions },
     { key: "clicks", header: "Clicks", align: "right", cell: (r) => fmtNumber(r.clicks, { compact: true }), sortValue: (r) => r.clicks },
@@ -58,13 +58,13 @@ export function PaidMediaTab() {
       key: "campaignTitle", header: "Campaign",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="max-w-[200px] truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <p className="text-[11px] text-slate-400">{r.campaignKey}</p>
+          <p className="max-w-[200px] truncate font-medium text-[#12151B]">{r.campaignTitle}</p>
+          <p className="text-[11px] text-[#74767C]">{r.campaignKey}</p>
         </div>
       ),
       sortValue: (r) => r.campaignTitle,
     },
-    { key: "platform", header: "Platform", cell: (r) => <span className="text-slate-600">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "platform", header: "Platform", cell: (r) => <span className="text-[#5F6168]">{r.platform}</span>, sortValue: (r) => r.platform },
     { key: "uniqueReach", header: "Unique Reach", align: "right", cell: (r) => fmtNumber(r.uniqueReach, { compact: true }), sortValue: (r) => r.uniqueReach },
     { key: "impressions", header: "Impressions", align: "right", cell: (r) => fmtNumber(r.impressions, { compact: true }), sortValue: (r) => r.impressions },
     { key: "frequency", header: "Frequency", align: "right", cell: (r) => fmtX(r.frequency), sortValue: (r) => r.frequency },
@@ -75,18 +75,18 @@ export function PaidMediaTab() {
       key: "adId", header: "Ad",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="font-mono text-xs text-slate-500">{r.adId}</p>
-          <p className="max-w-[200px] truncate text-[11px] text-slate-400">{r.campaignTitle}</p>
+          <p className="font-mono text-xs text-[#5F6168]">{r.adId}</p>
+          <p className="max-w-[200px] truncate text-[11px] text-[#74767C]">{r.campaignTitle}</p>
         </div>
       ),
       sortValue: (r) => r.adId,
     },
-    { key: "platform", header: "Platform", cell: (r) => <span className="text-slate-600">{r.platform}</span>, sortValue: (r) => r.platform },
-    { key: "format", header: "Format", cell: (r) => <span className="text-slate-600">{r.format}</span>, sortValue: (r) => r.format },
-    { key: "market", header: "Market", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.market}</span>, sortValue: (r) => r.market },
+    { key: "platform", header: "Platform", cell: (r) => <span className="text-[#5F6168]">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "format", header: "Format", cell: (r) => <span className="text-[#5F6168]">{r.format}</span>, sortValue: (r) => r.format },
+    { key: "market", header: "Market", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.market}</span>, sortValue: (r) => r.market },
     {
       key: "flight", header: "Flight",
-      cell: (r) => <span className="font-mono text-[11px] text-slate-500">{fmtDate(r.effectiveStart)} → {fmtDate(r.effectiveEnd)}</span>,
+      cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{fmtDate(r.effectiveStart)} → {fmtDate(r.effectiveEnd)}</span>,
       sortValue: (r) => r.effectiveStart,
     },
     {
@@ -176,13 +176,13 @@ export function PaidMediaTab() {
                 <BarChart data={data.format} layout="vertical" margin={{ top: 5, right: 56, bottom: 0, left: 0 }}>
                   <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} />
-                  <YAxis type="category" dataKey="format" width={88} {...AXIS} tick={{ fontSize: 11, fill: "#64748b" }} interval={0} />
+                  <YAxis type="category" dataKey="format" width={88} {...AXIS} tick={{ fontSize: 11, fill: "#5F6168" }} interval={0} />
                   <Tooltip content={<ChartTooltip valueFormatter={(v) => fmtCurrency(v, { compact: true })} />} cursor={{ fill: "rgba(148,163,184,0.08)" }} />
                   <Bar dataKey="spend" name="Spend" radius={[0, 3, 3, 0]} maxBarSize={18}>
                     {data.format.map((_, i) => (
                       <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                     ))}
-                    <LabelList dataKey="spend" position="right" fontSize={10} fill="#475569" formatter={(v) => (typeof v === "number" ? fmtCurrency(v, { compact: true }) : String(v))} />
+                    <LabelList dataKey="spend" position="right" fontSize={10} fill="#5F6168" formatter={(v) => (typeof v === "number" ? fmtCurrency(v, { compact: true }) : String(v))} />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>

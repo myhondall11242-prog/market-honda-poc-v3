@@ -20,12 +20,12 @@ import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 
 const KPI_ACCENTS: Record<string, string> = {
-  teal: "bg-teal-50 text-teal-600",
-  amber: "bg-amber-50 text-amber-600",
-  rose: "bg-rose-50 text-rose-600",
-  violet: "bg-violet-50 text-violet-600",
-  cyan: "bg-cyan-50 text-cyan-600",
-  slate: "bg-slate-100 text-slate-600",
+  teal: "bg-[#F4ECFD] text-[#814AC8]",
+  amber: "bg-[#FFE8BF] text-[#12151B]",
+  rose: "bg-[#FDECEA] text-[#B3261E]",
+  violet: "bg-[#F4ECFD] text-[#814AC8]",
+  cyan: "bg-[#DCE6FA] text-[#12151B]",
+  slate: "bg-[#F3F3F3] text-[#5F6168]",
 };
 
 /** KpiCard variant that allows a colored value (mirrors KpiCard layout). */
@@ -52,40 +52,40 @@ function KpiValueCard({
     );
   }
   return (
-    <Card className="group transition-shadow hover:shadow-md">
+    <Card className="group transition-colors hover:border-[#814AC8] hover:shadow-[0_0_0_1px_#814AC8]">
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-xs font-medium tracking-wide text-slate-500 uppercase">{label}</p>
-            <p className={cn("mt-1.5 truncate text-2xl font-semibold tracking-tight tabular-nums text-slate-900", valueClassName)}>{value}</p>
+            <p className="truncate text-xs font-medium tracking-wide text-[#5F6168] uppercase">{label}</p>
+            <p className={cn("mt-1.5 truncate text-2xl font-semibold tracking-tight tabular-nums text-[#12151B]", valueClassName)}>{value}</p>
           </div>
           <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", KPI_ACCENTS[accent])}>
             <Icon size={18} />
           </div>
         </div>
-        {description ? <p className="mt-2 truncate text-[11px] text-slate-400">{description}</p> : null}
+        {description ? <p className="mt-2 truncate text-[11px] text-[#74767C]">{description}</p> : null}
       </CardContent>
     </Card>
   );
 }
 
 function attainmentTone(a: number): string {
-  if (a >= 1) return "text-emerald-600";
-  if (a >= 0.8) return "text-amber-600";
-  return "text-rose-600";
+  if (a >= 1) return "text-[#2E7D5B]";
+  if (a >= 0.8) return "text-[#12151B]";
+  return "text-[#B3261E]";
 }
 
 function attainmentBarTone(a: number): string {
-  if (a >= 1) return "[&>[data-slot=progress-indicator]]:bg-emerald-500";
-  if (a >= 0.8) return "[&>[data-slot=progress-indicator]]:bg-amber-500";
-  return "[&>[data-slot=progress-indicator]]:bg-rose-500";
+  if (a >= 1) return "[&>[data-slot=progress-indicator]]:bg-[#2E7D5B]";
+  if (a >= 0.8) return "[&>[data-slot=progress-indicator]]:bg-[#E8C47A]";
+  return "[&>[data-slot=progress-indicator]]:bg-[#B3261E]";
 }
 
 function overrideStatusClass(status: string): string {
   const s = status.toLowerCase();
-  if (s.includes("approv")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (s.includes("reject")) return "border-rose-200 bg-rose-50 text-rose-700";
-  return "border-amber-200 bg-amber-50 text-amber-700";
+  if (s.includes("approv")) return "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]";
+  if (s.includes("reject")) return "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]";
+  return "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]";
 }
 
 interface AttainmentItem {
@@ -103,11 +103,11 @@ function AttainmentList({ rows, emptyMessage }: { rows: AttainmentItem[]; emptyM
       {rows.map((r) => (
         <div key={r.id}>
           <div className="mb-1 flex items-baseline justify-between gap-2">
-            <span className="truncate text-xs font-medium text-slate-700">{r.name}</span>
+            <span className="truncate text-xs font-medium text-[#12151B]">{r.name}</span>
             <span className={cn("shrink-0 text-xs font-semibold tabular-nums", attainmentTone(r.attainment))}>{fmtPct(r.attainment)}</span>
           </div>
           <Progress value={Math.min(100, r.attainment * 100)} className={cn("h-2", attainmentBarTone(r.attainment))} />
-          <p className="mt-1 text-[10.5px] text-slate-400 tabular-nums">
+          <p className="mt-1 text-[10.5px] text-[#74767C] tabular-nums">
             {fmtNumber(r.actual)} of {fmtNumber(r.target)} funded
           </p>
         </div>
@@ -128,9 +128,9 @@ export function TargetsTab() {
   }));
 
   const overrideCols: Column<TargetsResponse["overrides"][number]>[] = [
-    { key: "month", header: "Month", cell: (r) => <span className="text-slate-600">{fmtMonth(r.month)}</span>, sortValue: (r) => r.month },
-    { key: "product", header: "Product", cell: (r) => <span className="font-medium text-slate-700">{r.product}</span> },
-    { key: "market", header: "Market", cell: (r) => <span className="text-slate-600">{r.market}</span> },
+    { key: "month", header: "Month", cell: (r) => <span className="text-[#5F6168]">{fmtMonth(r.month)}</span>, sortValue: (r) => r.month },
+    { key: "product", header: "Product", cell: (r) => <span className="font-medium text-[#12151B]">{r.product}</span> },
+    { key: "market", header: "Market", cell: (r) => <span className="text-[#5F6168]">{r.market}</span> },
     {
       key: "status", header: "Status", cell: (r) => (
         <Badge variant="outline" className={cn("text-[10px]", overrideStatusClass(r.status))}>{r.status}</Badge>
@@ -139,7 +139,7 @@ export function TargetsTab() {
     { key: "amount", header: "Amount", align: "right", cell: (r) => fmtNumber(r.amount), sortValue: (r) => r.amount },
     {
       key: "reason", header: "Reason", cell: (r) => (
-        <span className="block max-w-[380px] truncate text-slate-500" title={r.reason}>{r.reason}</span>
+        <span className="block max-w-[380px] truncate text-[#5F6168]" title={r.reason}>{r.reason}</span>
       ),
     },
   ];
@@ -162,7 +162,7 @@ export function TargetsTab() {
         <KpiValueCard
           label="Gap"
           value={k?.gap != null ? `${k.gap > 0 ? "+" : ""}${fmtNumber(k.gap)}` : "-"}
-          valueClassName={k ? (k.gap <= 0 ? "text-emerald-600" : "text-rose-600") : undefined}
+          valueClassName={k ? (k.gap <= 0 ? "text-[#2E7D5B]" : "text-[#B3261E]") : undefined}
           icon={ArrowRightLeft}
           accent="amber"
           description="target minus actual"
@@ -196,7 +196,7 @@ export function TargetsTab() {
                   cursor={{ fill: "rgba(148,163,184,0.08)" }}
                 />
                 <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={7} />
-                <Bar yAxisId="left" dataKey="targetFunded" name="Target" fill="#94a3b8" radius={[3, 3, 0, 0]} maxBarSize={22} />
+                <Bar yAxisId="left" dataKey="targetFunded" name="Target" fill="#9A9CA3" radius={[3, 3, 0, 0]} maxBarSize={22} />
                 <Bar yAxisId="left" dataKey="actualFunded" name="Actual" fill={CHART_COLORS[0]} radius={[3, 3, 0, 0]} maxBarSize={22} />
                 <Line yAxisId="right" dataKey="attainment" name="Attainment" stroke={CHART_COLORS[1]} strokeWidth={2.5} dot={false} />
                 <ReferenceLine
@@ -231,14 +231,14 @@ export function TargetsTab() {
             {data.planVersions.map((p) => {
               const attain = safeDiv(p.actualFunded, p.targetFunded);
               return (
-                <Card key={p.planVersion} className="border-slate-200 bg-slate-50/60">
+                <Card key={p.planVersion} className="border-[#D2D1D2] bg-[#F3F3F3]/60">
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-mono text-xs font-semibold text-teal-700">{p.planVersion}</span>
+                      <span className="truncate font-mono text-xs font-semibold text-[#814AC8]">{p.planVersion}</span>
                       <span className={cn("shrink-0 text-xs font-semibold tabular-nums", attainmentTone(attain))}>{fmtPct(attain)}</span>
                     </div>
                     <Progress value={Math.min(100, attain * 100)} className={cn("mt-3 h-2", attainmentBarTone(attain))} />
-                    <p className="mt-2 text-[11px] text-slate-400 tabular-nums">
+                    <p className="mt-2 text-[11px] text-[#74767C] tabular-nums">
                       {fmtNumber(p.actualFunded)} of {fmtNumber(p.targetFunded)} funded
                     </p>
                   </CardContent>

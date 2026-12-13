@@ -15,29 +15,29 @@ import { cn } from "@/lib/utils";
 
 const LAYER_STYLES: Record<string, { card: string; badge: string; chip: string }> = {
   bronze: {
-    card: "border-slate-200 bg-slate-50",
-    badge: "border-slate-200 bg-white text-slate-600",
-    chip: "border-slate-200 bg-white text-slate-600",
+    card: "border-[#D2D1D2] bg-[#F3F3F3]",
+    badge: "border-[#D2D1D2] bg-white text-[#5F6168]",
+    chip: "border-[#D2D1D2] bg-white text-[#5F6168]",
   },
   silver: {
-    card: "border-amber-200 bg-amber-50",
-    badge: "border-amber-200 bg-white text-amber-700",
-    chip: "border-amber-200 bg-white text-amber-700",
+    card: "border-[#FFE8BF] bg-[#FFE8BF]",
+    badge: "border-[#FFE8BF] bg-white text-[#12151B]",
+    chip: "border-[#FFE8BF] bg-white text-[#12151B]",
   },
   gold: {
-    card: "border-teal-200 bg-teal-50",
-    badge: "border-teal-200 bg-white text-teal-700",
-    chip: "border-teal-200 bg-white text-teal-700",
+    card: "border-[#D9BBFF] bg-[#F4ECFD]",
+    badge: "border-[#D9BBFF] bg-white text-[#814AC8]",
+    chip: "border-[#D9BBFF] bg-white text-[#814AC8]",
   },
 };
 
 const KIND_BADGES: Record<string, string> = {
-  Dimension: "border-teal-200 bg-teal-50 text-teal-700",
-  Fact: "border-cyan-200 bg-cyan-50 text-cyan-700",
-  Mart: "border-violet-200 bg-violet-50 text-violet-700",
-  Bridge: "border-amber-200 bg-amber-50 text-amber-700",
-  Audit: "border-rose-200 bg-rose-50 text-rose-700",
-  Reference: "border-slate-200 bg-slate-100 text-slate-600",
+  Dimension: "border-[#D9BBFF] bg-[#F4ECFD] text-[#814AC8]",
+  Fact: "border-[#DCE6FA] bg-[#DCE6FA] text-[#12151B]",
+  Mart: "border-[#D9BBFF] bg-[#F4ECFD] text-[#814AC8]",
+  Bridge: "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]",
+  Audit: "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]",
+  Reference: "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]",
 };
 
 function layerKey(layer: string): keyof typeof LAYER_STYLES {
@@ -49,18 +49,18 @@ function layerKey(layer: string): keyof typeof LAYER_STYLES {
 
 function tokenStatusClass(status: string): string {
   const s = status.toLowerCase();
-  if (s.includes("approv")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (s.includes("propos")) return "border-amber-200 bg-amber-50 text-amber-700";
-  if (s.includes("reject") || s.includes("unresolved")) return "border-rose-200 bg-rose-50 text-rose-700";
-  return "border-slate-200 bg-slate-100 text-slate-600";
+  if (s.includes("approv")) return "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]";
+  if (s.includes("propos")) return "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]";
+  if (s.includes("reject") || s.includes("unresolved")) return "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]";
+  return "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]";
 }
 
 function resolutionStatusClass(status: string): string {
   const s = status.toLowerCase();
-  if (s.includes("unresolved")) return "border-rose-200 bg-rose-50 text-rose-700";
-  if (s.includes("resolved") || s.includes("approved")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (s.includes("proposed") || s.includes("pending")) return "border-amber-200 bg-amber-50 text-amber-700";
-  return "border-slate-200 bg-slate-100 text-slate-600";
+  if (s.includes("unresolved")) return "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]";
+  if (s.includes("resolved") || s.includes("approved")) return "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]";
+  if (s.includes("proposed") || s.includes("pending")) return "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]";
+  return "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]";
 }
 
 export function GovernanceTab() {
@@ -76,7 +76,7 @@ export function GovernanceTab() {
   const totalChecks = data?.acceptance?.length ?? 0;
 
   const sourceCols: Column<GovernanceResponse["crosswalk"]["bySource"][number]>[] = [
-    { key: "sourceSystem", header: "Source System", cell: (r) => <span className="font-medium text-slate-700">{r.sourceSystem}</span> },
+    { key: "sourceSystem", header: "Source System", cell: (r) => <span className="font-medium text-[#12151B]">{r.sourceSystem}</span> },
     { key: "rows", header: "Rows", align: "right", cell: (r) => fmtNumber(r.rows, { compact: true }), sortValue: (r) => r.rows },
     { key: "resolved", header: "Resolved Mappings", align: "right", cell: (r) => fmtNumber(r.resolved), sortValue: (r) => r.resolved },
     {
@@ -85,7 +85,7 @@ export function GovernanceTab() {
         return (
           <div className="flex items-center justify-end gap-2">
             <Progress value={pct * 100} className="h-1.5 w-14" />
-            <span className={cn("font-semibold tabular-nums", pct >= 0.9 ? "text-emerald-600" : pct >= 0.7 ? "text-amber-600" : "text-rose-600")}>
+            <span className={cn("font-semibold tabular-nums", pct >= 0.9 ? "text-[#2E7D5B]" : pct >= 0.7 ? "text-[#12151B]" : "text-[#B3261E]")}>
               {fmtPct(pct)}
             </span>
           </div>
@@ -96,25 +96,25 @@ export function GovernanceTab() {
   ];
 
   const unresolvedCols: Column<GovernanceResponse["unresolved"][number]>[] = [
-    { key: "token", header: "Token", cell: (r) => <span className="font-mono text-[11px] text-slate-600">{r.token}</span> },
-    { key: "system", header: "System", cell: (r) => <span className="text-slate-600">{r.system}</span> },
+    { key: "token", header: "Token", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.token}</span> },
+    { key: "system", header: "System", cell: (r) => <span className="text-[#5F6168]">{r.system}</span> },
     {
       key: "status", header: "Status", cell: (r) => (
         <Badge variant="outline" className={cn("text-[10px]", tokenStatusClass(r.status))}>{r.status}</Badge>
       ),
     },
     { key: "affectedRows", header: "Affected Rows", align: "right", cell: (r) => fmtNumber(r.affectedRows, { compact: true }), sortValue: (r) => r.affectedRows },
-    { key: "modelTable", header: "Model Table", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.modelTable}</span> },
+    { key: "modelTable", header: "Model Table", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.modelTable}</span> },
   ];
 
   const acceptanceCols: Column<GovernanceResponse["acceptance"][number]>[] = [
-    { key: "checkId", header: "Check ID", cell: (r) => <span className="font-mono text-[11px] text-slate-600">{r.checkId}</span> },
-    { key: "criterion", header: "Criterion", cell: (r) => <span className="block max-w-[260px] leading-snug whitespace-normal text-slate-600">{r.criterion}</span> },
-    { key: "observed", header: "Observed", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.observed}</span> },
-    { key: "expected", header: "Expected", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.expected}</span> },
+    { key: "checkId", header: "Check ID", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.checkId}</span> },
+    { key: "criterion", header: "Criterion", cell: (r) => <span className="block max-w-[260px] leading-snug whitespace-normal text-[#5F6168]">{r.criterion}</span> },
+    { key: "observed", header: "Observed", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.observed}</span> },
+    { key: "expected", header: "Expected", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.expected}</span> },
     {
       key: "status", header: "Status", cell: (r) => (
-        <Badge variant="outline" className={cn("text-[10px]", r.status.toLowerCase() === "pass" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700")}>
+        <Badge variant="outline" className={cn("text-[10px]", r.status.toLowerCase() === "pass" ? "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]" : "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]")}>
           {r.status}
         </Badge>
       ),
@@ -132,7 +132,7 @@ export function GovernanceTab() {
   ];
 
   const coverageCols: Column<GovernanceResponse["coverage"][number]>[] = [
-    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-slate-700">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-[#12151B]">{r.platform}</span>, sortValue: (r) => r.platform },
     { key: "months", header: "Months Covered", align: "right", cell: (r) => fmtNumber(r.months), sortValue: (r) => r.months },
     { key: "sourceRows", header: "Source Rows", align: "right", cell: (r) => fmtNumber(r.sourceRows, { compact: true }), sortValue: (r) => r.sourceRows },
     { key: "distinctCampaigns", header: "Distinct Campaigns", align: "right", cell: (r) => fmtNumber(r.distinctCampaigns), sortValue: (r) => r.distinctCampaigns },
@@ -140,9 +140,9 @@ export function GovernanceTab() {
   ];
 
   const kpiDictCols: Column<GovernanceResponse["kpiDictionary"][number]>[] = [
-    { key: "kpi", header: "KPI", sortable: false, width: "22%", cell: (r) => <span className="font-medium text-slate-700">{r.kpi}</span> },
-    { key: "definition", header: "Definition", sortable: false, cell: (r) => <span className="block max-w-[560px] leading-snug whitespace-normal text-slate-600">{r.definition}</span> },
-    { key: "useCases", header: "Use Cases", sortable: false, cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.useCases}</span> },
+    { key: "kpi", header: "KPI", sortable: false, width: "22%", cell: (r) => <span className="font-medium text-[#12151B]">{r.kpi}</span> },
+    { key: "definition", header: "Definition", sortable: false, cell: (r) => <span className="block max-w-[560px] leading-snug whitespace-normal text-[#5F6168]">{r.definition}</span> },
+    { key: "useCases", header: "Use Cases", sortable: false, cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.useCases}</span> },
   ];
 
   const fxLatest = useMemo(() => {
@@ -179,11 +179,11 @@ export function GovernanceTab() {
               return (
                 <Fragment key={layer.layer}>
                   {i > 0 ? (
-                    <ChevronRight className="mx-auto h-5 w-5 shrink-0 rotate-90 text-slate-300 lg:mx-1 lg:rotate-0" aria-hidden="true" />
+                    <ChevronRight className="mx-auto h-5 w-5 shrink-0 rotate-90 text-[#9A9CA3] lg:mx-1 lg:rotate-0" aria-hidden="true" />
                   ) : null}
                   <div className={cn("flex-1 rounded-lg border p-3", style.card)}>
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-slate-700">{layer.layer}</p>
+                      <p className="text-xs font-semibold text-[#12151B]">{layer.layer}</p>
                       <Badge variant="outline" className={cn("shrink-0 text-[10px] tabular-nums", style.badge)}>
                         {layer.items.length} items
                       </Badge>
@@ -271,10 +271,10 @@ export function GovernanceTab() {
           {fxLatest.length ? (
             <div className="grid grid-cols-2 gap-2 py-1 sm:grid-cols-3 xl:grid-cols-2">
               {fxLatest.map((fx) => (
-                <div key={fx.pair} className="rounded-lg border border-slate-100 bg-slate-50/60 p-2.5">
-                  <p className="font-mono text-[11px] font-semibold text-teal-700">{fx.pair}</p>
-                  <p className="mt-1 text-sm font-semibold text-slate-800 tabular-nums">{fx.rate.toFixed(4)}</p>
-                  <p className="mt-0.5 text-[10px] text-slate-400">as of {fmtDate(fx.date)}</p>
+                <div key={fx.pair} className="rounded-lg border border-[#D2D1D2]/60 bg-[#F3F3F3]/60 p-2.5">
+                  <p className="font-mono text-[11px] font-semibold text-[#814AC8]">{fx.pair}</p>
+                  <p className="mt-1 text-sm font-semibold text-[#12151B] tabular-nums">{fx.rate.toFixed(4)}</p>
+                  <p className="mt-0.5 text-[10px] text-[#74767C]">as of {fmtDate(fx.date)}</p>
                 </div>
               ))}
             </div>
@@ -337,16 +337,16 @@ export function GovernanceTab() {
             {data.useCaseMap.map((uc) => (
               <AccordionItem key={uc.useCase} value={uc.useCase}>
                 <AccordionTrigger className="px-3 hover:no-underline">
-                  <span className="truncate text-left text-sm font-medium text-slate-700">{uc.useCase}</span>
-                  <Badge variant="outline" className="mr-2 shrink-0 border-teal-200 bg-teal-50 text-[10px] text-teal-700 tabular-nums">
+                  <span className="truncate text-left text-sm font-medium text-[#12151B]">{uc.useCase}</span>
+                  <Badge variant="outline" className="mr-2 shrink-0 border-[#D9BBFF] bg-[#F4ECFD] text-[10px] text-[#814AC8] tabular-nums">
                     {uc.tables.length} tables
                   </Badge>
                 </AccordionTrigger>
                 <AccordionContent className="px-3 pb-4">
                   <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
                     {uc.tables.map((t) => (
-                      <div key={t.table} className="flex items-center justify-between gap-2 rounded-md border border-slate-100 bg-slate-50/60 px-2 py-1.5">
-                        <span className="truncate font-mono text-[11px] text-slate-600">{t.table}</span>
+                      <div key={t.table} className="flex items-center justify-between gap-2 rounded-md border border-[#D2D1D2]/60 bg-[#F3F3F3]/60 px-2 py-1.5">
+                        <span className="truncate font-mono text-[11px] text-[#5F6168]">{t.table}</span>
                         <Badge variant="outline" className={cn("shrink-0 px-1 text-[9.5px]", KIND_BADGES[t.kind] ?? KIND_BADGES.Reference)}>
                           {t.kind}
                         </Badge>

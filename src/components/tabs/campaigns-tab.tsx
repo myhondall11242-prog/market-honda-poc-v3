@@ -18,17 +18,17 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const STATUS_STYLES: Record<string, string> = {
-  Approved: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  "In Review": "border-amber-200 bg-amber-50 text-amber-700",
+  Approved: "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]",
+  "In Review": "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]",
 };
 
 function cacCell(funded: number, cac: number) {
-  if (funded <= 0) return <span className="text-slate-400">-</span>;
+  if (funded <= 0) return <span className="text-[#74767C]">-</span>;
   return (
     <span
       className={cn(
         "font-semibold tabular-nums",
-        cac < 500 ? "text-emerald-600" : cac < 1000 ? "text-amber-600" : "text-rose-600"
+        cac < 500 ? "text-[#2E7D5B]" : cac < 1000 ? "text-[#12151B]" : "text-[#B3261E]"
       )}
     >
       {fmtCurrency(cac)}
@@ -41,7 +41,7 @@ function roiCell(roi: number) {
     <span
       className={cn(
         "font-semibold tabular-nums",
-        roi >= 1 ? "text-emerald-600" : roi >= 0 ? "text-amber-600" : "text-rose-600"
+        roi >= 1 ? "text-[#2E7D5B]" : roi >= 0 ? "text-[#12151B]" : "text-[#B3261E]"
       )}
     >
       {fmtX(roi)}
@@ -51,10 +51,10 @@ function roiCell(roi: number) {
 
 function budgetPctCell(r: CampaignsResponse["rows"][number]) {
   const pct = Number.isFinite(r.budgetPct) ? r.budgetPct : 0;
-  const fill = pct > 1 ? "bg-rose-500" : pct >= 0.85 ? "bg-amber-500" : "bg-teal-500";
+  const fill = pct > 1 ? "bg-[#B3261E]" : pct >= 0.85 ? "bg-[#E8C47A]" : "bg-[#814AC8]";
   return (
     <div className="flex items-center justify-end gap-1.5">
-      <div className="h-1.5 w-11 shrink-0 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
+      <div className="h-1.5 w-11 shrink-0 overflow-hidden rounded-full bg-[#F3F3F3]" aria-hidden="true">
         <div className={cn("h-full rounded-full", fill)} style={{ width: `${Math.min(100, Math.max(0, pct * 100))}%` }} />
       </div>
       <span className="tabular-nums">{fmtPct(pct)}</span>
@@ -67,23 +67,23 @@ function ScatterTip({ active, payload }: { active?: boolean; payload?: { payload
   const p = payload[0].payload;
   return (
     <div style={TOOLTIP_STYLE} className="min-w-[180px]">
-      <p className="mb-1 truncate text-[11px] font-semibold text-slate-600">{p.campaignTitle}</p>
+      <p className="mb-1 truncate text-[11px] font-semibold text-[#5F6168]">{p.campaignTitle}</p>
       <div className="space-y-0.5">
         <div className="flex items-center justify-between gap-4">
-          <span className="text-slate-500">Spend</span>
-          <span className="font-semibold text-slate-800 tabular-nums">{fmtCurrency(p.spend, { compact: true })}</span>
+          <span className="text-[#5F6168]">Spend</span>
+          <span className="font-semibold text-[#12151B] tabular-nums">{fmtCurrency(p.spend, { compact: true })}</span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="text-slate-500">Funded accounts</span>
-          <span className="font-semibold text-slate-800 tabular-nums">{fmtNumber(p.fundedAccounts)}</span>
+          <span className="text-[#5F6168]">Funded accounts</span>
+          <span className="font-semibold text-[#12151B] tabular-nums">{fmtNumber(p.fundedAccounts)}</span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="text-slate-500">CAC</span>
-          <span className="font-semibold text-slate-800 tabular-nums">{fmtCurrency(p.cac)}</span>
+          <span className="text-[#5F6168]">CAC</span>
+          <span className="font-semibold text-[#12151B] tabular-nums">{fmtCurrency(p.cac)}</span>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <span className="text-slate-500">ROI</span>
-          <span className={cn("font-semibold tabular-nums", p.roi >= 0 ? "text-emerald-600" : "text-rose-600")}>{fmtX(p.roi)}</span>
+          <span className="text-[#5F6168]">ROI</span>
+          <span className={cn("font-semibold tabular-nums", p.roi >= 0 ? "text-[#2E7D5B]" : "text-[#B3261E]")}>{fmtX(p.roi)}</span>
         </div>
       </div>
     </div>
@@ -112,7 +112,7 @@ export function CampaignsTab() {
   const blendedRoi = safeDiv(totals.contribution - totals.spend, totals.spend);
 
   const channelCols: Column<CampaignsResponse["channelSummary"][number]>[] = [
-    { key: "channel", header: "Channel", cell: (r) => <span className="font-medium text-slate-700">{r.channel}</span>, sortValue: (r) => r.channel },
+    { key: "channel", header: "Channel", cell: (r) => <span className="font-medium text-[#12151B]">{r.channel}</span>, sortValue: (r) => r.channel },
     { key: "campaigns", header: "Campaigns", align: "right", cell: (r) => fmtNumber(r.campaigns), sortValue: (r) => r.campaigns },
     { key: "spend", header: "Spend", align: "right", cell: (r) => fmtCurrency(r.spend, { compact: true }), sortValue: (r) => r.spend },
     { key: "fundedAccounts", header: "Funded", align: "right", cell: (r) => fmtNumber(r.fundedAccounts), sortValue: (r) => r.fundedAccounts },
@@ -125,23 +125,23 @@ export function CampaignsTab() {
       key: "campaignTitle", header: "Campaign", width: "230px",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="max-w-[220px] truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <p className="text-[11px] text-slate-400">{r.campaignKey}</p>
+          <p className="max-w-[220px] truncate font-medium text-[#12151B]">{r.campaignTitle}</p>
+          <p className="text-[11px] text-[#74767C]">{r.campaignKey}</p>
         </div>
       ),
       sortValue: (r) => r.campaignTitle,
     },
-    { key: "channelGroup", header: "Channel", cell: (r) => <span className="text-slate-600">{r.channelGroup}</span>, sortValue: (r) => r.channelGroup },
-    { key: "initiativeType", header: "Initiative", cell: (r) => <span className="text-slate-600">{r.initiativeType}</span>, sortValue: (r) => r.initiativeType },
+    { key: "channelGroup", header: "Channel", cell: (r) => <span className="text-[#5F6168]">{r.channelGroup}</span>, sortValue: (r) => r.channelGroup },
+    { key: "initiativeType", header: "Initiative", cell: (r) => <span className="text-[#5F6168]">{r.initiativeType}</span>, sortValue: (r) => r.initiativeType },
     {
       key: "product", header: "Product",
-      cell: (r) => <span className="block max-w-[150px] truncate text-slate-600" title={r.product}>{r.product}</span>,
+      cell: (r) => <span className="block max-w-[150px] truncate text-[#5F6168]" title={r.product}>{r.product}</span>,
       sortValue: (r) => r.product,
     },
     {
       key: "status", header: "Status",
       cell: (r) => (
-        <Badge variant="outline" className={cn("text-[11px] font-medium", STATUS_STYLES[r.status] ?? "border-slate-200 bg-slate-50 text-slate-600")}>
+        <Badge variant="outline" className={cn("text-[11px] font-medium", STATUS_STYLES[r.status] ?? "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]")}>
           {r.status}
         </Badge>
       ),
@@ -156,7 +156,7 @@ export function CampaignsTab() {
     { key: "submissions", header: "Subs", align: "right", cell: (r) => fmtNumber(r.submissions), sortValue: (r) => r.submissions },
     { key: "leads", header: "Leads", align: "right", cell: (r) => fmtNumber(r.leads), sortValue: (r) => r.leads },
     { key: "applications", header: "Apps", align: "right", cell: (r) => fmtNumber(r.applications), sortValue: (r) => r.applications },
-    { key: "fundedAccounts", header: "Funded", align: "right", cell: (r) => <span className="font-semibold text-slate-700">{fmtNumber(r.fundedAccounts)}</span>, sortValue: (r) => r.fundedAccounts },
+    { key: "fundedAccounts", header: "Funded", align: "right", cell: (r) => <span className="font-semibold text-[#12151B]">{fmtNumber(r.fundedAccounts)}</span>, sortValue: (r) => r.fundedAccounts },
     { key: "cac", header: "CAC", align: "right", cell: (r) => cacCell(r.fundedAccounts, r.cac), sortValue: (r) => r.cac },
     { key: "contribution", header: "Contribution", align: "right", cell: (r) => fmtCurrency(r.contribution, { compact: true }), sortValue: (r) => r.contribution },
     { key: "roi", header: "ROI", align: "right", cell: (r) => roiCell(r.roi), sortValue: (r) => r.roi },
@@ -222,13 +222,13 @@ export function CampaignsTab() {
                 <BarChart data={data.channelSummary} layout="vertical" margin={{ top: 5, right: 56, bottom: 0, left: 0 }}>
                   <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} />
-                  <YAxis type="category" dataKey="channel" width={88} {...AXIS} tick={{ fontSize: 11, fill: "#64748b" }} interval={0} />
+                  <YAxis type="category" dataKey="channel" width={88} {...AXIS} tick={{ fontSize: 11, fill: "#5F6168" }} interval={0} />
                   <Tooltip content={<ChartTooltip valueFormatter={(v) => fmtCurrency(v, { compact: true })} />} cursor={{ fill: "rgba(148,163,184,0.08)" }} />
                   <Bar dataKey="spend" name="Spend" radius={[0, 3, 3, 0]} maxBarSize={18}>
                     {data.channelSummary.map((_, i) => (
                       <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                     ))}
-                    <LabelList dataKey="spend" position="right" fontSize={10} fill="#475569" formatter={(v) => (typeof v === "number" ? fmtCurrency(v, { compact: true }) : String(v))} />
+                    <LabelList dataKey="spend" position="right" fontSize={10} fill="#5F6168" formatter={(v) => (typeof v === "number" ? fmtCurrency(v, { compact: true }) : String(v))} />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -254,7 +254,7 @@ export function CampaignsTab() {
                   <XAxis type="number" dataKey="spend" name="Spend" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} />
                   <YAxis type="number" dataKey="fundedAccounts" name="Funded" tickFormatter={(v: number) => fmtNumber(v, { compact: true })} {...AXIS} width={44} />
                   <ZAxis type="number" dataKey="cac" name="CAC" range={[50, 350]} />
-                  <Tooltip content={<ScatterTip />} cursor={{ stroke: "#cbd5e1", strokeDasharray: "3 3" }} />
+                  <Tooltip content={<ScatterTip />} cursor={{ stroke: "#D2D1D2", strokeDasharray: "3 3" }} />
                   <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={7} />
                   <Scatter name="Positive ROI" data={positiveRoi} fill={GOOD} fillOpacity={0.7} />
                   <Scatter name="Negative ROI" data={negativeRoi} fill={BAD} fillOpacity={0.7} />

@@ -14,12 +14,12 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 function cacCell(funded: number, cac: number) {
-  if (funded <= 0) return <span className="text-slate-400">-</span>;
+  if (funded <= 0) return <span className="text-[#74767C]">-</span>;
   return (
     <span
       className={cn(
         "font-semibold tabular-nums",
-        cac < 500 ? "text-emerald-600" : cac < 1000 ? "text-amber-600" : "text-rose-600"
+        cac < 500 ? "text-[#2E7D5B]" : cac < 1000 ? "text-[#12151B]" : "text-[#B3261E]"
       )}
     >
       {fmtCurrency(cac)}
@@ -31,8 +31,8 @@ function DqStat({ label, value, pct }: { label: string; value: string; pct: numb
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="text-xs text-slate-600">{label}</span>
-        <span className="text-xs font-semibold tabular-nums text-slate-700">{value}</span>
+        <span className="text-xs text-[#5F6168]">{label}</span>
+        <span className="text-xs font-semibold tabular-nums text-[#12151B]">{value}</span>
       </div>
       <Progress value={Math.min(100, Math.max(0, pct))} className="h-1.5" />
     </div>
@@ -56,19 +56,19 @@ export function FunnelTab() {
       key: "campaignTitle", header: "Campaign",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="max-w-[220px] truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <p className="text-[11px] text-slate-400">{r.campaignKey}</p>
+          <p className="max-w-[220px] truncate font-medium text-[#12151B]">{r.campaignTitle}</p>
+          <p className="text-[11px] text-[#74767C]">{r.campaignKey}</p>
         </div>
       ),
       sortValue: (r) => r.campaignTitle,
     },
-    { key: "platform", header: "Platform", cell: (r) => <span className="text-slate-600">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "platform", header: "Platform", cell: (r) => <span className="text-[#5F6168]">{r.platform}</span>, sortValue: (r) => r.platform },
     { key: "submissions", header: "Submissions", align: "right", cell: (r) => fmtNumber(r.submissions), sortValue: (r) => r.submissions },
     { key: "leads", header: "Leads", align: "right", cell: (r) => fmtNumber(r.leads), sortValue: (r) => r.leads },
     { key: "leadRate", header: "Lead %", align: "right", cell: (r) => fmtPct(r.leadRate), sortValue: (r) => r.leadRate },
     { key: "applications", header: "Apps", align: "right", cell: (r) => fmtNumber(r.applications), sortValue: (r) => r.applications },
     { key: "appRate", header: "App %", align: "right", cell: (r) => fmtPct(r.appRate), sortValue: (r) => r.appRate },
-    { key: "funded", header: "Funded", align: "right", cell: (r) => <span className="font-semibold text-slate-700">{fmtNumber(r.funded)}</span>, sortValue: (r) => r.funded },
+    { key: "funded", header: "Funded", align: "right", cell: (r) => <span className="font-semibold text-[#12151B]">{fmtNumber(r.funded)}</span>, sortValue: (r) => r.funded },
     { key: "fundedRate", header: "Funded %", align: "right", cell: (r) => fmtPct(r.fundedRate), sortValue: (r) => r.fundedRate },
     { key: "spend", header: "Spend", align: "right", cell: (r) => fmtCurrency(r.spend, { compact: true }), sortValue: (r) => r.spend },
     { key: "cac", header: "CAC", align: "right", cell: (r) => cacCell(r.funded, r.cac), sortValue: (r) => r.cac },
@@ -103,25 +103,25 @@ export function FunnelTab() {
                 return (
                   <div key={stage.stage}>
                     {i > 0 ? (
-                      <div className="flex items-center gap-1 py-0.5 pl-0.5 text-[10px] text-slate-400">
-                        <ChevronDown className="h-3 w-3 text-slate-300" />
+                      <div className="flex items-center gap-1 py-0.5 pl-0.5 text-[10px] text-[#74767C]">
+                        <ChevronDown className="h-3 w-3 text-[#9A9CA3]" />
                         <span>{fmtPct(stage.rate)} of previous stage</span>
                       </div>
                     ) : null}
                     <div className="mb-1 flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-medium text-slate-600">{stage.stage}</span>
-                      <span className="flex items-center gap-1.5 text-xs tabular-nums text-slate-500">
+                      <span className="text-xs font-medium text-[#5F6168]">{stage.stage}</span>
+                      <span className="flex items-center gap-1.5 text-xs tabular-nums text-[#5F6168]">
                         {fmtNumber(stage.value)}
                         {i > 0 && stage.rate > 0 ? (
-                          <span className="rounded bg-slate-100 px-1 py-0.5 text-[10px] font-semibold text-slate-500">{fmtPct(stage.rate)}</span>
+                          <span className="rounded bg-[#F3F3F3] px-1 py-0.5 text-[10px] font-semibold text-[#5F6168]">{fmtPct(stage.rate)}</span>
                         ) : null}
                       </span>
                     </div>
-                    <div className="h-6 overflow-hidden rounded-md bg-slate-100">
+                    <div className="h-6 overflow-hidden rounded-md bg-[#F3F3F3]">
                       <div
                         role="img"
                         aria-label={`${stage.stage}: ${fmtNumber(stage.value)}${i > 0 ? `, ${fmtPct(stage.rate)} of previous stage` : ""}`}
-                        className="h-full rounded-md bg-gradient-to-r from-teal-600 to-teal-400 transition-all duration-500"
+                        className="h-full rounded-md bg-[#814AC8] transition-all duration-500"
                         style={{ width: `${width}%` }}
                       />
                     </div>
@@ -143,8 +143,8 @@ export function FunnelTab() {
               <DqStat label="Without CRM match" value={fmtNumber(d.withoutCrm)} pct={safeDiv(d.withoutCrm, d.eligible) * 100} />
               <div>
                 <div className="mb-1 flex items-baseline justify-between gap-2">
-                  <span className="text-xs text-slate-600">CRM match rate</span>
-                  <span className={cn("text-xs font-semibold tabular-nums", d.matchRate >= 0.9 ? "text-emerald-600" : "text-amber-600")}>
+                  <span className="text-xs text-[#5F6168]">CRM match rate</span>
+                  <span className={cn("text-xs font-semibold tabular-nums", d.matchRate >= 0.9 ? "text-[#2E7D5B]" : "text-[#12151B]")}>
                     {fmtPct(d.matchRate)}
                   </span>
                 </div>

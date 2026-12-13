@@ -34,8 +34,8 @@ export function ContributionTab() {
       header: "Campaign",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <p className="text-[11px] text-slate-400">{r.campaignKey}</p>
+          <p className="truncate font-medium text-[#12151B]">{r.campaignTitle}</p>
+          <p className="text-[11px] text-[#74767C]">{r.campaignKey}</p>
         </div>
       ),
       sortValue: (r) => r.campaignTitle,
@@ -47,7 +47,7 @@ export function ContributionTab() {
       header: "ROI",
       align: "right",
       cell: (r) => (
-        <span className={cn("font-semibold tabular-nums", r.roi >= 1 ? "text-emerald-600" : r.roi >= 0 ? "text-amber-600" : "text-rose-600")}>
+        <span className={cn("font-semibold tabular-nums", r.roi >= 1 ? "text-[#2E7D5B]" : r.roi >= 0 ? "text-[#12151B]" : "text-[#B3261E]")}>
           {fmtX(r.roi)}
         </span>
       ),
@@ -62,8 +62,8 @@ export function ContributionTab() {
       header: "Product",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-700">{r.product}</p>
-          <p className="text-[11px] text-slate-400">{r.productId}</p>
+          <p className="truncate font-medium text-[#12151B]">{r.product}</p>
+          <p className="text-[11px] text-[#74767C]">{r.productId}</p>
         </div>
       ),
       sortValue: (r) => r.product,
@@ -90,21 +90,21 @@ export function ContributionTab() {
             </CardContent>
           </Card>
         ) : (
-          <Card className="group transition-shadow hover:shadow-md">
+          <Card className="group transition-colors hover:border-[#814AC8] hover:shadow-[0_0_0_1px_#814AC8]">
             <CardContent className="p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-medium tracking-wide text-slate-500 uppercase">Blended ROI</p>
-                  <p className={cn("mt-1.5 truncate text-2xl font-semibold tracking-tight", roi >= 0 ? "text-emerald-600" : "text-rose-600")}>
+                  <p className="truncate text-xs font-medium tracking-wide text-[#5F6168] uppercase">Blended ROI</p>
+                  <p className={cn("mt-1.5 truncate text-2xl font-semibold tracking-tight", roi >= 0 ? "text-[#2E7D5B]" : "text-[#B3261E]")}>
                     {fmtX(k?.roi)}
                   </p>
                 </div>
-                <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", roi >= 0 ? "bg-teal-50 text-teal-600" : "bg-rose-50 text-rose-600")}>
+                <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", roi >= 0 ? "bg-[#F4ECFD] text-[#814AC8]" : "bg-[#FDECEA] text-[#B3261E]")}>
                   <TrendingUp size={18} />
                 </div>
               </div>
               <div className="mt-2 flex items-center gap-1.5">
-                <span className="truncate text-[11px] text-slate-400">{roi >= 0 ? "above break-even" : "below break-even"}</span>
+                <span className="truncate text-[11px] text-[#74767C]">{roi >= 0 ? "above break-even" : "below break-even"}</span>
               </div>
             </CardContent>
           </Card>
@@ -147,34 +147,34 @@ export function ContributionTab() {
             </CardContent>
           </Card>
         ) : (
-          <Card className="transition-shadow hover:shadow-md">
+          <Card className="transition-colors hover:border-[#814AC8] hover:shadow-[0_0_0_1px_#814AC8]">
             <CardContent className="flex h-full flex-col p-4">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">Payback period</p>
-                  <p className="mt-1.5 text-3xl font-semibold tracking-tight text-slate-900">
+                  <p className="text-xs font-medium tracking-wide text-[#5F6168] uppercase">Payback period</p>
+                  <p className="mt-1.5 text-3xl font-semibold tracking-tight text-[#12151B]">
                     {k ? k.paybackMonths.toFixed(1) : "-"}
-                    <span className="ml-1 text-base font-medium text-slate-400">mo</span>
+                    <span className="ml-1 text-base font-medium text-[#74767C]">mo</span>
                   </p>
-                  <p className="mt-1 text-[11px] text-slate-400">months to recover spend</p>
+                  <p className="mt-1 text-[11px] text-[#74767C]">months to recover spend</p>
                 </div>
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-600">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F4ECFD] text-[#814AC8]">
                   <Hourglass size={18} />
                 </div>
               </div>
               <Separator className="my-3" />
               <div className="space-y-1.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Est. 36-mo value</span>
-                  <span className="font-semibold tabular-nums text-slate-800">{fmtCurrency(k?.estimated36m, { compact: true })}</span>
+                  <span className="text-[#5F6168]">Est. 36-mo value</span>
+                  <span className="font-semibold tabular-nums text-[#12151B]">{fmtCurrency(k?.estimated36m, { compact: true })}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Net contribution</span>
-                  <span className="font-medium tabular-nums text-slate-700">{fmtCurrency(k?.netContribution, { compact: true })}</span>
+                  <span className="text-[#5F6168]">Net contribution</span>
+                  <span className="font-medium tabular-nums text-[#12151B]">{fmtCurrency(k?.netContribution, { compact: true })}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Per customer</span>
-                  <span className="font-medium tabular-nums text-slate-700">{fmtCurrency(k?.perCustomer)}</span>
+                  <span className="text-[#5F6168]">Per customer</span>
+                  <span className="font-medium tabular-nums text-[#12151B]">{fmtCurrency(k?.perCustomer)}</span>
                 </div>
               </div>
             </CardContent>
@@ -229,7 +229,7 @@ export function ContributionTab() {
                   <YAxis tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} width={56} />
                   <Tooltip content={<ChartTooltip valueFormatter={(v) => fmtCurrency(v, { compact: true })} labelFormatter={(l) => fmtMonth(String(l))} />} />
                   <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={7} />
-                  <Line dataKey="cumulativeSpend" name="Cumulative spend" stroke="#94a3b8" strokeWidth={2} dot={false} />
+                  <Line dataKey="cumulativeSpend" name="Cumulative spend" stroke="#9A9CA3" strokeWidth={2} dot={false} />
                   <Line dataKey="cumulativeContribution" name="Cumulative contribution" stroke={CHART_COLORS[0]} strokeWidth={2.5} dot={false} />
                   <Line dataKey="estimated36m" name="Est. 36-mo value" stroke={CHART_COLORS[1]} strokeWidth={2} strokeDasharray="5 4" dot={false} />
                 </ComposedChart>
@@ -289,10 +289,10 @@ export function ContributionTab() {
                 <BarChart data={data.byMarket} layout="vertical" margin={{ top: 5, right: 56, bottom: 0, left: 0 }}>
                   <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} />
-                  <YAxis type="category" dataKey="market" width={96} {...AXIS} tick={{ fontSize: 11, fill: "#64748b" }} interval={0} />
+                  <YAxis type="category" dataKey="market" width={96} {...AXIS} tick={{ fontSize: 11, fill: "#5F6168" }} interval={0} />
                   <Tooltip content={<ChartTooltip valueFormatter={(v) => fmtCurrency(v, { compact: true })} />} cursor={{ fill: "rgba(148,163,184,0.08)" }} />
                   <Bar dataKey="contribution" name="Contribution" fill={CHART_COLORS[0]} radius={[0, 3, 3, 0]} maxBarSize={18}>
-                    <LabelList dataKey="contribution" position="right" fontSize={10} fill="#475569" formatter={(v) => (typeof v === "number" ? fmtCurrency(v, { compact: true }) : String(v))} />
+                    <LabelList dataKey="contribution" position="right" fontSize={10} fill="#5F6168" formatter={(v) => (typeof v === "number" ? fmtCurrency(v, { compact: true }) : String(v))} />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>

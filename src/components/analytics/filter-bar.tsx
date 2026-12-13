@@ -27,20 +27,20 @@ export function FilterBar() {
     }
   }, [filters?.dateRange?.min, filters?.dateRange?.max]);
 
-  const selectCls = "h-8 w-full text-xs";
+  const selectCls = "h-8 w-full rounded-md border-[#D2D1D2] bg-[#FFFFFF] text-xs text-[#12151B] focus:border-[#814AC8] focus:ring-[#814AC8]/25";
   const activeCount = [store.campaignKey, store.platform, store.marketId, store.productId, store.segmentId].filter(Boolean).length;
 
   return (
-    <div className="border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur md:px-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-          <SlidersHorizontal className="h-3.5 w-3.5" />
+    <div className="border-b border-[#D2D1D2] bg-[#F3F3F3] px-4 py-2.5 md:px-8">
+      <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-[#5F6168]">
+          <SlidersHorizontal className="h-3.5 w-3.5 text-[#814AC8]" />
           <span className="hidden sm:inline">Filters</span>
         </div>
 
         <div className="w-[164px]">
           <Select value={store.rangePreset} onValueChange={(v) => store.setRange(v as typeof store.rangePreset)}>
-            <SelectTrigger className={selectCls}><CalendarDays className="mr-1 h-3.5 w-3.5 text-slate-400" /><SelectValue /></SelectTrigger>
+            <SelectTrigger className={selectCls}><CalendarDays className="mr-1 h-3.5 w-3.5 text-[#814AC8]" /><SelectValue /></SelectTrigger>
             <SelectContent>
               {Object.entries(RANGE_LABELS).map(([k, v]) => (
                 <SelectItem key={k} value={k} className="text-xs">{v}</SelectItem>
@@ -114,7 +114,7 @@ export function FilterBar() {
         {activeCount > 0 ? (
           <button
             onClick={() => { store.setCampaign(""); store.setPlatform(""); store.setMarket(""); store.setProduct(""); store.setSegment(""); }}
-            className="flex h-8 items-center gap-1 rounded-md border border-slate-200 px-2.5 text-xs font-medium text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+            className="flex h-8 items-center gap-1 rounded-md border border-[#D2D1D2] bg-[#FFFFFF] px-2.5 text-xs font-semibold text-[#814AC8] transition-colors hover:border-[#814AC8] hover:bg-[#F4ECFD]"
           >
             <FilterX className="h-3.5 w-3.5" />
             Clear ({activeCount})
@@ -122,10 +122,10 @@ export function FilterBar() {
         ) : null}
 
         <div className="ml-auto hidden items-center gap-2 md:flex">
-          <Badge variant="outline" className="border-teal-200 bg-teal-50 text-[10px] font-medium text-teal-700">
+          <Badge className="border-0 bg-[#D9BBFF] text-[11px] font-medium text-[#12151B]">
             Unity Catalog · Gold
           </Badge>
-          <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-[10px] font-medium text-emerald-700">
+          <Badge variant="outline" className="border-[#D2D1D2] bg-[#FFFFFF] text-[11px] font-medium text-[#5F6168]">
             Databricks SQL
           </Badge>
         </div>

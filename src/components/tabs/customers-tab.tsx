@@ -33,8 +33,8 @@ export function CustomersTab() {
       header: "Product",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-700">{r.product}</p>
-          <p className="text-[11px] text-slate-400">{r.productId}</p>
+          <p className="truncate font-medium text-[#12151B]">{r.product}</p>
+          <p className="text-[11px] text-[#74767C]">{r.productId}</p>
         </div>
       ),
       sortValue: (r) => r.product,
@@ -49,8 +49,8 @@ export function CustomersTab() {
       header: "Market",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-700">{r.market}</p>
-          <p className="text-[11px] text-slate-400">{r.marketId}</p>
+          <p className="truncate font-medium text-[#12151B]">{r.market}</p>
+          <p className="text-[11px] text-[#74767C]">{r.marketId}</p>
         </div>
       ),
       sortValue: (r) => r.market,
@@ -65,8 +65,8 @@ export function CustomersTab() {
       header: "Campaign",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <p className="text-[11px] text-slate-400">{r.campaignKey}</p>
+          <p className="truncate font-medium text-[#12151B]">{r.campaignTitle}</p>
+          <p className="text-[11px] text-[#74767C]">{r.campaignKey}</p>
         </div>
       ),
       sortValue: (r) => r.campaignTitle,
@@ -78,7 +78,7 @@ export function CustomersTab() {
       header: "Conversion Rate",
       align: "right",
       cell: (r) => (
-        <span className={cn("font-semibold tabular-nums", overallRate > 0 && r.rate >= overallRate ? "text-emerald-600" : "text-rose-600")}>
+        <span className={cn("font-semibold tabular-nums", overallRate > 0 && r.rate >= overallRate ? "text-[#2E7D5B]" : "text-[#B3261E]")}>
           {fmtPct(r.rate)}
         </span>
       ),
@@ -189,8 +189,8 @@ export function CustomersTab() {
       {/* Segment profiles */}
       <div className="space-y-3">
         <div>
-          <h3 className="text-sm font-semibold text-slate-800">Segment profiles</h3>
-          <p className="mt-0.5 text-xs text-slate-500">Attitudinal and behavioral segments served by the portfolio</p>
+          <h3 className="text-sm font-semibold text-[#12151B]">Segment profiles</h3>
+          <p className="mt-0.5 text-xs text-[#5F6168]">Attitudinal and behavioral segments served by the portfolio</p>
         </div>
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -210,26 +210,26 @@ export function CustomersTab() {
             {data.segments.map((s) => {
               const segStats = data.bySegment?.find((b) => b.segmentId === s.segmentId);
               return (
-                <Card key={s.segmentId} className="transition-shadow hover:shadow-md">
+                <Card key={s.segmentId} className="transition-colors hover:border-[#814AC8] hover:shadow-[0_0_0_1px_#814AC8]">
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-800">{s.segment}</p>
-                        <Badge variant="outline" className="mt-1 text-[10.5px] text-slate-500">
+                        <p className="truncate text-sm font-semibold text-[#12151B]">{s.segment}</p>
+                        <Badge variant="outline" className="mt-1 text-[10.5px] text-[#5F6168]">
                           {s.segmentGroup}
                         </Badge>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="text-xl font-semibold tabular-nums text-slate-900">{fmtNumber(s.customers)}</p>
-                        <p className="text-[11px] text-slate-400">customers</p>
+                        <p className="text-xl font-semibold tabular-nums text-[#12151B]">{fmtNumber(s.customers)}</p>
+                        <p className="text-[11px] text-[#74767C]">customers</p>
                       </div>
                     </div>
-                    <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-slate-500">{s.description}</p>
-                    <p className="mt-1.5 text-[11px] italic text-slate-400">{s.theme}</p>
+                    <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-[#5F6168]">{s.description}</p>
+                    <p className="mt-1.5 text-[11px] italic text-[#74767C]">{s.theme}</p>
                     {segStats ? (
-                      <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2 text-[11px]">
-                        <span className="text-slate-500">{fmtPct(segStats.share)} of funded base</span>
-                        <span className="font-medium tabular-nums text-slate-600">{fmtNumber(segStats.customers)} customers</span>
+                      <div className="mt-2.5 flex items-center justify-between border-t border-[#D2D1D2]/60 pt-2 text-[11px]">
+                        <span className="text-[#5F6168]">{fmtPct(segStats.share)} of funded base</span>
+                        <span className="font-medium tabular-nums text-[#5F6168]">{fmtNumber(segStats.customers)} customers</span>
                       </div>
                     ) : null}
                   </CardContent>

@@ -58,6 +58,17 @@ const TABS: TabDef[] = [
 
 const GROUPS = ["Executive", "Marketing Performance", "Customers & Revenue", "Finance & Planning", "Advanced Analytics", "Data Platform"];
 
+function renderStyledTitle(label: string) {
+  const words = label.split(" ");
+  if (words.length < 2) return label;
+  const last = words.pop();
+  return (
+    <>
+      {words.join(" ")} <em className="tj-accent">{last}</em>
+    </>
+  );
+}
+
 export default function Home() {
   const [activeId, setActiveId] = useState("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -74,10 +85,12 @@ export default function Home() {
   );
 
   const navContent = (onNavigate?: () => void) => (
-    <nav className="sidebar-scroll flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Report navigation">
+    <nav className="sidebar-scroll flex-1 space-y-4 overflow-y-auto px-3 py-4" aria-label="Report navigation">
       {GROUPS.map((group) => (
         <div key={group}>
-          <p className="px-2 pb-1.5 text-[10px] font-semibold tracking-[0.12em] text-slate-500 uppercase">{group}</p>
+          <p className="px-3 pb-1.5 text-[11.5px] font-semibold tracking-[0.08em] text-[#5F6168] uppercase">
+            {group}
+          </p>
           <div className="space-y-0.5">
             {TABS.filter((t) => t.group === group).map((tab) => {
               const isActive = tab.id === activeId;
@@ -87,15 +100,20 @@ export default function Home() {
                   onClick={() => { setActiveId(tab.id); onNavigate?.(); }}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "group flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-[13px] font-medium transition-colors",
+                    "group flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-[14px] leading-[1.3] transition-colors",
                     isActive
-                      ? "bg-teal-500/15 text-teal-300"
-                      : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                      ? "bg-[#F4ECFD] font-semibold text-[#814AC8] shadow-[inset_3px_0_0_#814AC8]"
+                      : "font-normal text-[#12151B] hover:bg-[#F3F3F3]"
                   )}
                 >
-                  <tab.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-teal-400" : "text-slate-500 group-hover:text-slate-300")} />
+                  <tab.icon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      isActive ? "text-[#814AC8]" : "text-[#5F6168] group-hover:text-[#12151B]"
+                    )}
+                  />
                   <span className="truncate">{tab.label}</span>
-                  {isActive ? <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 text-teal-500/60" /> : null}
+                  {isActive ? <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#814AC8]/70" /> : null}
                 </button>
               );
             })}
@@ -106,78 +124,87 @@ export default function Home() {
   );
 
   const brand = (
-    <div className="flex items-center gap-2.5 border-b border-white/10 px-4 py-4">
-      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-teal-400 to-cyan-600 text-sm font-bold text-white shadow-lg shadow-teal-500/20">
+    <div className="flex items-center gap-3 border-b border-[#D2D1D2] px-4 py-4">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#12151B] text-xs font-semibold text-[#FFFFFF]">
         mh
       </div>
       <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-white">myhonda Marketing IQ</p>
-        <p className="truncate text-[11px] text-slate-500">Gold Layer Analytics</p>
+        <p className="truncate font-serif text-[15px] font-bold tracking-[0.01em] text-[#12151B]">myhonda</p>
+        <p className="truncate text-[12px] font-medium text-[#814AC8]">Marketing IQ · Gold</p>
       </div>
     </div>
   );
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="flex min-h-screen flex-col bg-slate-50">
+      <div className="flex min-h-screen flex-col bg-[#F3F3F3] text-[#12151B]">
         <div className="flex flex-1">
           {/* Desktop sidebar */}
-          <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col bg-slate-950 lg:flex">
+          <aside className="sticky top-0 hidden h-screen w-[256px] shrink-0 flex-col border-r border-[#D2D1D2] bg-[#FFFFFF] lg:flex">
             {brand}
             {navContent()}
-            <div className="border-t border-white/10 px-4 py-3">
+            <div className="border-t border-[#D2D1D2] px-4 py-3">
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2E7D5B] opacity-55" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#2E7D5B]" />
                 </span>
-                <p className="text-[11px] text-slate-500">Gold publication: fresh</p>
+                <p className="text-[12px] font-medium text-[#12151B]">Gold publication: live</p>
               </div>
-              <p className="mt-1 text-[10px] leading-relaxed text-slate-600">Bronze → Silver (DQX) → gold_business · 43 tables · 10 use cases</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-[#5F6168]">
+                Bronze → Silver (DQX) → gold_business · 43 tables · 10 use cases
+              </p>
             </div>
           </aside>
 
           {/* Main column */}
           <div className="flex min-w-0 flex-1 flex-col">
-            {/* Sticky header + filter bar wrapped together so the filter bar never slides under the header */}
+            {/* Sticky header + filter bar */}
             <div className="sticky top-0 z-40">
-              <header className="border-b border-slate-200 bg-white/95 backdrop-blur">
-              <div className="flex items-center gap-3 px-4 py-3 md:px-6">
-                <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-                  <SheetTrigger asChild>
-                    <button className="rounded-md border border-slate-200 p-2 text-slate-600 lg:hidden" aria-label="Open navigation">
-                      <Menu className="h-4 w-4" />
-                    </button>
-                  </SheetTrigger>
-                  <SheetContent side="left" className="w-[260px] bg-slate-950 p-0 border-r-0">
-                    <SheetTitle className="sr-only">Navigation</SheetTitle>
-                    <div className="flex h-full flex-col">
-                      {brand}
-                      {navContent(() => setMobileNavOpen(false))}
-                    </div>
-                  </SheetContent>
-                </Sheet>
+              <header className="border-b border-[#D2D1D2] bg-[#F3F3F3]">
+                <div className="mx-auto flex max-w-[1320px] items-center gap-3 px-4 py-3 md:px-8">
+                  <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+                    <SheetTrigger asChild>
+                      <button
+                        className="rounded-md border border-[#D2D1D2] bg-[#FFFFFF] p-2 text-[#12151B] hover:border-[#814AC8] lg:hidden"
+                        aria-label="Open navigation"
+                      >
+                        <Menu className="h-4 w-4" />
+                      </button>
+                    </SheetTrigger>
+                    <SheetContent side="left" className="w-[264px] border-r border-[#D2D1D2] bg-[#FFFFFF] p-0">
+                      <SheetTitle className="sr-only">Navigation</SheetTitle>
+                      <div className="flex h-full flex-col">
+                        {brand}
+                        {navContent(() => setMobileNavOpen(false))}
+                      </div>
+                    </SheetContent>
+                  </Sheet>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h1 className="truncate text-base font-semibold tracking-tight text-slate-900 md:text-lg">{active.label}</h1>
-                    <Badge variant="outline" className="hidden shrink-0 border-slate-200 bg-slate-50 text-[10px] font-medium text-slate-500 sm:inline-flex">
-                      {TABS.findIndex((t) => t.id === active.id) + 1} / {TABS.length}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2.5">
+                      <h1 className="truncate text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.01em] text-[#12151B] md:text-[1.75rem]">
+                        {renderStyledTitle(active.label)}
+                      </h1>
+                      <Badge variant="outline" className="hidden shrink-0 border-[#D2D1D2] bg-[#FFFFFF] text-[11px] font-medium text-[#5F6168] sm:inline-flex">
+                        {TABS.findIndex((t) => t.id === active.id) + 1} / {TABS.length}
+                      </Badge>
+                    </div>
+                    <p className="mt-0.5 line-clamp-1 text-[13px] text-[#5F6168] md:line-clamp-2">{active.description}</p>
+                  </div>
+
+                  <div className="hidden shrink-0 items-center gap-2 xl:flex">
+                    <Badge className="border-0 bg-[#D9BBFF] text-[12px] font-medium text-[#12151B]">
+                      Databricks App · Unity Catalog
                     </Badge>
                   </div>
-                  <p className="mt-0.5 line-clamp-1 text-xs text-slate-500 md:line-clamp-2">{active.description}</p>
                 </div>
+              </header>
 
-                <div className="hidden shrink-0 items-center gap-2 xl:flex">
-                  <Badge variant="outline" className="border-teal-200 bg-teal-50 text-[10px] font-medium text-teal-700">Databricks App · Unity Catalog</Badge>
-                </div>
-              </div>
-            </header>
-
-            {active.hasFilters ? <FilterBar /> : null}
+              {active.hasFilters ? <FilterBar /> : null}
             </div>
 
-            <main className="flex-1 px-4 py-5 md:px-6">
+            <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 md:px-8 md:py-7">
               <div key={activeId} className="animate-in fade-in-50 slide-in-from-bottom-1 duration-300">
                 {activeId === "overview" ? <OverviewTab /> : null}
                 {activeId === "campaigns" ? <CampaignsTab /> : null}
@@ -198,13 +225,13 @@ export default function Home() {
             </main>
 
             {/* Footer */}
-            <footer className="mt-auto border-t border-slate-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6">
-              <div className="flex flex-col items-start justify-between gap-2 text-[11px] text-slate-400 sm:flex-row sm:items-center">
+            <footer className="mt-auto border-t border-[#D2D1D2] bg-[#D2D1D2] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8">
+              <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-2 text-[12px] text-[#12151B] sm:flex-row sm:items-center">
                 <p>
-                  myhonda Marketing Intelligence · Gold Layer <span className="font-medium text-slate-500">v2.1.0</span> · gold_business: 43 tables / 10 use cases
+                  myhonda Marketing Intelligence · Gold Layer <span className="font-semibold">v2.1.0</span> · gold_business: 43 tables / 10 use cases
                 </p>
-                <p className="flex items-center gap-1.5">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <p className="flex items-center gap-1.5 text-[#12151B]">
+                  <span className="inline-block h-2 w-2 rounded-full bg-[#2E7D5B]" />
                   Live Databricks SQL Warehouse connection · Unity Catalog gold schema
                 </p>
               </div>

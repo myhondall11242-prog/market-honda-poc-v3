@@ -12,8 +12,8 @@ import { fmtNumber, fmtPct, fmtDelta } from "@/lib/format";
 import { FlaskConical, CheckCircle2, Play, Trophy, TrendingUp, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const CONTROL_COLOR = "#94a3b8";
-const TREATMENT_COLOR = "#0d9488";
+const CONTROL_COLOR = "#9A9CA3";
+const TREATMENT_COLOR = "#814AC8";
 
 export function ExperimentsTab() {
   const { data, isLoading } = useAnalyticsQuery<ExperimentsResponse>("experiments", { withFilters: false });
@@ -68,9 +68,9 @@ export function ExperimentsTab() {
       )}
 
       {/* Methodology footnote */}
-      <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-3">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-        <p className="text-[11px] leading-relaxed text-slate-500">
+      <div className="flex items-start gap-2 rounded-lg border border-[#D2D1D2] bg-[#F3F3F3]/70 px-3.5 py-3">
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#74767C]" />
+        <p className="text-[11px] leading-relaxed text-[#5F6168]">
           Statistical confidence via two-proportion z-test at alpha 0.05. Conversion uplift is not necessarily incremental — see governance tab.
         </p>
       </div>
@@ -86,43 +86,43 @@ function ExperimentCard({ experiment: exp }: { experiment: ExperimentsResponse["
   return (
     <Card
       className={cn(
-        "flex h-full flex-col overflow-hidden transition-shadow hover:shadow-md",
-        isWinner && "border-teal-200 ring-1 ring-teal-300/70"
+        "flex h-full flex-col overflow-hidden transition-colors hover:border-[#814AC8] hover:shadow-[0_0_0_1px_#814AC8]",
+        isWinner && "border-[#D9BBFF] ring-1 ring-[#814AC8]/40"
       )}
     >
       <CardContent className="flex flex-1 flex-col gap-3 p-4">
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
-          <h3 className="min-w-0 text-sm leading-snug font-semibold text-slate-800">{exp.name}</h3>
+          <h3 className="min-w-0 text-sm leading-snug font-semibold text-[#12151B]">{exp.name}</h3>
           {isRunning ? (
-            <Badge variant="outline" className="shrink-0 gap-1.5 border-emerald-200 bg-emerald-50 text-emerald-700">
+            <Badge variant="outline" className="shrink-0 gap-1.5 border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]">
               <span className="relative flex h-2 w-2 shrink-0">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2E7D5B] opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#2E7D5B]" />
               </span>
               Running
             </Badge>
           ) : (
-            <Badge variant="outline" className="shrink-0 border-slate-200 bg-slate-100 text-slate-600">
+            <Badge variant="outline" className="shrink-0 border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]">
               Completed
             </Badge>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" className="border-teal-200 bg-teal-50 text-[10.5px] text-teal-700">
+          <Badge variant="outline" className="border-[#D9BBFF] bg-[#F4ECFD] text-[10.5px] text-[#814AC8]">
             {exp.primaryMetric}
           </Badge>
-          <span className="font-mono text-[10.5px] text-slate-400">{exp.experimentId}</span>
+          <span className="font-mono text-[10.5px] text-[#74767C]">{exp.experimentId}</span>
         </div>
 
         {/* Hypothesis + meta */}
-        <p className="line-clamp-2 text-xs leading-relaxed italic text-slate-500">{exp.hypothesis}</p>
-        <p className="text-[11px] leading-snug text-slate-400">
-          <span className="font-medium text-slate-500">{exp.campaignTitle}</span> · {exp.ownerTeam} · {exp.window}
+        <p className="line-clamp-2 text-xs leading-relaxed italic text-[#5F6168]">{exp.hypothesis}</p>
+        <p className="text-[11px] leading-snug text-[#74767C]">
+          <span className="font-medium text-[#5F6168]">{exp.campaignTitle}</span> · {exp.ownerTeam} · {exp.window}
         </p>
 
         {/* Variant bars */}
-        <div className="mt-auto space-y-2.5 border-t border-slate-100 pt-3">
+        <div className="mt-auto space-y-2.5 border-t border-[#D2D1D2]/60 pt-3">
           {exp.variants.map((v) => (
             <VariantRow key={v.variantId} variant={v} maxRate={maxRate} />
           ))}
@@ -130,9 +130,9 @@ function ExperimentCard({ experiment: exp }: { experiment: ExperimentsResponse["
 
         {/* Winner footer */}
         {isWinner ? (
-          <div className="-mx-4 -mb-4 mt-3 flex items-center gap-2 border-t border-teal-200 bg-teal-50/70 px-4 py-2">
-            <Trophy className="h-3.5 w-3.5 shrink-0 text-teal-600" />
-            <p className="text-[11px] font-semibold text-teal-800">Winner: {exp.bestVariant}</p>
+          <div className="-mx-4 -mb-4 mt-3 flex items-center gap-2 border-t border-[#D9BBFF] bg-[#F4ECFD]/70 px-4 py-2">
+            <Trophy className="h-3.5 w-3.5 shrink-0 text-[#814AC8]" />
+            <p className="text-[11px] font-semibold text-[#814AC8]">Winner: {exp.bestVariant}</p>
           </div>
         ) : null}
       </CardContent>
@@ -148,7 +148,7 @@ function VariantRow({ variant: v, maxRate }: { variant: ExperimentVariantDto; ma
   return (
     <div>
       <div className="flex items-center justify-between gap-2">
-        <span className={cn("text-xs", isControl ? "font-medium text-slate-500" : "font-semibold text-slate-700")}>
+        <span className={cn("text-xs", isControl ? "font-medium text-[#5F6168]" : "font-semibold text-[#12151B]")}>
           {v.variant}
         </span>
         <span className="flex items-center gap-1">
@@ -157,35 +157,35 @@ function VariantRow({ variant: v, maxRate }: { variant: ExperimentVariantDto; ma
               <Badge
                 className={cn(
                   "px-1.5 text-[10.5px] font-semibold tabular-nums",
-                  liftPositive ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"
+                  liftPositive ? "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]" : "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]"
                 )}
                 variant="outline"
               >
                 {fmtDelta(v.liftRel)}
               </Badge>
               {v.significant ? (
-                <Badge className="border-transparent bg-emerald-600 px-1.5 text-[10.5px] font-semibold text-white tabular-nums">
+                <Badge className="border-transparent bg-[#2E7D5B] px-1.5 text-[10.5px] font-semibold text-white tabular-nums">
                   {fmtPct(v.confidence, 1)} conf.
                 </Badge>
               ) : (
-                <Badge variant="outline" className="px-1.5 text-[10.5px] text-slate-500 tabular-nums">
+                <Badge variant="outline" className="px-1.5 text-[10.5px] text-[#5F6168] tabular-nums">
                   {fmtPct(v.confidence, 1)} conf.
                 </Badge>
               )}
             </>
           ) : (
-            <span className="text-[10.5px] font-medium tracking-wide text-slate-400 uppercase">baseline</span>
+            <span className="text-[10.5px] font-medium tracking-wide text-[#74767C] uppercase">baseline</span>
           )}
         </span>
       </div>
-      <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`${v.variant} conversion rate ${fmtPct(v.rate, 2)}`}>
+      <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#F3F3F3]" role="img" aria-label={`${v.variant} conversion rate ${fmtPct(v.rate, 2)}`}>
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{ width: `${width}%`, backgroundColor: isControl ? CONTROL_COLOR : TREATMENT_COLOR }}
         />
       </div>
-      <p className="mt-1 text-[10.5px] text-slate-400 tabular-nums">
-        <span className="font-semibold text-slate-600">{fmtPct(v.rate, 2)}</span>
+      <p className="mt-1 text-[10.5px] text-[#74767C] tabular-nums">
+        <span className="font-semibold text-[#5F6168]">{fmtPct(v.rate, 2)}</span>
         <span className="mx-1.5">·</span>
         {fmtNumber(v.eligible)} eligible
         <span className="mx-1.5">·</span>

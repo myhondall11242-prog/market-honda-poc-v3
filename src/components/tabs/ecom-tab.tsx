@@ -18,17 +18,17 @@ import { cn } from "@/lib/utils";
 
 function orderStatusClass(status: string): string {
   const s = status.toLowerCase();
-  if (s.includes("complet")) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (s.includes("transit")) return "border-cyan-200 bg-cyan-50 text-cyan-700";
-  if (s.includes("refund")) return "border-rose-200 bg-rose-50 text-rose-700";
-  if (s.includes("return") || s.includes("pending")) return "border-amber-200 bg-amber-50 text-amber-700";
-  return "border-slate-200 bg-slate-100 text-slate-600";
+  if (s.includes("complet")) return "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]";
+  if (s.includes("transit")) return "border-[#DCE6FA] bg-[#DCE6FA] text-[#12151B]";
+  if (s.includes("refund")) return "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]";
+  if (s.includes("return") || s.includes("pending")) return "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]";
+  return "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]";
 }
 
 function marginClass(margin: number): string {
-  if (margin >= 0.4) return "text-emerald-600";
-  if (margin >= 0.25) return "text-amber-600";
-  return "text-rose-600";
+  if (margin >= 0.4) return "text-[#2E7D5B]";
+  if (margin >= 0.25) return "text-[#12151B]";
+  return "text-[#B3261E]";
 }
 
 export function EcomTab() {
@@ -48,16 +48,16 @@ export function EcomTab() {
   ];
 
   const catalogCols: Column<EcomResponse["catalog"][number]>[] = [
-    { key: "sku", header: "SKU", cell: (r) => <span className="font-mono text-xs text-slate-500">{r.sku}</span> },
+    { key: "sku", header: "SKU", cell: (r) => <span className="font-mono text-xs text-[#5F6168]">{r.sku}</span> },
     {
       key: "name", header: "Product", cell: (r) => (
         <div className="min-w-0">
-          <p className="max-w-[220px] truncate font-medium text-slate-700">{r.name}</p>
-          <p className="text-[11px] text-slate-400">{r.brand}</p>
+          <p className="max-w-[220px] truncate font-medium text-[#12151B]">{r.name}</p>
+          <p className="text-[11px] text-[#74767C]">{r.brand}</p>
         </div>
       ), sortValue: (r) => r.name,
     },
-    { key: "category", header: "Category", cell: (r) => <span className="text-slate-600">{r.category}</span>, sortValue: (r) => r.category },
+    { key: "category", header: "Category", cell: (r) => <span className="text-[#5F6168]">{r.category}</span>, sortValue: (r) => r.category },
     { key: "listPrice", header: "List Price", align: "right", cell: (r) => fmtCurrency(r.listPrice), sortValue: (r) => r.listPrice },
     { key: "unitCost", header: "Unit Cost", align: "right", cell: (r) => fmtCurrency(r.unitCost), sortValue: (r) => r.unitCost },
     {
@@ -67,7 +67,7 @@ export function EcomTab() {
     },
     {
       key: "active", header: "Active", cell: (r) => (
-        <Badge variant="outline" className={cn("text-[10px]", r.active ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-500")}>
+        <Badge variant="outline" className={cn("text-[10px]", r.active ? "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]" : "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]")}>
           {r.active ? "Active" : "Inactive"}
         </Badge>
       ),
@@ -152,10 +152,10 @@ export function EcomTab() {
                 <BarChart data={data.categoryPrices} layout="vertical" margin={{ top: 5, right: 56, bottom: 0, left: 0 }}>
                   <CartesianGrid stroke={GRID_STROKE} strokeDasharray="3 3" horizontal={false} />
                   <XAxis type="number" tickFormatter={(v: number) => fmtCurrency(v, { compact: true })} {...AXIS} />
-                  <YAxis type="category" dataKey="category" width={88} {...AXIS} tick={{ fontSize: 11, fill: "#64748b" }} interval={0} />
+                  <YAxis type="category" dataKey="category" width={88} {...AXIS} tick={{ fontSize: 11, fill: "#5F6168" }} interval={0} />
                   <Tooltip content={<ChartTooltip valueFormatter={(v) => fmtCurrency(v)} />} cursor={{ fill: "rgba(148,163,184,0.08)" }} />
                   <Bar dataKey="avgPrice" name="Avg list price" fill={CHART_COLORS[0]} radius={[0, 3, 3, 0]} maxBarSize={18}>
-                    <LabelList dataKey="avgMargin" position="right" fontSize={10} fill="#475569" formatter={(v) => (typeof v === "number" ? fmtPct(v) : String(v))} />
+                    <LabelList dataKey="avgMargin" position="right" fontSize={10} fill="#5F6168" formatter={(v) => (typeof v === "number" ? fmtPct(v) : String(v))} />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>

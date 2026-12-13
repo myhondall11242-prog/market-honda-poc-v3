@@ -33,10 +33,10 @@ function fmtDay(iso: string): string {
 /** Small status pill: emerald when positive, amber when warning, slate otherwise. */
 function toneBadge(value: string, positive: string[], warning: string[]) {
   const cls = positive.includes(value)
-    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+    ? "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]"
     : warning.includes(value)
-      ? "border-amber-200 bg-amber-50 text-amber-700"
-      : "text-slate-500";
+      ? "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]"
+      : "text-[#5F6168]";
   return (
     <Badge variant="outline" className={cn("text-[10.5px]", cls)}>
       {value}
@@ -62,7 +62,7 @@ export function DigitalTab() {
       key: "path",
       header: "Landing page",
       cell: (r) => (
-        <span className="block max-w-[170px] truncate font-medium text-slate-700" title={r.path}>
+        <span className="block max-w-[170px] truncate font-medium text-[#12151B]" title={r.path}>
           {r.path}
         </span>
       ),
@@ -75,7 +75,7 @@ export function DigitalTab() {
       header: "Submit rate",
       align: "right",
       cell: (r) => (
-        <span className={cn("font-semibold", webSubmitRate > 0 && r.submitRate >= webSubmitRate ? "text-emerald-600" : "text-slate-600")}>
+        <span className={cn("font-semibold", webSubmitRate > 0 && r.submitRate >= webSubmitRate ? "text-[#2E7D5B]" : "text-[#5F6168]")}>
           {fmtPct(r.submitRate, 2)}
         </span>
       ),
@@ -89,8 +89,8 @@ export function DigitalTab() {
       header: "Campaign",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="truncate font-medium text-slate-700">{r.campaignTitle}</p>
-          <p className="text-[11px] text-slate-400">{r.campaignKey}</p>
+          <p className="truncate font-medium text-[#12151B]">{r.campaignTitle}</p>
+          <p className="text-[11px] text-[#74767C]">{r.campaignKey}</p>
         </div>
       ),
       sortValue: (r) => r.campaignTitle,
@@ -103,14 +103,14 @@ export function DigitalTab() {
       header: "Opt-out",
       align: "right",
       cell: (r) => (
-        <span className={cn("font-medium", r.optOutRate >= 0.005 ? "text-rose-600" : "text-slate-500")}>{fmtPct(r.optOutRate, 2)}</span>
+        <span className={cn("font-medium", r.optOutRate >= 0.005 ? "text-[#B3261E]" : "text-[#5F6168]")}>{fmtPct(r.optOutRate, 2)}</span>
       ),
       sortValue: (r) => r.optOutRate,
     },
   ];
 
   const socialPlatformCols: Column<DigitalResponse["socialPlatform"][number]>[] = [
-    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-slate-700">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "platform", header: "Platform", cell: (r) => <span className="font-medium text-[#12151B]">{r.platform}</span>, sortValue: (r) => r.platform },
     { key: "posts", header: "Posts", align: "right", cell: (r) => fmtNumber(r.posts), sortValue: (r) => r.posts },
     {
       key: "share",
@@ -127,21 +127,21 @@ export function DigitalTab() {
       header: "Post",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="font-medium text-slate-700">{r.postRef}</p>
-          <p className="text-[11px] text-slate-400">{r.theme}</p>
+          <p className="font-medium text-[#12151B]">{r.postRef}</p>
+          <p className="text-[11px] text-[#74767C]">{r.theme}</p>
         </div>
       ),
       sortValue: (r) => r.postRef,
     },
-    { key: "platform", header: "Platform", cell: (r) => <span className="text-slate-600">{r.platform}</span>, sortValue: (r) => r.platform },
+    { key: "platform", header: "Platform", cell: (r) => <span className="text-[#5F6168]">{r.platform}</span>, sortValue: (r) => r.platform },
     { key: "postType", header: "Type", cell: (r) => r.postType, sortValue: (r) => r.postType },
-    { key: "publishDate", header: "Published", cell: (r) => <span className="text-slate-500">{fmtDate(r.publishDate)}</span>, sortValue: (r) => r.publishDate },
+    { key: "publishDate", header: "Published", cell: (r) => <span className="text-[#5F6168]">{fmtDate(r.publishDate)}</span>, sortValue: (r) => r.publishDate },
     { key: "goal", header: "Goal", cell: (r) => r.goal, sortValue: (r) => r.goal },
     {
       key: "campaignTitle",
       header: "Campaign",
       cell: (r) => (
-        <span className="block max-w-[180px] truncate font-medium text-slate-700" title={r.campaignTitle}>
+        <span className="block max-w-[180px] truncate font-medium text-[#12151B]" title={r.campaignTitle}>
           {r.campaignTitle}
         </span>
       ),
@@ -266,29 +266,29 @@ export function DigitalTab() {
                     return (
                       <div key={a.status}>
                         <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                          <span className="text-xs font-medium text-slate-600">{a.status}</span>
-                          <span className="flex items-center gap-1.5 text-xs tabular-nums text-slate-500">
+                          <span className="text-xs font-medium text-[#5F6168]">{a.status}</span>
+                          <span className="flex items-center gap-1.5 text-xs tabular-nums text-[#5F6168]">
                             {fmtNumber(a.sessions)} sessions
-                            <span className="rounded bg-slate-100 px-1 py-0.5 text-[10px] font-semibold text-slate-500">{fmtPct(share, 0)}</span>
+                            <span className="rounded bg-[#F3F3F3] px-1 py-0.5 text-[10px] font-semibold text-[#5F6168]">{fmtPct(share, 0)}</span>
                           </span>
                         </div>
-                        <div className="h-6 overflow-hidden rounded-md bg-slate-100">
+                        <div className="h-6 overflow-hidden rounded-md bg-[#F3F3F3]">
                           <div
                             role="img"
                             aria-label={`${a.status}: ${fmtNumber(a.sessions)} sessions, ${fmtPct(share, 0)} of total`}
                             className={cn(
                               "h-full rounded-md transition-all duration-500",
-                              i === 0 ? "bg-gradient-to-r from-teal-600 to-teal-400" : "bg-slate-400"
+                              i === 0 ? "bg-[#814AC8]" : "bg-[#9A9CA3]"
                             )}
                             style={{ width: `${Math.max(1.5, share * 100)}%` }}
                           />
                         </div>
-                        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#5F6168]">
                           <span>
-                            Engaged rate <span className="font-semibold tabular-nums text-slate-700">{fmtPct(a.engagedRate)}</span>
+                            Engaged rate <span className="font-semibold tabular-nums text-[#12151B]">{fmtPct(a.engagedRate)}</span>
                           </span>
                           <span>
-                            Submit rate <span className="font-semibold tabular-nums text-slate-700">{fmtPct(a.submitRate, 2)}</span>
+                            Submit rate <span className="font-semibold tabular-nums text-[#12151B]">{fmtPct(a.submitRate, 2)}</span>
                           </span>
                         </div>
                       </div>
@@ -313,9 +313,9 @@ export function DigitalTab() {
             <KpiCard label="Opt-out Rate" value={fmtPct(ek?.optOutRate, 2)} icon={MailX} loading={isLoading} accent="slate" />
           </div>
 
-          <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
-            <p className="text-xs leading-relaxed text-amber-800">
+          <div className="flex items-start gap-2 rounded-lg border border-[#FFE8BF] bg-[#FFE8BF] px-3 py-2">
+            <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#12151B]" />
+            <p className="text-xs leading-relaxed text-[#12151B]">
               <span className="font-semibold">Measurement caution:</span> open rates are distorted by privacy features (e.g. Apple Mail Privacy
               Protection auto-fetching images). Treat opens as directional and use click rate as the primary email engagement signal.
             </p>
@@ -332,7 +332,7 @@ export function DigitalTab() {
                     <YAxis yAxisId="right" orientation="right" tickFormatter={(v: number) => fmtNumber(v, { compact: true })} {...AXIS} width={44} />
                     <Tooltip content={<ChartTooltip valueFormatter={(v) => fmtNumber(v)} labelFormatter={(l) => fmtDate(String(l))} />} />
                     <Legend wrapperStyle={{ fontSize: 11, paddingTop: 8 }} iconType="circle" iconSize={7} />
-                    <Bar yAxisId="left" dataKey="sent" name="Sent" fill="#94a3b8" radius={[3, 3, 0, 0]} maxBarSize={14} />
+                    <Bar yAxisId="left" dataKey="sent" name="Sent" fill="#9A9CA3" radius={[3, 3, 0, 0]} maxBarSize={14} />
                     <Line yAxisId="right" dataKey="opens" name="Opens" stroke={CHART_COLORS[0]} strokeWidth={2} dot={false} />
                     <Line yAxisId="right" dataKey="clicks" name="Clicks" stroke={CHART_COLORS[1]} strokeWidth={2} dot={false} />
                   </ComposedChart>

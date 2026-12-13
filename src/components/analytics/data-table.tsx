@@ -73,19 +73,19 @@ export function DataTable<T>({ columns, rows, loading, maxHeight = "max-h-96", i
 
   return (
     <div className={cn("overflow-auto scrollbar-thin", maxHeight)}>
-      <Table className={dense ? "text-xs" : "text-[13px]"}>
-        <TableHeader className="sticky top-0 z-10 bg-white">
-          <TableRow className="hover:bg-transparent">
+      <Table className={dense ? "text-xs" : "text-[13.5px]"}>
+        <TableHeader className="sticky top-0 z-10 bg-[#FFFFFF]">
+          <TableRow className="border-b border-[#D2D1D2] hover:bg-transparent">
             {columns.map((col) => (
               <TableHead
                 key={col.key}
                 style={col.width ? { width: col.width } : undefined}
                 className={cn(
-                  "whitespace-nowrap text-[11px] font-semibold tracking-wide text-slate-500 uppercase",
+                  "whitespace-nowrap text-[12px] font-medium text-[#5F6168]",
                   col.align === "right" && "text-right",
                   col.align === "center" && "text-center",
                   !col.align && "text-left",
-                  col.sortable !== false && "cursor-pointer select-none hover:text-slate-700"
+                  col.sortable !== false && "cursor-pointer select-none hover:text-[#12151B]"
                 )}
                 onClick={col.sortable === false ? undefined : () => toggleSort(col.key)}
               >
@@ -93,9 +93,9 @@ export function DataTable<T>({ columns, rows, loading, maxHeight = "max-h-96", i
                   {col.header}
                   {col.sortable !== false ? (
                     sort?.key === col.key ? (
-                      sort.dir === "desc" ? <ArrowDown className="h-3 w-3 text-teal-600" /> : <ArrowUp className="h-3 w-3 text-teal-600" />
+                      sort.dir === "desc" ? <ArrowDown className="h-3 w-3 text-[#814AC8]" /> : <ArrowUp className="h-3 w-3 text-[#814AC8]" />
                     ) : (
-                      <ArrowUpDown className="h-3 w-3 text-slate-300" />
+                      <ArrowUpDown className="h-3 w-3 text-[#D2D1D2]" />
                     )
                   ) : null}
                 </span>
@@ -107,14 +107,14 @@ export function DataTable<T>({ columns, rows, loading, maxHeight = "max-h-96", i
           {sortedRows.map((row, i) => (
             <TableRow
               key={rowKey(row, i)}
-              className={cn(onRowClick && "cursor-pointer", "hover:bg-slate-50/80")}
+              className={cn(onRowClick && "cursor-pointer", "border-b border-[#D2D1D2]/70 hover:bg-[#F3F3F3]/80")}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
             >
               {columns.map((col) => (
                 <TableCell
                   key={col.key}
                   className={cn(
-                    "whitespace-nowrap py-2.5",
+                    "whitespace-nowrap py-2.5 text-[#12151B]",
                     dense && "py-1.5",
                     col.align === "right" && "text-right tabular-nums",
                     col.align === "center" && "text-center",

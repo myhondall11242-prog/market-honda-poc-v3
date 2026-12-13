@@ -24,28 +24,28 @@ interface ExportListResponse {
 const KIND_ORDER = ["Dimension", "Fact", "Mart", "Bridge", "Reference", "Telemetry", "Audit", "Metadata"];
 
 const KIND_BADGES: Record<string, string> = {
-  Dimension: "border-teal-200 bg-teal-50 text-teal-700",
-  Fact: "border-cyan-200 bg-cyan-50 text-cyan-700",
-  Mart: "border-violet-200 bg-violet-50 text-violet-700",
-  Bridge: "border-amber-200 bg-amber-50 text-amber-700",
-  Audit: "border-rose-200 bg-rose-50 text-rose-700",
-  Telemetry: "border-indigo-200 bg-indigo-50 text-indigo-700",
-  Reference: "border-slate-200 bg-slate-100 text-slate-600",
-  Metadata: "border-slate-200 bg-slate-100 text-slate-600",
+  Dimension: "border-[#D9BBFF] bg-[#F4ECFD] text-[#814AC8]",
+  Fact: "border-[#DCE6FA] bg-[#DCE6FA] text-[#12151B]",
+  Mart: "border-[#D9BBFF] bg-[#F4ECFD] text-[#814AC8]",
+  Bridge: "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]",
+  Audit: "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]",
+  Telemetry: "border-[#D9BBFF] bg-[#F4ECFD] text-[#814AC8]",
+  Reference: "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]",
+  Metadata: "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]",
 };
 
 const TYPE_BADGES: Record<string, string> = {
-  STRING: "border-slate-200 bg-slate-100 text-slate-600",
-  INT: "border-cyan-200 bg-cyan-50 text-cyan-700",
-  LONG: "border-cyan-200 bg-cyan-50 text-cyan-700",
-  DOUBLE: "border-amber-200 bg-amber-50 text-amber-700",
-  DECIMAL: "border-amber-200 bg-amber-50 text-amber-700",
-  DATE: "border-violet-200 bg-violet-50 text-violet-700",
-  TIMESTAMP: "border-violet-200 bg-violet-50 text-violet-700",
-  BOOLEAN: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  VARIANT: "border-indigo-200 bg-indigo-50 text-indigo-700",
-  STRUCT: "border-indigo-200 bg-indigo-50 text-indigo-700",
-  ARRAY: "border-rose-200 bg-rose-50 text-rose-700",
+  STRING: "border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168]",
+  INT: "border-[#DCE6FA] bg-[#DCE6FA] text-[#12151B]",
+  LONG: "border-[#DCE6FA] bg-[#DCE6FA] text-[#12151B]",
+  DOUBLE: "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]",
+  DECIMAL: "border-[#FFE8BF] bg-[#FFE8BF] text-[#12151B]",
+  DATE: "border-[#D9BBFF] bg-[#F4ECFD] text-[#814AC8]",
+  TIMESTAMP: "border-[#D9BBFF] bg-[#F4ECFD] text-[#814AC8]",
+  BOOLEAN: "border-[#2E7D5B]/30 bg-[#E3F1EA] text-[#2E7D5B]",
+  VARIANT: "border-[#D9BBFF] bg-[#F4ECFD] text-[#814AC8]",
+  STRUCT: "border-[#D9BBFF] bg-[#F4ECFD] text-[#814AC8]",
+  ARRAY: "border-[#B3261E]/30 bg-[#FDECEA] text-[#B3261E]",
 };
 
 export function SchemaTab() {
@@ -108,13 +108,13 @@ export function SchemaTab() {
   );
 
   const martCols: Column<SchemaResponse["marts"][number]>[] = [
-    { key: "martTable", header: "Mart table", cell: (r) => <span className="font-mono text-xs font-medium text-teal-700">{r.martTable}</span> },
-    { key: "grainColumns", header: "Grain", cell: (r) => <span className="font-mono text-[11px] text-slate-500">{r.grainColumns}</span> },
+    { key: "martTable", header: "Mart table", cell: (r) => <span className="font-mono text-xs font-medium text-[#814AC8]">{r.martTable}</span> },
+    { key: "grainColumns", header: "Grain", cell: (r) => <span className="font-mono text-[11px] text-[#5F6168]">{r.grainColumns}</span> },
     {
       key: "modelSources", header: "Model sources", cell: (r) => (
         <div className="flex max-w-[320px] flex-wrap gap-1">
           {r.modelSources.split(",").map((s) => (
-            <span key={s} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">{s.trim()}</span>
+            <span key={s} className="rounded bg-[#F3F3F3] px-1.5 py-0.5 font-mono text-[10px] text-[#5F6168]">{s.trim()}</span>
           ))}
         </div>
       ),
@@ -122,7 +122,7 @@ export function SchemaTab() {
     { key: "rowCount", header: "Rows", align: "right", cell: (r) => fmtNumber(r.rowCount), sortValue: (r) => r.rowCount },
     {
       key: "metricNotes", header: "Metric notes", cell: (r) => (
-        <span className="block max-w-[340px] whitespace-normal text-slate-600">{r.metricNotes}</span>
+        <span className="block max-w-[340px] whitespace-normal text-[#5F6168]">{r.metricNotes}</span>
       ),
     },
   ];
@@ -138,19 +138,19 @@ export function SchemaTab() {
       </div>
 
       {/* Live Unity Catalog banner */}
-      <Card className="border-teal-200 bg-gradient-to-r from-teal-50 via-cyan-50 to-white">
+      <Card className="tj-masthead border-[#D2D1D2]">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white shadow-sm">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#814AC8] text-white shadow-sm">
               <Database size={20} />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900">Databricks Unity Catalog Gold Schema</p>
-              <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-slate-600">
+              <p className="text-sm font-semibold text-[#12151B]">Databricks Unity Catalog Gold Schema</p>
+              <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-[#5F6168]">
                 Live metadata and row counts across{" "}
-                <span className="font-semibold text-slate-800 tabular-nums">{exportList ? fmtNumber(exportList.count) : "43"} tables</span>{" "}
+                <span className="font-semibold text-[#12151B] tabular-nums">{exportList ? fmtNumber(exportList.count) : "43"} tables</span>{" "}
                 /{" "}
-                <span className="font-semibold text-slate-800 tabular-nums">
+                <span className="font-semibold text-[#12151B] tabular-nums">
                   {exportList ? fmtNumber(exportList.totalRows) : "-"} rows
                 </span>{" "}
                 queried directly from your configured Databricks SQL Warehouse. Select any table below to inspect columns or export live CSV.
@@ -165,7 +165,7 @@ export function SchemaTab() {
         <CardContent className="space-y-3 p-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
             <div className="relative w-full xl:max-w-sm">
-              <Search className="absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-[#74767C]" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -187,7 +187,7 @@ export function SchemaTab() {
                 </SelectContent>
               </Select>
             </div>
-            <p className="ml-auto shrink-0 text-[11px] text-slate-400 tabular-nums">
+            <p className="ml-auto shrink-0 text-[11px] text-[#74767C] tabular-nums">
               {filtered.length} of {tables.length} tables
             </p>
           </div>
@@ -202,12 +202,12 @@ export function SchemaTab() {
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
                     kind === k
-                      ? "border-teal-600 bg-teal-600 text-white"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
+                      ? "border-[#814AC8] bg-[#814AC8] text-white"
+                      : "border-[#D2D1D2] bg-white text-[#5F6168] hover:border-[#D2D1D2] hover:bg-[#F3F3F3]"
                   )}
                 >
                   {k}
-                  <span className={cn("rounded-full px-1 text-[10px] tabular-nums", kind === k ? "bg-white/20" : "bg-slate-100 text-slate-500")}>
+                  <span className={cn("rounded-full px-1 text-[10px] tabular-nums", kind === k ? "bg-white/20" : "bg-[#F3F3F3] text-[#5F6168]")}>
                     {k === "All" ? tables.length : kindCounts.get(k) ?? 0}
                   </span>
                 </button>
@@ -232,9 +232,9 @@ export function SchemaTab() {
               <div className="max-h-[560px] space-y-3 overflow-y-auto scrollbar-thin pr-1" role="listbox" aria-label="Schema tables">
                 {grouped.map(([groupKind, groupTables]) => (
                   <div key={groupKind}>
-                    <p className="sticky top-0 z-10 bg-white/95 py-1 text-[10px] font-semibold tracking-[0.1em] text-slate-500 uppercase backdrop-blur-sm">
+                    <p className="sticky top-0 z-10 bg-white/95 py-1 text-[10px] font-semibold tracking-[0.1em] text-[#5F6168] uppercase backdrop-blur-sm">
                       {groupKind}
-                      <span className="ml-1.5 rounded bg-slate-100 px-1 py-px text-[9.5px] text-slate-400 tabular-nums">{groupTables.length}</span>
+                      <span className="ml-1.5 rounded bg-[#F3F3F3] px-1 py-px text-[9.5px] text-[#74767C] tabular-nums">{groupTables.length}</span>
                     </p>
                     <div className="mt-1 space-y-0.5">
                       {groupTables.map((t) => (
@@ -247,15 +247,15 @@ export function SchemaTab() {
                           className={cn(
                             "w-full rounded-md border px-2.5 py-2 text-left transition-colors",
                             selectedTable?.tableName === t.tableName
-                              ? "border-teal-300 bg-teal-50"
-                              : "border-transparent hover:border-slate-200 hover:bg-slate-50"
+                              ? "border-[#814AC8] bg-[#F4ECFD]"
+                              : "border-transparent hover:border-[#D2D1D2] hover:bg-[#F3F3F3]"
                           )}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span
                               className={cn(
                                 "truncate font-mono text-xs",
-                                selectedTable?.tableName === t.tableName ? "font-semibold text-teal-800" : "text-slate-700"
+                                selectedTable?.tableName === t.tableName ? "font-semibold text-[#814AC8]" : "text-[#12151B]"
                               )}
                             >
                               {t.tableName}
@@ -268,17 +268,17 @@ export function SchemaTab() {
                                   aria-label={`Download ${t.tableName} live CSV`}
                                   title="Download live CSV"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="rounded p-0.5 text-slate-300 transition-colors hover:bg-teal-50 hover:text-teal-600"
+                                  className="rounded p-0.5 text-[#9A9CA3] transition-colors hover:bg-[#F4ECFD] hover:text-[#814AC8]"
                                 >
                                   <Download className="h-3.5 w-3.5" />
                                 </a>
                               ) : null}
-                              <Badge variant="outline" className="px-1 text-[9.5px] text-slate-500 tabular-nums">
+                              <Badge variant="outline" className="px-1 text-[9.5px] text-[#5F6168] tabular-nums">
                                 {fmtNumber(t.rowCount, { compact: true })}
                               </Badge>
                             </span>
                           </div>
-                          <p className="mt-0.5 truncate text-[10px] text-slate-400">{t.domain}</p>
+                          <p className="mt-0.5 truncate text-[10px] text-[#74767C]">{t.domain}</p>
                         </button>
                       ))}
                     </div>
@@ -316,12 +316,12 @@ export function SchemaTab() {
           <AccordionItem value="mart-catalog" className="border-b-0">
             <AccordionTrigger className="px-5 pb-0 hover:no-underline">
               <div className="text-left">
-                <p className="text-sm font-semibold text-slate-800">Gold mart catalog</p>
-                <p className="mt-0.5 text-xs font-normal text-slate-500">
+                <p className="text-sm font-semibold text-[#12151B]">Gold mart catalog</p>
+                <p className="mt-0.5 text-xs font-normal text-[#5F6168]">
                   Consumption marts with grain, model sources and metric notes
                 </p>
               </div>
-              <Badge variant="outline" className="mr-2 shrink-0 border-violet-200 bg-violet-50 text-violet-700">
+              <Badge variant="outline" className="mr-2 shrink-0 border-[#D9BBFF] bg-[#F4ECFD] text-[#814AC8]">
                 {data?.marts?.length ?? 0} marts
               </Badge>
             </AccordionTrigger>
@@ -354,10 +354,10 @@ function MiniStat({
   loading?: boolean;
 }) {
   const accents: Record<string, string> = {
-    teal: "bg-teal-50 text-teal-600",
-    cyan: "bg-cyan-50 text-cyan-600",
-    amber: "bg-amber-50 text-amber-600",
-    violet: "bg-violet-50 text-violet-600",
+    teal: "bg-[#F4ECFD] text-[#814AC8]",
+    cyan: "bg-[#DCE6FA] text-[#12151B]",
+    amber: "bg-[#FFE8BF] text-[#12151B]",
+    violet: "bg-[#F4ECFD] text-[#814AC8]",
   };
   if (loading) {
     return (
@@ -373,14 +373,14 @@ function MiniStat({
     );
   }
   return (
-    <Card className="transition-shadow hover:shadow-md">
+    <Card className="transition-colors hover:border-[#814AC8] hover:shadow-[0_0_0_1px_#814AC8]">
       <CardContent className="flex items-center gap-3 p-4">
         <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", accents[accent])}>
           <Icon size={18} />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-xl font-semibold tracking-tight text-slate-900 tabular-nums">{value}</p>
-          <p className="truncate text-[11px] text-slate-500">{label}</p>
+          <p className="truncate text-xl font-semibold tracking-tight text-[#12151B] tabular-nums">{value}</p>
+          <p className="truncate text-[11px] text-[#5F6168]">{label}</p>
         </div>
       </CardContent>
     </Card>
@@ -394,30 +394,30 @@ function TableDetail({ table, exportable }: { table: SchemaTableDto; exportable:
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="font-mono text-lg font-semibold break-words text-slate-900">{table.tableName}</h3>
+          <h3 className="font-mono text-lg font-semibold break-words text-[#12151B]">{table.tableName}</h3>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Badge variant="outline" className={cn("text-[11px]", KIND_BADGES[table.tableKind] ?? KIND_BADGES.Metadata)}>
               {table.tableKind}
             </Badge>
-            <Badge variant="outline" className="border-slate-200 bg-white text-[11px] text-slate-600">
+            <Badge variant="outline" className="border-[#D2D1D2] bg-white text-[11px] text-[#5F6168]">
               {table.domain}
             </Badge>
             {materialized ? (
-              <Badge className="border-transparent bg-emerald-600 text-[11px] text-white">Materialized</Badge>
+              <Badge className="border-transparent bg-[#2E7D5B] text-[11px] text-white">Materialized</Badge>
             ) : (
-              <Badge variant="outline" className="border-slate-200 bg-slate-50 text-[11px] text-slate-500">Registered only</Badge>
+              <Badge variant="outline" className="border-[#D2D1D2] bg-[#F3F3F3] text-[11px] text-[#5F6168]">Registered only</Badge>
             )}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Badge variant="outline" className="border-slate-200 bg-slate-50 text-slate-600 tabular-nums">
+          <Badge variant="outline" className="border-[#D2D1D2] bg-[#F3F3F3] text-[#5F6168] tabular-nums">
             {fmtNumber(table.rowCount)} rows
           </Badge>
           {exportable ? (
             <a
               href={`/api/export?table=${table.tableName}`}
               download
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-teal-300 hover:bg-teal-50 hover:text-teal-700"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#D2D1D2] bg-white px-2.5 py-1.5 text-xs font-medium text-[#12151B] transition-colors hover:border-[#814AC8] hover:bg-[#F4ECFD] hover:text-[#814AC8]"
             >
               <Download className="h-3.5 w-3.5" />
               CSV
@@ -427,27 +427,27 @@ function TableDetail({ table, exportable }: { table: SchemaTableDto; exportable:
       </div>
 
       {/* Grain + note */}
-      <div className="grid gap-2.5 rounded-lg border border-slate-100 bg-slate-50/60 p-3 sm:grid-cols-[auto_1fr] sm:gap-4">
+      <div className="grid gap-2.5 rounded-lg border border-[#D2D1D2]/60 bg-[#F3F3F3]/60 p-3 sm:grid-cols-[auto_1fr] sm:gap-4">
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.1em] text-slate-400 uppercase">Grain</p>
-          <p className="mt-0.5 font-mono text-xs text-slate-700">{table.grain && table.grain !== "-" ? table.grain : "n/a (not materialized)"}</p>
+          <p className="text-[10px] font-semibold tracking-[0.1em] text-[#74767C] uppercase">Grain</p>
+          <p className="mt-0.5 font-mono text-xs text-[#12151B]">{table.grain && table.grain !== "-" ? table.grain : "n/a (not materialized)"}</p>
         </div>
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.1em] text-slate-400 uppercase">Note</p>
-          <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{table.note}</p>
+          <p className="text-[10px] font-semibold tracking-[0.1em] text-[#74767C] uppercase">Note</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-[#5F6168]">{table.note}</p>
         </div>
       </div>
 
       {/* Columns */}
       <div>
-        <p className="text-[10px] font-semibold tracking-[0.1em] text-slate-400 uppercase">
-          Columns <span className="ml-1 rounded bg-slate-100 px-1 py-px text-[9.5px] text-slate-500 tabular-nums">{table.columns.length}</span>
+        <p className="text-[10px] font-semibold tracking-[0.1em] text-[#74767C] uppercase">
+          Columns <span className="ml-1 rounded bg-[#F3F3F3] px-1 py-px text-[9.5px] text-[#5F6168] tabular-nums">{table.columns.length}</span>
         </p>
         <div className="mt-2 max-h-[400px] overflow-y-auto scrollbar-thin pr-1">
           <div className="grid gap-1 sm:grid-cols-2">
             {table.columns.map((col) => (
-              <div key={col.name} className="flex items-center justify-between gap-2 rounded-md border border-slate-100 bg-slate-50/50 px-2 py-1">
-                <span className="truncate font-mono text-[11px] text-slate-600">{col.name}</span>
+              <div key={col.name} className="flex items-center justify-between gap-2 rounded-md border border-[#D2D1D2]/60 bg-[#F3F3F3]/50 px-2 py-1">
+                <span className="truncate font-mono text-[11px] text-[#5F6168]">{col.name}</span>
                 <Badge variant="outline" className={cn("shrink-0 px-1 text-[9.5px]", TYPE_BADGES[col.type] ?? TYPE_BADGES.STRING)}>
                   {col.type}
                 </Badge>
