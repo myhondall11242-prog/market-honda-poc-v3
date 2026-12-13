@@ -115,13 +115,17 @@ function ShellContent() {
 
   const navContent = (onNavigate?: () => void) => (
     <nav className="sidebar-scroll flex-1 space-y-4 overflow-y-auto px-3 py-4" aria-label="Report navigation">
-      {GROUPS.map((group) => (
-        <div key={group}>
-          <p className="px-3 pb-1.5 text-[11.5px] font-semibold tracking-[0.08em] text-[#5F6168] uppercase">
-            {group}
-          </p>
-          <div className="space-y-0.5">
-            {TABS.filter((t) => t.group === group).map((tab) => {
+      {GROUPS.map((group) => {
+        const groupTabs = TABS.filter((t) => t.group === group);
+        return (
+          <div key={group}>
+            {groupTabs.length > 1 ? (
+              <p className="px-3 pb-1.5 text-[11.5px] font-semibold tracking-[0.08em] text-[#5F6168] uppercase">
+                {group}
+              </p>
+            ) : null}
+            <div className="space-y-0.5">
+              {groupTabs.map((tab) => {
               const isActive = tab.id === activeId;
               return (
                 <button
@@ -141,14 +145,15 @@ function ShellContent() {
                       isActive ? "text-[#814AC8]" : "text-[#5F6168] group-hover:text-[#12151B]"
                     )}
                   />
-                  <span className="truncate">{tab.label}</span>
-                  {isActive ? <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#814AC8]/70" /> : null}
-                </button>
-              );
-            })}
+              <span className="truncate">{tab.label}</span>
+              {isActive ? <ChevronRight className="ml-auto h-3.5 w-3.5 shrink-0 text-[#814AC8]/70" /> : null}
+              </button>
+            );
+          })}
           </div>
         </div>
-      ))}
+      );
+      })}
     </nav>
   );
 
