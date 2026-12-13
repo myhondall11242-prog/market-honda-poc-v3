@@ -15,7 +15,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { GovernanceResponse } from "@/lib/api-types";
 import { parseFilters } from "@/lib/server/filters";
-import { dateKey, monthKey, round2, groupBy, sumBy } from "@/lib/server/helpers";
+import { dateKey, monthKey, round2, groupBy, sumBy , withErrorHandler } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +37,7 @@ function tableKind(table: string): string {
   return "Reference";
 }
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("governance", async (req: Request) => {
   const f = await parseFilters(req); // filters intentionally ignored for governance
   void f;
 
@@ -357,4 +357,4 @@ export async function GET(req: Request) {
     fxRates,
   };
   return NextResponse.json(res);
-}
+});

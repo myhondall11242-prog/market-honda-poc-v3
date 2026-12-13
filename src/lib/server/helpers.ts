@@ -3,6 +3,27 @@
 // formatting and the two-proportion z-test used by /api/experiments.
 // ============================================================
 
+import { NextResponse } from "next/server";
+
+/** Wrap a Next.js route handler so Databricks/SQL failures return clean JSON 503 responses. */
+export function withErrorHandler<T extends Request>(
+  endpoint: string,
+  handler: (req: T) => Promise<Response>
+): (req: T) => Promise<Response> {
+  return async (req: T) => {
+    try {
+      return await handler(req);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`[api/${endpoint}]`, err);
+      return NextResponse.json(
+        { error: message, endpoint },
+        { status: 503 }
+      );
+    }
+  };
+}
+
 /** Round to `decimals` places; returns 0 for NaN/Infinity. */
 export function round(n: number, decimals = 2): number {
   if (!Number.isFinite(n)) return 0;

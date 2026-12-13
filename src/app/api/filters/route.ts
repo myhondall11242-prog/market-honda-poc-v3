@@ -7,12 +7,12 @@ import { NextResponse } from "next/server";
 import { db, getTableRowCounts } from "@/lib/db";
 import type { FiltersResponse } from "@/lib/api-types";
 import { parseFilters, campaignChannelGroups } from "@/lib/server/filters";
-import { dateKey } from "@/lib/server/helpers";
+import { dateKey , withErrorHandler } from "@/lib/server/helpers";
 import { GOLD_TABLES } from "@/lib/server/gold-tables";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("filters", async (req: Request) => {
   const f = await parseFilters(req); // filters ignored: this endpoint lists all options
   void f;
 
@@ -72,4 +72,4 @@ export async function GET(req: Request) {
     },
   };
   return NextResponse.json(res);
-}
+});

@@ -20,11 +20,12 @@ import {
   groupBy,
   bump,
   sumBy,
+  withErrorHandler,
 } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("targets", async (req: Request) => {
   const f = await parseFilters(req);
 
   // Override candidates: product/market filters apply; the date range is
@@ -186,4 +187,4 @@ export async function GET(req: Request) {
     planVersions,
   };
   return NextResponse.json(res);
-}
+});

@@ -20,11 +20,12 @@ import {
   groupBy,
   bump,
   sumBy,
+  withErrorHandler,
 } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("funnel", async (req: Request) => {
   const f = await parseFilters(req);
 
   const [martRows, paidRows] = await Promise.all([
@@ -136,4 +137,4 @@ export async function GET(req: Request) {
 
   const res: FunnelResponse = { stages, monthly, byCampaign, duplicates };
   return NextResponse.json(res);
-}
+});

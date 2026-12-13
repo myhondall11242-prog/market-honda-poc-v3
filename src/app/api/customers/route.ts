@@ -8,7 +8,8 @@
 // campaignChannelGroups() for the channel rollup.
 // ============================================================
 import { NextResponse } from "next/server";
-import { db, type WhereInput } from "@/lib/db";
+import { db } from "@/lib/db";
+import { executeSql, getDatabricksConfig, qualifyTable, type SqlParamValue } from "@/lib/databricks";
 import type { CustomersResponse } from "@/lib/api-types";
 import {
   parseFilters,
@@ -18,65 +19,108 @@ import {
   relWhere,
   campaignChannelGroups,
 } from "@/lib/server/filters";
-import { monthKey, safeDiv, round2, round4, groupBy, bump, sumBy } from "@/lib/server/helpers";
+import {
+  monthKey,
+  safeDiv,
+  round2,
+  round4,
+  groupBy,
+  bump,
+  sumBy,
+  withErrorHandler,
+} from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("customers", async (req: Request) => {
   const f = await parseFilters(req);
+  const cfg = getDatabricksConfig();
 
   // dim_customer: segment + market filters apply; product filters do
-  // not (customers are not product-scoped).
-  const custWhere: WhereInput = {};
-  if (f.segment) custWhere.segmentId = f.segment;
-  if (f.market) custWhere.marketId = f.market;
+  // not (customers are not product-scoped). Push aggregation to SQL.
+  const custClauses: string[] = [];
+  const custParams: Record<string, SqlParamValue> = {};
+  if (f.segment) {
+    custClauses.push("segment_id = :segmentId");
+    custParams.segmentId = f.segment;
+  }
+  if (f.market) {
+    custClauses.push("market_id = :marketId");
+    custParams.marketId = f.market;
+  }
+  const custWhereSql = custClauses.length ? ` WHERE ${custClauses.join(" AND ")}` : "";
+  const custTbl = qualifyTable("dim_customer", cfg);
 
-  const [nfRows, custRows, segDim, markets, products, funnelRows, paidRows, relRows, groups] =
-    await Promise.all([
-      db.newFundedCustomersMonthly.findMany({
-        where: newFundedWhere(f),
-        select: {
-          acquisitionMonth: true,
-          productId: true,
-          marketId: true,
-          resolvedCampaignKey: true,
-          newFundedCustomers: true,
-        },
-      }),
-      db.customer.findMany({
-        where: custWhere,
-        select: {
-          segmentId: true,
-          segment: true,
-          marketId: true,
-          regionId: true,
-          relationshipTenureMonths: true,
-          digitalBankingFlag: true,
-          emailMarketingPermission: true,
-        },
-      }),
-      db.customerSegment.findMany(),
-      db.market.findMany({ select: { marketId: true, marketDisplayName: true } }),
-      db.product.findMany({ select: { productId: true, productName: true } }),
-      db.submissionFunnelMart.findMany({
-        where: funnelWhere(f),
-        select: {
-          campaignKey: true,
-          campaignName: true,
-          submissionsWithLeads: true,
-          submissionsWithFundedAccounts: true,
-        },
-      }),
-      db.paidMediaDaily.findMany({
-        where: paidMediaWhere(f),
-        select: { spendUsd: true },
-      }),
-      db.relationshipValueMonthly.findMany({
-        where: relWhere(f),
-        select: { productId: true, netRelationshipContributionUsd: true },
-      }),
-      campaignChannelGroups(),
-    ]);
+  const [
+    nfRows,
+    custKpiRows,
+    custSegRows,
+    custMktRows,
+    segDim,
+    markets,
+    products,
+    funnelRows,
+    paidRows,
+    relRows,
+    groups,
+  ] = await Promise.all([
+    db.newFundedCustomersMonthly.findMany({
+      where: newFundedWhere(f),
+      select: {
+        acquisitionMonth: true,
+        productId: true,
+        marketId: true,
+        resolvedCampaignKey: true,
+        newFundedCustomers: true,
+      },
+    }),
+    executeSql<{
+      cust_count: number | bigint;
+      tenure_sum: number | string;
+      digital_count: number | bigint;
+      opt_in_count: number | bigint;
+    }>(
+      `SELECT COUNT(*) AS cust_count,
+              COALESCE(SUM(relationship_tenure_months), 0) AS tenure_sum,
+              COALESCE(SUM(CASE WHEN digital_banking_flag THEN 1 ELSE 0 END), 0) AS digital_count,
+              COALESCE(SUM(CASE WHEN email_marketing_permission THEN 1 ELSE 0 END), 0) AS opt_in_count
+       FROM ${custTbl}${custWhereSql}`,
+      custParams
+    ),
+    executeSql<{ segment_id: string; segment: string; customers: number | bigint }>(
+      `SELECT segment_id, MAX(segment) AS segment, COUNT(*) AS customers
+       FROM ${custTbl}${custWhereSql}
+       GROUP BY segment_id`,
+      custParams
+    ),
+    executeSql<{ market_id: string; region_id: string; customers: number | bigint }>(
+      `SELECT market_id, MAX(region_id) AS region_id, COUNT(*) AS customers
+       FROM ${custTbl}${custWhereSql}
+       GROUP BY market_id`,
+      custParams
+    ),
+    db.customerSegment.findMany(),
+    db.market.findMany({ select: { marketId: true, marketDisplayName: true } }),
+    db.product.findMany({ select: { productId: true, productName: true } }),
+    db.submissionFunnelMart.findMany({
+      where: funnelWhere(f),
+      select: {
+        campaignKey: true,
+        campaignName: true,
+        submissionsWithLeads: true,
+        submissionsWithFundedAccounts: true,
+      },
+    }),
+    db.paidMediaDaily.findMany({
+      where: paidMediaWhere(f),
+      select: { spendUsd: true },
+    }),
+    db.relationshipValueMonthly.findMany({
+      where: relWhere(f),
+      select: { productId: true, netRelationshipContributionUsd: true },
+    }),
+    campaignChannelGroups(),
+  ]);
 
   const segDimMap = new Map(segDim.map((s) => [s.segmentId, s]));
   const marketName = new Map(markets.map((m) => [m.marketId, m.marketDisplayName]));
@@ -88,12 +132,11 @@ export async function GET(req: Request) {
   const funnelLeads = sumBy(funnelRows, (r) => r.submissionsWithLeads);
   const funnelFunded = sumBy(funnelRows, (r) => r.submissionsWithFundedAccounts);
   const paidSpend = sumBy(paidRows, (r) => r.spendUsd);
-  const custCount = custRows.length;
-  const tenureAvg = custCount
-    ? sumBy(custRows, (r) => r.relationshipTenureMonths) / custCount
-    : 0;
-  const digitalCount = custRows.filter((r) => r.digitalBankingFlag).length;
-  const optInCount = custRows.filter((r) => r.emailMarketingPermission).length;
+  const custKpi = custKpiRows[0];
+  const custCount = Number(custKpi?.cust_count ?? 0);
+  const tenureAvg = custCount ? Number(custKpi?.tenure_sum ?? 0) / custCount : 0;
+  const digitalCount = Number(custKpi?.digital_count ?? 0);
+  const optInCount = Number(custKpi?.opt_in_count ?? 0);
 
   const kpis: CustomersResponse["kpis"] = {
     newCustomers,
@@ -113,22 +156,25 @@ export async function GET(req: Request) {
     .sort((a, b) => a.month.localeCompare(b.month));
 
   // ---------- customer base by segment / market ----------
-  const bySegment = Array.from(groupBy(custRows, (r) => r.segmentId).entries())
-    .map(([segmentId, rows]) => ({
-      segmentId,
-      segment: rows[0].segment,
-      segmentGroup: segDimMap.get(segmentId)?.segmentGroup ?? "",
-      customers: rows.length,
-      share: round4(safeDiv(rows.length, custCount)),
-    }))
+  const bySegment = custSegRows
+    .map((r) => {
+      const count = Number(r.customers ?? 0);
+      return {
+        segmentId: String(r.segment_id),
+        segment: String(r.segment ?? r.segment_id),
+        segmentGroup: segDimMap.get(String(r.segment_id))?.segmentGroup ?? "",
+        customers: count,
+        share: round4(safeDiv(count, custCount)),
+      };
+    })
     .sort((a, b) => b.customers - a.customers);
 
-  const byMarket = Array.from(groupBy(custRows, (r) => r.marketId).entries())
-    .map(([marketId, rows]) => ({
-      marketId,
-      market: marketName.get(marketId) ?? marketId,
-      customers: rows.length,
-      region: rows[0].regionId,
+  const byMarket = custMktRows
+    .map((r) => ({
+      marketId: String(r.market_id),
+      market: marketName.get(String(r.market_id)) ?? String(r.market_id),
+      customers: Number(r.customers ?? 0),
+      region: String(r.region_id ?? ""),
     }))
     .sort((a, b) => b.customers - a.customers);
 
@@ -175,7 +221,7 @@ export async function GET(req: Request) {
 
   // ---------- segment registry ----------
   const custBySegId = new Map<string, number>();
-  for (const r of custRows) bump(custBySegId, r.segmentId, 1);
+  for (const r of custSegRows) custBySegId.set(String(r.segment_id), Number(r.customers ?? 0));
   const segments = segDim
     .map((s) => ({
       segmentId: s.segmentId,
@@ -198,4 +244,4 @@ export async function GET(req: Request) {
     segments,
   };
   return NextResponse.json(res);
-}
+});

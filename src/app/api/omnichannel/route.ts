@@ -19,7 +19,7 @@ import {
   relWhere,
   campaignChannelGroups,
 } from "@/lib/server/filters";
-import { monthKey, safeDiv, round2, round4, groupBy, bump, sumBy } from "@/lib/server/helpers";
+import { monthKey, safeDiv, round2, round4, groupBy, bump, sumBy , withErrorHandler } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +50,7 @@ function offlineSum(rows: OfflineRow[], channel: string, metric: string): number
   );
 }
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("omnichannel", async (req: Request) => {
   const f = await parseFilters(req);
 
   const [dmRows, offlineRows, branches, vendors, paidRows, funnelRows, relRows, campaigns, groups] =
@@ -314,4 +314,4 @@ export async function GET(req: Request) {
     channelCompare,
   };
   return NextResponse.json(res);
-}
+});

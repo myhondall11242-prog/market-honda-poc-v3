@@ -17,6 +17,7 @@ import {
   groupBy,
   bump,
   sumBy,
+  withErrorHandler,
 } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ function meanBy<T>(rows: T[], fn: (row: T) => number): number {
   return sumBy(rows, fn) / rows.length;
 }
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("brand", async (req: Request) => {
   const f = await parseFilters(req); // only the campaign filter applies
 
   const [rows, campaigns, markets, channelGroups] = await Promise.all([
@@ -186,4 +187,4 @@ export async function GET(req: Request) {
 
   const res: BrandResponse = { waves, lift, byMarket, byMethod, timeline };
   return NextResponse.json(res);
-}
+});

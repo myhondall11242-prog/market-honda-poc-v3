@@ -5,6 +5,7 @@
 // Registry: GOLD_TABLES (table -> { model, fields: snake->camel }).
 // ============================================================
 import { NextResponse } from "next/server";
+import { withErrorHandler } from "@/lib/server/helpers";
 import { db, getTableRowCounts } from "@/lib/db";
 import { GOLD_TABLES } from "@/lib/server/gold-tables";
 
@@ -44,7 +45,7 @@ function delegateFor(model: string): Delegate | null {
   ] ?? null;
 }
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("export", async (req: Request) => {
   const table = new URL(req.url).searchParams.get("table");
 
   if (!table) {
@@ -90,4 +91,4 @@ export async function GET(req: Request) {
       "Cache-Control": "no-store",
     },
   });
-}
+});

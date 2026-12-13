@@ -21,11 +21,12 @@ import {
   groupBy,
   bump,
   sumBy,
+  withErrorHandler,
 } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("paid-media", async (req: Request) => {
   const f = await parseFilters(req);
 
   // Reach windows: 28-day dedupe windows; campaign filter only (no date filter).
@@ -217,4 +218,4 @@ export async function GET(req: Request) {
 
   const res: PaidMediaResponse = { kpis, platform, daily, format, reach, ads, vendorVsModel };
   return NextResponse.json(res);
-}
+});

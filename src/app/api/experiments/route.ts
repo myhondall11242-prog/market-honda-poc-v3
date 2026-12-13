@@ -10,7 +10,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { ExperimentsResponse, ExperimentVariantDto } from "@/lib/api-types";
 import { parseFilters } from "@/lib/server/filters";
-import { safeDiv, round4, groupBy, twoProportionZ } from "@/lib/server/helpers";
+import { safeDiv, round4, groupBy, twoProportionZ , withErrorHandler } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +35,7 @@ function formatWindow(begin: Date, end: Date): string {
   return `${beginLabel} – ${fullFmt.format(end)}`;
 }
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("experiments", async (req: Request) => {
   const f = await parseFilters(req); // filters intentionally ignored for experiments
 
   const [martRows, dimRows, campaigns] = await Promise.all([
@@ -143,4 +143,4 @@ export async function GET(req: Request) {
 
   const res: ExperimentsResponse = { experiments, summary };
   return NextResponse.json(res);
-}
+});

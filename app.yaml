@@ -10,3 +10,5 @@ env:
     value: "media-poc"
   - name: DATABRICKS_SCHEMA
     value: "gold_business"
+  - name: CACHE_TTL_SECONDS
+    value: "300"

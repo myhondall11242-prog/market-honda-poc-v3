@@ -26,11 +26,12 @@ import {
   groupBy,
   bump,
   sumBy,
+  withErrorHandler,
 } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("campaigns", async (req: Request) => {
   const f = await parseFilters(req);
 
   const campaignWhere: { campaignKey?: string; productId?: string } = {};
@@ -177,4 +178,4 @@ export async function GET(req: Request) {
 
   const res: CampaignsResponse = { rows, scatter, monthly, channelSummary };
   return NextResponse.json(res);
-}
+});

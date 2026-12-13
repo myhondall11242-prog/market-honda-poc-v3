@@ -8,7 +8,7 @@ import { executeSql, getDatabricksConfig, quoteIdent } from "@/lib/databricks";
 import { getTableRowCounts } from "@/lib/db";
 import type { SchemaResponse, SchemaTableDto } from "@/lib/api-types";
 import { parseFilters } from "@/lib/server/filters";
-import { bump } from "@/lib/server/helpers";
+import { bump , withErrorHandler } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -213,7 +213,7 @@ function domainFor(name: string): string {
   return "Catalog Metadata";
 }
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("schema", async (req: Request) => {
   await parseFilters(req); // filters intentionally ignored for the schema explorer
 
   const cfg = getDatabricksConfig();
@@ -281,4 +281,4 @@ export async function GET(req: Request) {
 
   const res: SchemaResponse = { groups, tables, marts, stats };
   return NextResponse.json(res);
-}
+});

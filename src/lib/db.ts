@@ -7,6 +7,7 @@ import {
   quoteIdent,
   type SqlParamValue,
 } from "./databricks";
+import { cached } from "./server/cache";
 import { GOLD_TABLES, type GoldColumnType, type GoldTableDef } from "./server/gold-tables";
 
 export interface DateTimeFilter {
@@ -439,44 +440,51 @@ export async function getTableRowCounts(
   if (tableNames.length === 0) return counts;
 
   const cfg = getDatabricksConfig();
-  const CHUNK_SIZE = 40;
-  const chunks: string[][] = [];
-  for (let i = 0; i < tableNames.length; i += CHUNK_SIZE) {
-    chunks.push(tableNames.slice(i, i + CHUNK_SIZE));
-  }
+  const key = `row-counts:${cfg.catalog}.${cfg.schema}:${tableNames.join(",")}`;
+  return cached(key, async () => {
+    const result = new Map<string, number>();
+    const CHUNK_SIZE = 40;
+    const chunks: string[][] = [];
+    for (let i = 0; i < tableNames.length; i += CHUNK_SIZE) {
+      chunks.push(tableNames.slice(i, i + CHUNK_SIZE));
+    }
 
-  await Promise.all(
-    chunks.map(async (chunk) => {
-      const unionSql = chunk
-        .map(
-          (t) =>
-            `SELECT '${t.replace(/'/g, "''")}' AS table_name, COUNT(*) AS row_count FROM ${qualifyTable(t, cfg)}`
-        )
-        .join("\nUNION ALL\n");
+    await Promise.all(
+      chunks.map(async (chunk) => {
+        const unionSql = chunk
+          .map(
+            (t) =>
+              `SELECT '${t.replace(/'/g, "''")}' AS table_name, COUNT(*) AS row_count FROM ${qualifyTable(t, cfg)}`
+          )
+          .join("\nUNION ALL\n");
 
-      try {
-        const rows = await executeSql<{ table_name: string; row_count: number | bigint | string }>(unionSql);
-        for (const r of rows) {
-          counts.set(String(r.table_name), Number(r.row_count ?? 0));
-        }
-      } catch {
-        // Fallback per-table so a single unmaterialized table never breaks Schema/Filters/Export
-        const settled = await Promise.allSettled(
-          chunk.map(async (t) => {
-            const rows = await executeSql<{ row_count: number | bigint | string }>(
-              `SELECT COUNT(*) AS row_count FROM ${qualifyTable(t, cfg)}`
-            );
-            return [t, Number(rows[0]?.row_count ?? 0)] as const;
-          })
-        );
-        for (const res of settled) {
-          if (res.status === "fulfilled") {
-            counts.set(res.value[0], res.value[1]);
+        try {
+          const rows = await executeSql<{ table_name: string; row_count: number | bigint | string }>(unionSql);
+          for (const r of rows) {
+            result.set(String(r.table_name), Number(r.row_count ?? 0));
+          }
+        } catch {
+          const settled = await Promise.allSettled(
+            chunk.map(async (t) => {
+              const rows = await executeSql<{ row_count: number | bigint | string }>(
+                `SELECT COUNT(*) AS row_count FROM ${qualifyTable(t, cfg)}`
+              );
+              return [t, Number(rows[0]?.row_count ?? 0)] as const;
+            })
+          );
+          for (const res of settled) {
+            if (res.status === "fulfilled") {
+              result.set(res.value[0], res.value[1]);
+            }
+          }
+          if (settled.length > 0 && settled.every((r) => r.status === "rejected")) {
+            const firstRejected = settled.find((r): r is PromiseRejectedResult => r.status === "rejected");
+            if (firstRejected) throw firstRejected.reason;
           }
         }
-      }
-    })
-  );
+      })
+    );
 
-  return counts;
+    return result;
+  });
 }

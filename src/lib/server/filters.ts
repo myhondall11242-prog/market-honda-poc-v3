@@ -5,6 +5,8 @@
 // ============================================================
 
 import { db, type DateTimeFilter, type WhereInput } from "@/lib/db";
+import { executeSql, getDatabricksConfig, qualifyTable } from "@/lib/databricks";
+import { cached } from "./cache";
 import { startOfMonthUTC } from "./helpers";
 
 export interface FilterParams {
@@ -242,37 +244,47 @@ export function channelGroupForPlatform(platform: string): string {
  * otherwise the campaign's dominant paid platform decides.
  */
 export async function campaignChannelGroups(): Promise<Map<string, string>> {
-  const [dmRows, offlineRows, paidRows] = await Promise.all([
-    db.directMailPerformanceMonthly.findMany({ select: { resolvedCampaignKey: true } }),
-    db.offlineActivityMonthly.findMany({ select: { resolvedCampaignKey: true, sourceChannel: true } }),
-    db.paidMediaDaily.findMany({ select: { campaignKey: true, platform: true, spendUsd: true } }),
-  ]);
-  const groups = new Map<string, string>();
-  const spendByPlatform = new Map<string, Map<string, number>>();
-  for (const r of paidRows) {
-    const byPlat = spendByPlatform.get(r.campaignKey) ?? new Map<string, number>();
-    byPlat.set(r.platform, (byPlat.get(r.platform) ?? 0) + r.spendUsd);
-    spendByPlatform.set(r.campaignKey, byPlat);
-  }
-  for (const [key, byPlat] of spendByPlatform) {
-    const top = [...byPlat.entries()].sort((a, b) => b[1] - a[1])[0];
-    if (top) groups.set(key, channelGroupForPlatform(top[0]));
-  }
-  const channelRank: Record<string, number> = {
-    "Direct Mail": 4, "Out-of-Home": 3, "Broadcast": 3, "Radio": 3, "Branch Event": 2, "Referral": 2, "Call Center": 1,
-  };
-  const bestOffline = new Map<string, { channel: string; rank: number }>();
-  for (const r of offlineRows) {
-    if (!r.resolvedCampaignKey) continue;
-    const rank = channelRank[r.sourceChannel] ?? 1;
-    const cur = bestOffline.get(r.resolvedCampaignKey);
-    if (!cur || rank > cur.rank) bestOffline.set(r.resolvedCampaignKey, { channel: r.sourceChannel, rank });
-  }
-  for (const [key, v] of bestOffline) {
-    groups.set(key, v.channel === "Radio" ? "Broadcast" : v.channel === "Billboard" || v.channel === "DOOH" ? "Out-of-Home" : v.channel);
-  }
-  for (const r of dmRows) {
-    if (r.resolvedCampaignKey) groups.set(r.resolvedCampaignKey, "Direct Mail");
-  }
-  return groups;
+  const cfg = getDatabricksConfig();
+  return cached(`channel-groups:${cfg.catalog}.${cfg.schema}`, async () => {
+    const [dmRows, offlineRows, paidRows] = await Promise.all([
+      executeSql<{ resolved_campaign_key: string | null }>(
+        `SELECT DISTINCT resolved_campaign_key FROM ${qualifyTable("mart_direct_mail_performance_monthly", cfg)} WHERE resolved_campaign_key IS NOT NULL`
+      ),
+      executeSql<{ resolved_campaign_key: string | null; source_channel: string }>(
+        `SELECT DISTINCT resolved_campaign_key, source_channel FROM ${qualifyTable("mart_offline_activity_monthly", cfg)} WHERE resolved_campaign_key IS NOT NULL`
+      ),
+      executeSql<{ campaign_key: string; platform: string; spend_usd: number | string }>(
+        `SELECT campaign_key, platform, SUM(spend_usd) AS spend_usd FROM ${qualifyTable("mart_demo_paid_media_daily", cfg)} GROUP BY campaign_key, platform`
+      ),
+    ]);
+
+    const groups = new Map<string, string>();
+    const spendByPlatform = new Map<string, Map<string, number>>();
+    for (const r of paidRows) {
+      const byPlat = spendByPlatform.get(r.campaign_key) ?? new Map<string, number>();
+      byPlat.set(r.platform, (byPlat.get(r.platform) ?? 0) + Number(r.spend_usd ?? 0));
+      spendByPlatform.set(r.campaign_key, byPlat);
+    }
+    for (const [key, byPlat] of spendByPlatform) {
+      const top = [...byPlat.entries()].sort((a, b) => b[1] - a[1])[0];
+      if (top) groups.set(key, channelGroupForPlatform(top[0]));
+    }
+    const channelRank: Record<string, number> = {
+      "Direct Mail": 4, "Out-of-Home": 3, "Broadcast": 3, "Radio": 3, "Branch Event": 2, "Referral": 2, "Call Center": 1,
+    };
+    const bestOffline = new Map<string, { channel: string; rank: number }>();
+    for (const r of offlineRows) {
+      if (!r.resolved_campaign_key) continue;
+      const rank = channelRank[r.source_channel] ?? 1;
+      const cur = bestOffline.get(r.resolved_campaign_key);
+      if (!cur || rank > cur.rank) bestOffline.set(r.resolved_campaign_key, { channel: r.source_channel, rank });
+    }
+    for (const [key, v] of bestOffline) {
+      groups.set(key, v.channel === "Radio" ? "Broadcast" : v.channel === "Billboard" || v.channel === "DOOH" ? "Out-of-Home" : v.channel);
+    }
+    for (const r of dmRows) {
+      if (r.resolved_campaign_key) groups.set(r.resolved_campaign_key, "Direct Mail");
+    }
+    return groups;
+  });
 }

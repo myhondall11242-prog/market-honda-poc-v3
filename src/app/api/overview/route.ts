@@ -35,11 +35,12 @@ import {
   bump,
   sumBy,
   fmtMoney,
+  withErrorHandler,
 } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("overview", async (req: Request) => {
   const f = await parseFilters(req);
 
   const [paidRows, funnelRows, relRows, targetRows, reconRows, coverageRows, dmRows, campaigns] =
@@ -351,4 +352,4 @@ export async function GET(req: Request) {
     insights,
   };
   return NextResponse.json(res);
-}
+});

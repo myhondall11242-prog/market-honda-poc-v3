@@ -9,11 +9,11 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { ContributionResponse } from "@/lib/api-types";
 import { parseFilters, relWhere, paidMediaWhere, newFundedWhere } from "@/lib/server/filters";
-import { monthKey, safeDiv, round2, round4, groupBy, bump, sumBy } from "@/lib/server/helpers";
+import { monthKey, safeDiv, round2, round4, groupBy, bump, sumBy , withErrorHandler } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("contribution", async (req: Request) => {
   const f = await parseFilters(req);
 
   const [relRows, paidRows, nfRows, products, markets] = await Promise.all([
@@ -175,4 +175,4 @@ export async function GET(req: Request) {
     cohort,
   };
   return NextResponse.json(res);
-}
+});

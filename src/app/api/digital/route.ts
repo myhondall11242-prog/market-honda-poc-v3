@@ -11,7 +11,7 @@ import { NextResponse } from "next/server";
 import { db, type WhereInput } from "@/lib/db";
 import type { DigitalResponse } from "@/lib/api-types";
 import { parseFilters, webWhere, emailMartWhere } from "@/lib/server/filters";
-import { dateKey, safeDiv, round2, round4, groupBy, sumBy } from "@/lib/server/helpers";
+import { dateKey, safeDiv, round2, round4, groupBy, sumBy , withErrorHandler } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +37,7 @@ function webMetrics(rows: WebRow[]): { sessions: number; engagedRate: number; su
   };
 }
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("digital", async (req: Request) => {
   const f = await parseFilters(req);
 
   // dim_social_campaign: campaign filter only (no metrics table to
@@ -229,4 +229,4 @@ export async function GET(req: Request) {
     socialCampaigns,
   };
   return NextResponse.json(res);
-}
+});

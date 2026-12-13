@@ -19,11 +19,12 @@ import {
   groupBy,
   bump,
   sumBy,
+  withErrorHandler,
 } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("finance", async (req: Request) => {
   const f = await parseFilters(req);
 
   const [reconRows, vendorRows, paidRows, campaigns] = await Promise.all([
@@ -199,4 +200,4 @@ export async function GET(req: Request) {
     sourceMix,
   };
   return NextResponse.json(res);
-}
+});

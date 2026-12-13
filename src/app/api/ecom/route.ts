@@ -9,7 +9,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import type { EcomResponse } from "@/lib/api-types";
 import { ecomWhere, parseFilters } from "@/lib/server/filters";
-import { monthKey, safeDiv, round2, round4, groupBy, sumBy } from "@/lib/server/helpers";
+import { monthKey, safeDiv, round2, round4, groupBy, sumBy , withErrorHandler } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ function meanBy<T>(rows: T[], fn: (row: T) => number): number {
   return sumBy(rows, fn) / rows.length;
 }
 
-export async function GET(req: Request) {
+export const GET = withErrorHandler("ecom", async (req: Request) => {
   const f = await parseFilters(req); // only date filters apply
 
   const [orderRows, products] = await Promise.all([
@@ -113,4 +113,4 @@ export async function GET(req: Request) {
 
   const res: EcomResponse = { kpis, monthly, statusMix, catalog, categoryPrices };
   return NextResponse.json(res);
-}
+});
