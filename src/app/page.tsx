@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { FilterBar } from "@/components/analytics/filter-bar";
 import {
   LayoutDashboard, Megaphone, MousePointerClick, ListFilter, MonitorSmartphone, RadioTower, Users,
-  TrendingUp, Receipt, Flag, FlaskConical, Award, ShoppingCart, Database, ShieldCheck, Menu, ChevronRight,
+  TrendingUp, Receipt, Flag, FlaskConical, Award, ShoppingCart, Database, ShieldCheck, Menu, ChevronRight, AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
@@ -27,6 +27,23 @@ import { BrandTab } from "@/components/tabs/brand-tab";
 import { EcomTab } from "@/components/tabs/ecom-tab";
 import { SchemaTab } from "@/components/tabs/schema-tab";
 import { GovernanceTab } from "@/components/tabs/governance-tab";
+
+interface HealthResponse {
+  status: "ok" | "error";
+  catalog?: string;
+  schema?: string;
+  tableCount?: number;
+  error?: string;
+}
+
+async function fetchDatabricksHealth(): Promise<HealthResponse> {
+  const res = await fetch("/api");
+  const data = (await res.json().catch(() => ({}))) as HealthResponse;
+  if (!res.ok || data.status === "error") {
+    throw new Error(data.error || `Databricks connection failed (${res.status})`);
+  }
+  return data;
+}
 
 interface TabDef {
   id: string;
@@ -69,20 +86,17 @@ function renderStyledTitle(label: string) {
   );
 }
 
-export default function Home() {
+function ShellContent() {
   const [activeId, setActiveId] = useState("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const active = useMemo(() => TABS.find((t) => t.id === activeId) ?? TABS[0], [activeId]);
 
-  const queryClient = useMemo(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: { refetchOnWindowFocus: false, retry: 1 },
-        },
-      }),
-    []
-  );
+  const health = useQuery<HealthResponse>({
+    queryKey: ["databricks-health"],
+    queryFn: fetchDatabricksHealth,
+    staleTime: 60_000,
+    retry: false,
+  });
 
   const navContent = (onNavigate?: () => void) => (
     <nav className="sidebar-scroll flex-1 space-y-4 overflow-y-auto px-3 py-4" aria-label="Report navigation">
@@ -135,110 +149,163 @@ export default function Home() {
     </div>
   );
 
+  const connectedTarget = health.data
+    ? `${health.data.catalog}.${health.data.schema}`
+    : "media-poc.gold_business";
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <div className="flex min-h-screen flex-col bg-[#F3F3F3] text-[#12151B]">
-        <div className="flex flex-1">
-          {/* Desktop sidebar */}
-          <aside className="sticky top-0 hidden h-screen w-[256px] shrink-0 flex-col border-r border-[#D2D1D2] bg-[#FFFFFF] lg:flex">
-            {brand}
-            {navContent()}
-            <div className="border-t border-[#D2D1D2] px-4 py-3">
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2E7D5B] opacity-55" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#2E7D5B]" />
-                </span>
-                <p className="text-[12px] font-medium text-[#12151B]">Gold publication: live</p>
-              </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#5F6168]">
-                Bronze → Silver (DQX) → gold_business · 43 tables · 10 use cases
+    <div className="flex min-h-screen flex-col bg-[#F3F3F3] text-[#12151B]">
+      <div className="flex flex-1">
+        {/* Desktop sidebar */}
+        <aside className="sticky top-0 hidden h-screen w-[256px] shrink-0 flex-col border-r border-[#D2D1D2] bg-[#FFFFFF] lg:flex">
+          {brand}
+          {navContent()}
+          <div className="border-t border-[#D2D1D2] px-4 py-3">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2 w-2">
+                {health.isError ? (
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#B3261E]" />
+                ) : health.isLoading ? (
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#E8C47A]" />
+                ) : (
+                  <>
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2E7D5B] opacity-55" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-[#2E7D5B]" />
+                  </>
+                )}
+              </span>
+              <p className="truncate text-[12px] font-medium text-[#12151B]">
+                {health.isError
+                  ? "Warehouse disconnected"
+                  : health.isLoading
+                    ? "Connecting to Databricks…"
+                    : `Connected: ${connectedTarget}`}
               </p>
             </div>
-          </aside>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#5F6168]">
+              Bronze → Silver (DQX) → {connectedTarget}
+            </p>
+          </div>
+        </aside>
 
-          {/* Main column */}
-          <div className="flex min-w-0 flex-1 flex-col">
-            {/* Sticky header + filter bar */}
-            <div className="sticky top-0 z-40">
-              <header className="border-b border-[#D2D1D2] bg-[#F3F3F3]">
-                <div className="mx-auto flex max-w-[1320px] items-center gap-3 px-4 py-3 md:px-8">
-                  <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-                    <SheetTrigger asChild>
-                      <button
-                        className="rounded-md border border-[#D2D1D2] bg-[#FFFFFF] p-2 text-[#12151B] hover:border-[#814AC8] lg:hidden"
-                        aria-label="Open navigation"
-                      >
-                        <Menu className="h-4 w-4" />
-                      </button>
-                    </SheetTrigger>
-                    <SheetContent side="left" className="w-[264px] border-r border-[#D2D1D2] bg-[#FFFFFF] p-0">
-                      <SheetTitle className="sr-only">Navigation</SheetTitle>
-                      <div className="flex h-full flex-col">
-                        {brand}
-                        {navContent(() => setMobileNavOpen(false))}
-                      </div>
-                    </SheetContent>
-                  </Sheet>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2.5">
-                      <h1 className="truncate text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.01em] text-[#12151B] md:text-[1.75rem]">
-                        {renderStyledTitle(active.label)}
-                      </h1>
-                      <Badge variant="outline" className="hidden shrink-0 border-[#D2D1D2] bg-[#FFFFFF] text-[11px] font-medium text-[#5F6168] sm:inline-flex">
-                        {TABS.findIndex((t) => t.id === active.id) + 1} / {TABS.length}
-                      </Badge>
+        {/* Main column */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Sticky header + filter bar */}
+          <div className="sticky top-0 z-40">
+            <header className="border-b border-[#D2D1D2] bg-[#F3F3F3]">
+              <div className="mx-auto flex max-w-[1320px] items-center gap-3 px-4 py-3 md:px-8">
+                <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+                  <SheetTrigger asChild>
+                    <button
+                      className="rounded-md border border-[#D2D1D2] bg-[#FFFFFF] p-2 text-[#12151B] hover:border-[#814AC8] lg:hidden"
+                      aria-label="Open navigation"
+                    >
+                      <Menu className="h-4 w-4" />
+                    </button>
+                  </SheetTrigger>
+                  <SheetContent side="left" className="w-[264px] border-r border-[#D2D1D2] bg-[#FFFFFF] p-0">
+                    <SheetTitle className="sr-only">Navigation</SheetTitle>
+                    <div className="flex h-full flex-col">
+                      {brand}
+                      {navContent(() => setMobileNavOpen(false))}
                     </div>
-                    <p className="mt-0.5 line-clamp-1 text-[13px] text-[#5F6168] md:line-clamp-2">{active.description}</p>
-                  </div>
+                  </SheetContent>
+                </Sheet>
 
-                  <div className="hidden shrink-0 items-center gap-2 xl:flex">
-                    <Badge className="border-0 bg-[#D9BBFF] text-[12px] font-medium text-[#12151B]">
-                      Databricks App · Unity Catalog
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2.5">
+                    <h1 className="truncate text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.01em] text-[#12151B] md:text-[1.75rem]">
+                      {renderStyledTitle(active.label)}
+                    </h1>
+                    <Badge variant="outline" className="hidden shrink-0 border-[#D2D1D2] bg-[#FFFFFF] text-[11px] font-medium text-[#5F6168] sm:inline-flex">
+                      {TABS.findIndex((t) => t.id === active.id) + 1} / {TABS.length}
                     </Badge>
                   </div>
+                  <p className="mt-0.5 line-clamp-1 text-[13px] text-[#5F6168] md:line-clamp-2">{active.description}</p>
                 </div>
-              </header>
 
-              {active.hasFilters ? <FilterBar /> : null}
-            </div>
-
-            <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 md:px-8 md:py-7">
-              <div key={activeId} className="animate-in fade-in-50 slide-in-from-bottom-1 duration-300">
-                {activeId === "overview" ? <OverviewTab /> : null}
-                {activeId === "campaigns" ? <CampaignsTab /> : null}
-                {activeId === "paid-media" ? <PaidMediaTab /> : null}
-                {activeId === "funnel" ? <FunnelTab /> : null}
-                {activeId === "digital" ? <DigitalTab /> : null}
-                {activeId === "omnichannel" ? <OmnichannelTab /> : null}
-                {activeId === "customers" ? <CustomersTab /> : null}
-                {activeId === "contribution" ? <ContributionTab /> : null}
-                {activeId === "finance" ? <FinanceTab /> : null}
-                {activeId === "targets" ? <TargetsTab /> : null}
-                {activeId === "experiments" ? <ExperimentsTab /> : null}
-                {activeId === "brand" ? <BrandTab /> : null}
-                {activeId === "ecom" ? <EcomTab /> : null}
-                {activeId === "schema" ? <SchemaTab /> : null}
-                {activeId === "governance" ? <GovernanceTab /> : null}
+                <div className="hidden shrink-0 items-center gap-2 xl:flex">
+                  <Badge
+                    className={cn(
+                      "border-0 text-[12px] font-medium",
+                      health.isError
+                        ? "bg-[#FDECEA] text-[#B3261E]"
+                        : "bg-[#D9BBFF] text-[#12151B]"
+                    )}
+                  >
+                    {health.isError ? "Databricks SQL: Disconnected" : `Databricks SQL · ${connectedTarget}`}
+                  </Badge>
+                </div>
               </div>
-            </main>
+            </header>
 
-            {/* Footer */}
-            <footer className="mt-auto border-t border-[#D2D1D2] bg-[#D2D1D2] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8">
-              <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-2 text-[12px] text-[#12151B] sm:flex-row sm:items-center">
-                <p>
-                  myhonda Marketing Intelligence · Gold Layer <span className="font-semibold">v2.1.0</span> · gold_business: 43 tables / 10 use cases
-                </p>
-                <p className="flex items-center gap-1.5 text-[#12151B]">
-                  <span className="inline-block h-2 w-2 rounded-full bg-[#2E7D5B]" />
-                  Live Databricks SQL Warehouse connection · Unity Catalog gold schema
-                </p>
-              </div>
-            </footer>
+            {active.hasFilters ? <FilterBar /> : null}
           </div>
+
+          <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 md:px-8 md:py-7">
+            {health.isError ? (
+              <div className="mb-5 flex items-start gap-3 rounded-[10px] border border-[#B3261E]/30 bg-[#FDECEA] px-4 py-3 text-sm text-[#B3261E]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-semibold">Unable to connect to Databricks SQL Warehouse</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[#12151B]">
+                    {health.error instanceof Error ? health.error.message : "Check DATABRICKS_HOST, DATABRICKS_WAREHOUSE_ID, and credentials."}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
+            <div key={activeId} className="animate-in fade-in-50 slide-in-from-bottom-1 duration-300">
+              {activeId === "overview" ? <OverviewTab /> : null}
+              {activeId === "campaigns" ? <CampaignsTab /> : null}
+              {activeId === "paid-media" ? <PaidMediaTab /> : null}
+              {activeId === "funnel" ? <FunnelTab /> : null}
+              {activeId === "digital" ? <DigitalTab /> : null}
+              {activeId === "omnichannel" ? <OmnichannelTab /> : null}
+              {activeId === "customers" ? <CustomersTab /> : null}
+              {activeId === "contribution" ? <ContributionTab /> : null}
+              {activeId === "finance" ? <FinanceTab /> : null}
+              {activeId === "targets" ? <TargetsTab /> : null}
+              {activeId === "experiments" ? <ExperimentsTab /> : null}
+              {activeId === "brand" ? <BrandTab /> : null}
+              {activeId === "ecom" ? <EcomTab /> : null}
+              {activeId === "schema" ? <SchemaTab /> : null}
+              {activeId === "governance" ? <GovernanceTab /> : null}
+            </div>
+          </main>
+
+          {/* Footer */}
+          <footer className="mt-auto border-t border-[#D2D1D2] bg-[#D2D1D2] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8">
+            <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-2 text-[12px] text-[#12151B] sm:flex-row sm:items-center">
+              <p>
+                myhonda Marketing Intelligence · Gold Layer <span className="font-semibold">v2.1.0</span> · {connectedTarget}
+              </p>
+              <p className="flex items-center gap-1.5 text-[#12151B]">
+                <span className={cn("inline-block h-2 w-2 rounded-full", health.isError ? "bg-[#B3261E]" : "bg-[#2E7D5B]")} />
+                {health.isError ? "Databricks SQL Warehouse offline" : `Live Databricks SQL Warehouse · ${connectedTarget}`}
+              </p>
+            </div>
+          </footer>
         </div>
       </div>
+    </div>
+  );
+}
+
+export default function Home() {
+  const queryClient = useMemo(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { refetchOnWindowFocus: false, retry: 1 },
+        },
+      }),
+    []
+  );
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ShellContent />
     </QueryClientProvider>
   );
 }

@@ -13,6 +13,7 @@ export interface DatabricksConfig {
   token?: string;
   clientId?: string;
   clientSecret?: string;
+  azureTenantId?: string;
 }
 
 export function getDatabricksConfig(): DatabricksConfig {
@@ -23,14 +24,17 @@ export function getDatabricksConfig(): DatabricksConfig {
   const explicitPath = (process.env.DATABRICKS_HTTP_PATH ?? "").trim();
   const httpPath = explicitPath || (warehouseId ? `/sql/1.0/warehouses/${warehouseId}` : "");
 
-  const catalog = (process.env.DATABRICKS_CATALOG ?? "media-poc").trim() || "media-poc";
-  const schema = (process.env.DATABRICKS_SCHEMA ?? "gold_business").trim() || "gold_business";
+  const catalog =
+    (process.env.DATABRICKS_CATALOG ?? process.env.CATALOG ?? "media-poc").trim() || "media-poc";
+  const schema =
+    (process.env.DATABRICKS_SCHEMA ?? process.env.SCHEMA ?? "gold_business").trim() || "gold_business";
 
   const token = (process.env.DATABRICKS_TOKEN ?? "").trim() || undefined;
   const clientId = (process.env.DATABRICKS_CLIENT_ID ?? "").trim() || undefined;
   const clientSecret = (process.env.DATABRICKS_CLIENT_SECRET ?? "").trim() || undefined;
+  const azureTenantId = (process.env.DATABRICKS_AZURE_TENANT_ID ?? "").trim() || undefined;
 
-  return { host, httpPath, catalog, schema, token, clientId, clientSecret };
+  return { host, httpPath, catalog, schema, token, clientId, clientSecret, azureTenantId };
 }
 
 /** Backtick-quote a Unity Catalog identifier (handles hyphens like `media-poc`). */
@@ -58,18 +62,31 @@ const state: DatabricksState =
   globalForDatabricks.__databricksState ?? (globalForDatabricks.__databricksState = {});
 
 function configSignature(cfg: DatabricksConfig): string {
-  return [cfg.host, cfg.httpPath, cfg.catalog, cfg.schema, cfg.clientId ?? "", cfg.token ? "tok" : "oauth"].join("|");
+  return [
+    cfg.host,
+    cfg.httpPath,
+    cfg.catalog,
+    cfg.schema,
+    cfg.clientId ?? "",
+    cfg.azureTenantId ?? "",
+    cfg.token ? "tok" : "oauth",
+  ].join("|");
+}
+
+function isAzureHost(host: string): boolean {
+  const lower = host.toLowerCase();
+  return lower.endsWith(".azuredatabricks.net") || lower.endsWith(".databricks.azure.cn");
 }
 
 async function openFreshConnection(cfg: DatabricksConfig): Promise<{ client: IDBSQLClient; session: IDBSQLSession }> {
   if (!cfg.host) {
     throw new Error(
-      "Missing DATABRICKS_HOST (or DATABRICKS_SERVER_HOSTNAME). Configure Databricks workspace host."
+      "Missing DATABRICKS_HOST (or DATABRICKS_SERVER_HOSTNAME). Configure your Databricks workspace host in .env or Databricks Apps."
     );
   }
   if (!cfg.httpPath) {
     throw new Error(
-      "Missing DATABRICKS_WAREHOUSE_ID or DATABRICKS_HTTP_PATH. Attach a sql-warehouse resource in app.yaml or set DATABRICKS_HTTP_PATH."
+      "Missing DATABRICKS_WAREHOUSE_ID or DATABRICKS_HTTP_PATH. Attach a sql-warehouse resource in app.yaml or set DATABRICKS_WAREHOUSE_ID in .env."
     );
   }
 
@@ -85,8 +102,14 @@ async function openFreshConnection(cfg: DatabricksConfig): Promise<{ client: IDB
           authType: "databricks-oauth" as const,
           oauthClientId: cfg.clientId,
           oauthClientSecret: cfg.clientSecret,
+          ...(isAzureHost(cfg.host) && !cfg.azureTenantId ? { useDatabricksOAuthInAzure: true } : {}),
+          ...(cfg.azureTenantId ? { azureTenantId: cfg.azureTenantId } : {}),
         }
-      : { authType: "databricks-oauth" as const };
+      : {
+          authType: "databricks-oauth" as const,
+          ...(isAzureHost(cfg.host) && !cfg.azureTenantId ? { useDatabricksOAuthInAzure: true } : {}),
+          ...(cfg.azureTenantId ? { azureTenantId: cfg.azureTenantId } : {}),
+        };
 
   await client.connect({
     host: cfg.host,
@@ -115,7 +138,6 @@ async function getSession(): Promise<{ client: IDBSQLClient; session: IDBSQLSess
     return state.connecting;
   }
 
-  // Close stale connection if config changed
   await resetConnection();
 
   state.configKey = sig;
@@ -138,7 +160,7 @@ async function getSession(): Promise<{ client: IDBSQLClient; session: IDBSQLSess
 
 export async function resetConnection(failedSession?: IDBSQLSession): Promise<void> {
   if (failedSession && state.session && state.session !== failedSession) {
-    return; // Another caller already rotated the session
+    return;
   }
   const prevSession = state.session;
   const prevClient = state.client;

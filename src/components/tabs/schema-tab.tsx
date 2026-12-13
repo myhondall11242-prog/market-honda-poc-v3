@@ -148,7 +148,7 @@ export function SchemaTab() {
               <p className="text-sm font-semibold text-[#12151B]">Databricks Unity Catalog Gold Schema</p>
               <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-[#5F6168]">
                 Live metadata and row counts across{" "}
-                <span className="font-semibold text-[#12151B] tabular-nums">{exportList ? fmtNumber(exportList.count) : "43"} tables</span>{" "}
+                <span className="font-semibold text-[#12151B] tabular-nums">{exportList ? fmtNumber(exportList.count) : "-"} tables</span>{" "}
                 /{" "}
                 <span className="font-semibold text-[#12151B] tabular-nums">
                   {exportList ? fmtNumber(exportList.totalRows) : "-"} rows

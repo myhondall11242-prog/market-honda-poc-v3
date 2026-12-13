@@ -61,8 +61,8 @@ export async function GET(req: Request) {
     products,
     segments,
     dateRange: {
-      min: dateAgg._min.reportDate ? dateKey(dateAgg._min.reportDate) : "2024-01-01",
-      max: dateAgg._max.reportDate ? dateKey(dateAgg._max.reportDate) : "2025-06-30",
+      min: dateAgg._min.reportDate ? dateKey(dateAgg._min.reportDate) : "",
+      max: dateAgg._max.reportDate ? dateKey(dateAgg._max.reportDate) : "",
     },
     totals: {
       campaigns: campaigns.length,

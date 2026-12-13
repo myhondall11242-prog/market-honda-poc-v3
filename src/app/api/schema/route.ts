@@ -1,22 +1,16 @@
 // ============================================================
-// GET /api/schema — Databricks Unity Catalog gold schema explorer:
-// Queries live information_schema.columns (with fallback to the
-// local schema registry CSV in data/) + live row counts.
+// GET /api/schema — Live Databricks Unity Catalog schema explorer:
+// Queries <catalog>.information_schema.columns and live table
+// row counts directly from the connected SQL Warehouse.
 // ============================================================
 import { NextResponse } from "next/server";
-import fs from "node:fs";
-import path from "node:path";
 import { executeSql, getDatabricksConfig, quoteIdent } from "@/lib/databricks";
 import { getTableRowCounts } from "@/lib/db";
 import type { SchemaResponse, SchemaTableDto } from "@/lib/api-types";
 import { parseFilters } from "@/lib/server/filters";
-import { groupBy, bump } from "@/lib/server/helpers";
-import { GOLD_TABLES } from "@/lib/server/gold-tables";
+import { bump } from "@/lib/server/helpers";
 
 export const dynamic = "force-dynamic";
-
-const GOLD_BUSINESS_CSV = path.join(process.cwd(), "data", "gold-business-schema.csv");
-const GOLD_CSV = path.join(process.cwd(), "data", "gold-schema.csv");
 
 /** Dimension tables whose primary job is campaign resolution. */
 const RESOLUTION_DIMS = new Set([
@@ -148,7 +142,7 @@ const MART_META: Record<string, { modelSources: string; metricNotes: string }> =
   },
 };
 
-interface CsvColumn {
+interface ColumnMeta {
   column_name: string;
   data_type: string;
   ordinal_position: number;
@@ -168,7 +162,7 @@ function normalizeSqlType(raw: string): string {
 }
 
 /** Query live Databricks Unity Catalog information_schema.columns for the configured catalog & schema. */
-async function fetchLiveSchemaColumns(catalog: string, schema: string): Promise<Map<string, CsvColumn[]>> {
+async function fetchLiveSchemaColumns(catalog: string, schema: string): Promise<Map<string, ColumnMeta[]>> {
   const sql = `
     SELECT table_name, column_name, data_type, ordinal_position
     FROM ${quoteIdent(catalog)}.information_schema.columns
@@ -182,7 +176,7 @@ async function fetchLiveSchemaColumns(catalog: string, schema: string): Promise<
     ordinal_position: number | bigint;
   }>(sql, { schemaName: schema });
 
-  const out = new Map<string, CsvColumn[]>();
+  const out = new Map<string, ColumnMeta[]>();
   for (const r of rows) {
     const t = String(r.table_name);
     const list = out.get(t) ?? [];
@@ -192,37 +186,6 @@ async function fetchLiveSchemaColumns(catalog: string, schema: string): Promise<
       ordinal_position: Number(r.ordinal_position ?? 0),
     });
     out.set(t, list);
-  }
-  return out;
-}
-
-/** Fallback: parse the local schema registry CSV when information_schema is unavailable. */
-function parseFallbackCsv(schemaName: string): Map<string, CsvColumn[]> {
-  const useGoldCsv = schemaName === "gold" && fs.existsSync(GOLD_CSV);
-  const csvPath = useGoldCsv ? GOLD_CSV : GOLD_BUSINESS_CSV;
-  if (!fs.existsSync(csvPath)) return new Map();
-
-  const raw = fs.readFileSync(csvPath, "utf-8");
-  const lines = raw.split(/\r?\n/).filter((l) => l.trim() !== "");
-  const header = lines[0]?.split(",") ?? [];
-  const hasCatalogCol = header[0]?.trim() === "catalog_name";
-  const hasOrdinalCol = header[header.length - 1]?.trim() === "ordinal_position";
-  const rows = lines.slice(1).map((line) => line.split(","));
-  const tableIdx = hasCatalogCol ? 2 : 1;
-  const colIdx = hasCatalogCol ? 3 : 2;
-  const typeIdx = hasCatalogCol ? 4 : 3;
-
-  const byTable = groupBy(rows, (r) => r[tableIdx].trim());
-  const out = new Map<string, CsvColumn[]>();
-  for (const [table, cols] of byTable) {
-    out.set(
-      table,
-      cols.map((r, i) => ({
-        column_name: r[colIdx].trim(),
-        data_type: normalizeSqlType(r[typeIdx]?.trim() ?? "STRING"),
-        ordinal_position: hasOrdinalCol ? Number(r[header.length - 1] ?? i) : i,
-      }))
-    );
   }
   return out;
 }
@@ -254,24 +217,21 @@ export async function GET(req: Request) {
   await parseFilters(req); // filters intentionally ignored for the schema explorer
 
   const cfg = getDatabricksConfig();
-  let columnsByTable: Map<string, CsvColumn[]>;
-  let isLiveCatalog = false;
-
+  let columnsByTable: Map<string, ColumnMeta[]>;
   try {
     columnsByTable = await fetchLiveSchemaColumns(cfg.catalog, cfg.schema);
-    if (columnsByTable.size > 0) {
-      isLiveCatalog = true;
-    } else {
-      columnsByTable = parseFallbackCsv(cfg.schema);
-    }
-  } catch {
-    columnsByTable = parseFallbackCsv(cfg.schema);
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error: `Failed to read live Unity Catalog schema "${cfg.catalog}.${cfg.schema}": ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      },
+      { status: 503 }
+    );
   }
 
-  const tableNames = (
-    columnsByTable.size > 0 ? Array.from(columnsByTable.keys()) : Object.keys(GOLD_TABLES)
-  ).sort();
-
+  const tableNames = Array.from(columnsByTable.keys()).sort();
   const rowCounts = await getTableRowCounts(tableNames);
   const fullSchema = `${cfg.catalog}.${cfg.schema}`;
 
@@ -283,9 +243,7 @@ export async function GET(req: Request) {
       domain: domainFor(name),
       rowCount,
       grain: GRAIN[name] ?? "-",
-      note: isLiveCatalog
-        ? `Live in Unity Catalog (${fullSchema}) — ${rowCount.toLocaleString("en-US")} rows`
-        : `${fullSchema} — ${rowCount.toLocaleString("en-US")} rows`,
+      note: `Live in Unity Catalog (${fullSchema}) — ${rowCount.toLocaleString("en-US")} rows`,
       columns: (columnsByTable.get(name) ?? []).map((c) => ({
         name: c.column_name,
         type: c.data_type,
