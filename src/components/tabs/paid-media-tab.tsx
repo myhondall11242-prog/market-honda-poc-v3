@@ -37,7 +37,9 @@ function adResolutionClass(status: string): string {
 }
 
 export function PaidMediaTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<PaidMediaResponse>("paid-media");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<PaidMediaResponse>("paid-media", {
+    filters: ["date", "campaign", "platform"],
+  });
   const k = data?.kpis;
 
   const platformCols: Column<PaidMediaResponse["platform"][number]>[] = [

@@ -117,7 +117,9 @@ function AttainmentList({ rows, emptyMessage }: { rows: AttainmentItem[]; emptyM
 }
 
 export function TargetsTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<TargetsResponse>("targets");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<TargetsResponse>("targets", {
+    filters: ["date", "market", "product"],
+  });
   const k = data?.kpis;
 
   const productRows: AttainmentItem[] = (data?.byProduct ?? []).map((p) => ({

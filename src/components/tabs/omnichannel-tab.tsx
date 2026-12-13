@@ -113,7 +113,9 @@ function toneBadge(value: string, positive: string[], warning: string[], negativ
 }
 
 export function OmnichannelTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<OmnichannelResponse>("omnichannel");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<OmnichannelResponse>("omnichannel", {
+    filters: ["date", "campaign"],
+  });
   const k = data?.kpis;
 
   // Median cost-per-response across DM campaigns, used for relative cost coloring

@@ -91,7 +91,9 @@ function ScatterTip({ active, payload }: { active?: boolean; payload?: { payload
 }
 
 export function CampaignsTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<CampaignsResponse>("campaigns");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<CampaignsResponse>("campaigns", {
+    filters: ["date", "campaign", "platform", "product"],
+  });
 
   const totals = useMemo(() => {
     const rs = data?.rows ?? [];

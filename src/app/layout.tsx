@@ -3,10 +3,10 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: "myhonda Marketing IQ — Gold Layer Analytics",
+  title: "Meridian IQ — Marketing & Acquisition Intelligence",
   description:
-    "Enterprise marketing analytics on the myhonda Gold layer: campaign performance, acquisition funnel, paid media, omnichannel, contribution, finance reconciliation, targets, experiments and brand lift.",
-  keywords: ["marketing analytics", "gold layer", "databricks", "campaign performance", "acquisition", "BI"],
+    "Enterprise marketing analytics on the Databricks Unity Catalog Gold layer: campaign performance, acquisition funnel, paid media, omnichannel, contribution, finance reconciliation, targets, experiments and brand lift.",
+  keywords: ["marketing analytics", "gold layer", "databricks", "campaign performance", "acquisition", "BI", "Meridian IQ"],
   icons: {
     icon: "/logo.svg",
   },

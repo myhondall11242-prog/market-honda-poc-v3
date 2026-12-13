@@ -99,7 +99,9 @@ function sourceTableLabel(sourceTable: string): string {
 }
 
 export function FinanceTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<FinanceResponse>("finance");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<FinanceResponse>("finance", {
+    filters: ["date", "campaign", "platform"],
+  });
   const k = data?.kpis;
 
   const varianceCols: Column<FinanceResponse["varianceByCampaign"][number]>[] = [

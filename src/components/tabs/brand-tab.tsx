@@ -25,7 +25,9 @@ function fmtPp(v: number | null | undefined, decimals = 1): string {
 }
 
 export function BrandTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<BrandResponse>("brand", { withFilters: false });
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<BrandResponse>("brand", {
+    filters: ["campaign"],
+  });
 
   // Awareness metrics may arrive as decimals (0.35) per the API contract; guard against raw pct (35).
   const scale = useMemo(() => {

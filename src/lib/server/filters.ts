@@ -200,14 +200,6 @@ export function reconWhere(f: FilterParams): WhereInput {
   return w;
 }
 
-/** mart_ecom_orders_monthly — month. */
-export function ecomWhere(f: FilterParams): WhereInput {
-  const w: WhereInput = {};
-  const m = monthRange(f);
-  if (m) w.orderMonth = m;
-  return w;
-}
-
 /** mart_brand_survey_wave — campaign. */
 export function brandWhere(f: FilterParams): WhereInput {
   const w: WhereInput = {};

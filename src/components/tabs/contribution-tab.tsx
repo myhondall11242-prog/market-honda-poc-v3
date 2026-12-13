@@ -19,7 +19,9 @@ import { DollarSign, User, Percent, Receipt, TrendingUp, CalendarClock, Hourglas
 import { cn } from "@/lib/utils";
 
 export function ContributionTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<ContributionResponse>("contribution");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<ContributionResponse>("contribution", {
+    filters: ["date", "campaign", "market", "product"],
+  });
   const k = data?.kpis;
   const roi = k?.roi ?? 0;
 

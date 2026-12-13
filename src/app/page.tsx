@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-quer
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { FilterBar } from "@/components/analytics/filter-bar";
+import type { FilterKey } from "@/lib/store";
 import {
   LayoutDashboard, Megaphone, MousePointerClick, ListFilter, MonitorSmartphone, RadioTower, Users,
   TrendingUp, Receipt, Flag, FlaskConical, Award, ShieldCheck, Menu, ChevronRight, AlertTriangle,
@@ -50,23 +51,23 @@ interface TabDef {
   icon: LucideIcon;
   group: string;
   description: string;
-  hasFilters: boolean;
+  filters: FilterKey[];
 }
 
 const TABS: TabDef[] = [
-  { id: "overview", label: "Control Tower", shortLabel: "Control Tower", icon: LayoutDashboard, group: "Executive", description: "Enterprise marketing performance at a glance — spend, funnel, acquisition economics and data health", hasFilters: true },
-  { id: "campaigns", label: "Campaign Performance", shortLabel: "Campaigns", icon: Megaphone, group: "Marketing Performance", description: "Budget utilization, acquisition economics and ROI for every campaign in the gold campaign master", hasFilters: true },
-  { id: "paid-media", label: "Paid Media", shortLabel: "Paid Media", icon: MousePointerClick, group: "Marketing Performance", description: "Cross-platform advertising performance — standardized spend, CTR, CPC, CPM and reach", hasFilters: true },
-  { id: "funnel", label: "Acquisition Funnel", shortLabel: "Funnel", icon: ListFilter, group: "Marketing Performance", description: "End-to-end funnel from submission to funded account with stage conversion rates (UC01)", hasFilters: true },
-  { id: "digital", label: "Digital Engagement", shortLabel: "Digital", icon: MonitorSmartphone, group: "Marketing Performance", description: "Website sessions, landing pages, device engagement and email performance (UC03)", hasFilters: true },
-  { id: "omnichannel", label: "Omnichannel & Offline", shortLabel: "Omnichannel", icon: RadioTower, group: "Marketing Performance", description: "Direct mail, billboards, DOOH, TV, call center, branch and referral performance (UC05)", hasFilters: true },
-  { id: "customers", label: "Customer Acquisition", shortLabel: "Customers", icon: Users, group: "Customers & Revenue", description: "Which segments, markets and products marketing acquires — and lead quality by campaign (UC06)", hasFilters: true },
-  { id: "contribution", label: "Revenue & Contribution", shortLabel: "Contribution", icon: TrendingUp, group: "Customers & Revenue", description: "Relationship value, product contribution and campaign payback (UC07)", hasFilters: true },
-  { id: "finance", label: "Finance Reconciliation", shortLabel: "Reconciliation", icon: Receipt, group: "Finance & Planning", description: "Platform spend vs vendor invoices vs GL postings with variance analysis (UC08)", hasFilters: true },
-  { id: "targets", label: "Targets & Attainment", shortLabel: "Targets", icon: Flag, group: "Finance & Planning", description: "Plan versus actual funded accounts and contribution by product and market (UC09)", hasFilters: true },
-  { id: "experiments", label: "Experiments", shortLabel: "Experiments", icon: FlaskConical, group: "Advanced Analytics", description: "A/B test results with conversion uplift and statistical confidence (UC04)", hasFilters: false },
-  { id: "brand", label: "Brand Lift", shortLabel: "Brand Lift", icon: Award, group: "Advanced Analytics", description: "Brand awareness, consideration and message recall by survey wave (UC10)", hasFilters: false },
-  { id: "governance", label: "Governance & Quality", shortLabel: "Governance", icon: ShieldCheck, group: "Data Platform", description: "Campaign resolution, source coverage, acceptance checks and the governed KPI dictionary", hasFilters: false },
+  { id: "overview", label: "Control Tower", shortLabel: "Control Tower", icon: LayoutDashboard, group: "Executive", description: "Enterprise marketing performance at a glance — spend, funnel, acquisition economics and data health", filters: ["date", "campaign", "platform"] },
+  { id: "campaigns", label: "Campaign Performance", shortLabel: "Campaigns", icon: Megaphone, group: "Marketing Performance", description: "Budget utilization, acquisition economics and ROI for every campaign in the gold campaign master", filters: ["date", "campaign", "platform", "product"] },
+  { id: "paid-media", label: "Paid Media", shortLabel: "Paid Media", icon: MousePointerClick, group: "Marketing Performance", description: "Cross-platform advertising performance — standardized spend, CTR, CPC, CPM and reach", filters: ["date", "campaign", "platform"] },
+  { id: "funnel", label: "Acquisition Funnel", shortLabel: "Funnel", icon: ListFilter, group: "Marketing Performance", description: "End-to-end funnel from submission to funded account with stage conversion rates (UC01)", filters: ["date", "campaign", "platform"] },
+  { id: "digital", label: "Digital Engagement", shortLabel: "Digital", icon: MonitorSmartphone, group: "Marketing Performance", description: "Website sessions, landing pages, device engagement and email performance (UC03)", filters: ["date", "campaign"] },
+  { id: "omnichannel", label: "Omnichannel & Offline", shortLabel: "Omnichannel", icon: RadioTower, group: "Marketing Performance", description: "Direct mail, billboards, DOOH, TV, call center, branch and referral performance (UC05)", filters: ["date", "campaign"] },
+  { id: "customers", label: "Customer Acquisition", shortLabel: "Customers", icon: Users, group: "Customers & Revenue", description: "Which segments, markets and products marketing acquires — and lead quality by campaign (UC06)", filters: ["date", "campaign", "market", "product", "segment"] },
+  { id: "contribution", label: "Revenue & Contribution", shortLabel: "Contribution", icon: TrendingUp, group: "Customers & Revenue", description: "Relationship value, product contribution and campaign payback (UC07)", filters: ["date", "campaign", "market", "product"] },
+  { id: "finance", label: "Finance Reconciliation", shortLabel: "Reconciliation", icon: Receipt, group: "Finance & Planning", description: "Platform spend vs vendor invoices vs GL postings with variance analysis (UC08)", filters: ["date", "campaign", "platform"] },
+  { id: "targets", label: "Targets & Attainment", shortLabel: "Targets", icon: Flag, group: "Finance & Planning", description: "Plan versus actual funded accounts and contribution by product and market (UC09)", filters: ["date", "market", "product"] },
+  { id: "experiments", label: "Experiments", shortLabel: "Experiments", icon: FlaskConical, group: "Advanced Analytics", description: "A/B test results with conversion uplift and statistical confidence (UC04)", filters: [] },
+  { id: "brand", label: "Brand Lift", shortLabel: "Brand Lift", icon: Award, group: "Advanced Analytics", description: "Brand awareness, consideration and message recall by survey wave (UC10)", filters: ["campaign"] },
+  { id: "governance", label: "Governance & Quality", shortLabel: "Governance", icon: ShieldCheck, group: "Data Platform", description: "Campaign resolution, source coverage, acceptance checks and the governed KPI dictionary", filters: [] },
 ];
 
 const GROUPS = ["Executive", "Marketing Performance", "Customers & Revenue", "Finance & Planning", "Advanced Analytics", "Data Platform"];
@@ -135,12 +136,12 @@ function ShellContent() {
 
   const brand = (
     <div className="flex items-center gap-3 border-b border-[#D2D1D2] px-4 py-4">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#12151B] text-xs font-semibold text-[#FFFFFF]">
-        mh
-      </div>
+      <img src="/logo.svg" alt="Meridian IQ logo" className="h-9 w-9 shrink-0 rounded-lg shadow-xs" />
       <div className="min-w-0">
-        <p className="truncate font-serif text-[15px] font-bold tracking-[0.01em] text-[#12151B]">myhonda</p>
-        <p className="truncate text-[12px] font-medium text-[#814AC8]">Marketing IQ · Gold</p>
+        <p className="truncate font-serif text-[16px] font-bold tracking-[0.01em] text-[#12151B]">
+          Meridian <em className="tj-accent">IQ</em>
+        </p>
+        <p className="truncate text-[11.5px] font-medium text-[#814AC8]">Marketing Analytics · Gold</p>
       </div>
     </div>
   );
@@ -235,7 +236,7 @@ function ShellContent() {
               </div>
             </header>
 
-            {active.hasFilters ? <FilterBar /> : null}
+            {active.filters.length > 0 ? <FilterBar allowedFilters={active.filters} /> : null}
           </div>
 
           <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 md:px-8 md:py-7">
@@ -272,7 +273,7 @@ function ShellContent() {
           <footer className="mt-auto border-t border-[#D2D1D2] bg-[#D2D1D2] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-8">
             <div className="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-2 text-[12px] text-[#12151B] sm:flex-row sm:items-center">
               <p>
-                myhonda Marketing Intelligence · Gold Layer <span className="font-semibold">v2.1.0</span> · {connectedTarget}
+                Meridian IQ · Enterprise Marketing Intelligence <span className="font-semibold">v1.0.0</span> · {connectedTarget}
               </p>
               <p className="flex items-center gap-1.5 text-[#12151B]">
                 <span className={cn("inline-block h-2 w-2 rounded-full", health.isError ? "bg-[#B3261E]" : "bg-[#2E7D5B]")} />

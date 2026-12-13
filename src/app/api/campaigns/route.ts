@@ -63,7 +63,7 @@ export const GET = withErrorHandler("campaigns", async (req: Request) => {
       },
     }),
     db.relationshipValueMonthly.findMany({
-      where: relWhere(f),
+      where: relWhere({ ...f, market: undefined }),
       select: { campaignKey: true, valueMonth: true, netRelationshipContributionUsd: true },
     }),
   ]);

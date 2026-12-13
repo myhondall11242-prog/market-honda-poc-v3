@@ -19,7 +19,9 @@ import { UserPlus, UserCheck, Target, Clock, Smartphone, Mail } from "lucide-rea
 import { cn } from "@/lib/utils";
 
 export function CustomersTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<CustomersResponse>("customers");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<CustomersResponse>("customers", {
+    filters: ["date", "campaign", "market", "product", "segment"],
+  });
   const k = data?.kpis;
   const overallRate = k?.leadToCustomerRate ?? 0;
   const tenureValue = k ? `${fmtNumber(k.avgTenureMonths, { decimals: 1 })} mo` : "-";

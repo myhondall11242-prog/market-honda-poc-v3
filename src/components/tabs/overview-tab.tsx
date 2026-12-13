@@ -20,7 +20,9 @@ import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
 
 export function OverviewTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<OverviewResponse>("overview");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<OverviewResponse>("overview", {
+    filters: ["date", "campaign", "platform"],
+  });
   const k = data?.kpis;
 
   const topCampaignCols: Column<OverviewResponse["topCampaigns"][number]>[] = [

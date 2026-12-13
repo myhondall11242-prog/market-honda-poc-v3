@@ -70,11 +70,11 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
         },
       }),
       db.relationshipValueMonthly.findMany({
-        where: relWhere(f),
+        where: relWhere({ ...f, market: undefined, product: undefined }),
         select: { campaignKey: true, valueMonth: true, netRelationshipContributionUsd: true },
       }),
       db.salesTargetAttainmentMonthly.findMany({
-        where: targetWhere(f),
+        where: targetWhere({ ...f, market: undefined, product: undefined }),
         select: { targetFundedAccounts: true, fundedAccounts: true },
       }),
       db.financeReconciliationMonthly.findMany({

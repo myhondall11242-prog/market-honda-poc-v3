@@ -45,7 +45,9 @@ function toneBadge(value: string, positive: string[], warning: string[]) {
 }
 
 export function DigitalTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<DigitalResponse>("digital");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<DigitalResponse>("digital", {
+    filters: ["date", "campaign"],
+  });
   const wk = data?.webKpis;
   const ek = data?.emailKpis;
   const sk = data?.socialKpis;

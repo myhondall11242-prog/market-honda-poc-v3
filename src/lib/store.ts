@@ -3,6 +3,7 @@
 import { create } from "zustand";
 
 export type RangePreset = "30d" | "90d" | "6m" | "12m" | "ytd" | "all";
+export type FilterKey = "date" | "campaign" | "platform" | "market" | "product" | "segment";
 
 export const RANGE_LABELS: Record<RangePreset, string> = {
   "30d": "Last 30 days",
@@ -58,8 +59,8 @@ interface FilterState {
   setSegment: (v: string) => void;
   reset: () => void;
   hasActiveFilters: () => boolean;
-  toParams: () => Record<string, string>;
-  queryKey: () => string;
+  toParams: (allowed?: FilterKey[]) => Record<string, string>;
+  queryKey: (allowed?: FilterKey[]) => string;
 }
 
 export const useFilterStore = create<FilterState>((set, get) => ({
@@ -85,23 +86,24 @@ export const useFilterStore = create<FilterState>((set, get) => ({
     const s = get();
     return Boolean(s.campaignKey || s.platform || s.marketId || s.productId || s.segmentId);
   },
-  toParams: () => {
+  toParams: (allowed) => {
     const s = get();
+    const allow = (k: FilterKey) => !allowed || allowed.includes(k);
     const params: Record<string, string> = {};
-    if (s.rangePreset !== "all" && s.dataMax) {
+    if (allow("date") && s.rangePreset !== "all" && s.dataMax) {
       const from = computeRangeStart(s.rangePreset, s.dataMax, s.dataMin);
       if (from) params.from = from;
       params.to = s.dataMax;
     }
-    if (s.campaignKey) params.campaign = s.campaignKey;
-    if (s.platform) params.platform = s.platform;
-    if (s.marketId) params.market = s.marketId;
-    if (s.productId) params.product = s.productId;
-    if (s.segmentId) params.segment = s.segmentId;
+    if (allow("campaign") && s.campaignKey) params.campaign = s.campaignKey;
+    if (allow("platform") && s.platform) params.platform = s.platform;
+    if (allow("market") && s.marketId) params.market = s.marketId;
+    if (allow("product") && s.productId) params.product = s.productId;
+    if (allow("segment") && s.segmentId) params.segment = s.segmentId;
     return params;
   },
-  queryKey: () => {
-    const p = get().toParams();
+  queryKey: (allowed) => {
+    const p = get().toParams(allowed);
     return Object.entries(p).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join("&");
   },
 }));

@@ -1,4 +1,4 @@
-# myhonda Marketing IQ — Databricks App
+# Meridian IQ — Databricks Gold Layer Analytics
 
 Enterprise marketing analytics application connected directly to Databricks Unity Catalog (`gold_business` / `gold` schema) via Databricks SQL (`@databricks/sql`).
 
@@ -38,8 +38,8 @@ Enterprise marketing analytics application connected directly to Databricks Unit
    *(If your workspace uses the `gold` schema instead of `gold_business`, update `DATABRICKS_SCHEMA` in `app.yaml` to `gold` and grant on `gold`.)*
 4. **Deploy**:
    ```bash
-   databricks sync . /Workspace/Users/<you>/myhonda-marketing-iq
-   databricks apps deploy myhonda-marketing-iq --source-code-path /Workspace/Users/<you>/myhonda-marketing-iq
+   databricks sync . /Workspace/Users/<you>/meridian-iq-analytics
+   databricks apps deploy meridian-iq-analytics --source-code-path /Workspace/Users/<you>/meridian-iq-analytics
    ```
    Databricks Apps will automatically run `npm install`, `npm run build`, and `npm run start` (listening on `DATABRICKS_APP_PORT`).
 

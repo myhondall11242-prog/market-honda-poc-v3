@@ -40,7 +40,9 @@ function DqStat({ label, value, pct }: { label: string; value: string; pct: numb
 }
 
 export function FunnelTab() {
-  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<FunnelResponse>("funnel");
+  const { data, isLoading, isError, error, refetch } = useAnalyticsQuery<FunnelResponse>("funnel", {
+    filters: ["date", "campaign", "platform"],
+  });
   const stages = data?.stages ?? [];
 
   const stageVal = (needle: string): number | undefined =>

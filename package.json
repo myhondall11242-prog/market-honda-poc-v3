@@ -1,6 +1,6 @@
 {
-  "name": "myhonda-gold-analytics",
-  "version": "0.3.0",
+  "name": "meridian-iq-analytics",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
