@@ -109,8 +109,8 @@ export function TablePreviewTab({ initialTable }: { initialTable?: string }) {
       </ChartCard>
 
       <ChartCard
-        title={`First 20 records — ${selected}`}
-        subtitle="Raw governed rows with gold column names and types; preview only, no aggregation"
+        title="First 20 records"
+        subtitle={`Governed rows from ${selected}; preview only, no aggregation`}
         loading={preview.isLoading}
         noPadding
         contentClassName="px-4 pb-4 pt-1"
