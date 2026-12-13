@@ -44,8 +44,8 @@ export function CommerceTab() {
         ) : <EmptyState message="No commerce data" />}
       </ChartCard>
       <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title="Currency coverage" subtitle="Native values are never mixed into one headline" loading={isLoading}><DataTable columns={currencyCols} rows={data?.byCurrency ?? []} loading={isLoading} dense /></ChartCard>
-        <ChartCard title="Order status" subtitle="Recognized sales excludes cancelled and refunded" loading={isLoading}><DataTable columns={statusCols} rows={data?.byStatus ?? []} loading={isLoading} dense /></ChartCard>
+        <ChartCard title="Currency coverage" subtitle="Native values are never mixed into one headline" loading={isLoading}><DataTable columns={currencyCols} rows={data?.byCurrency ?? []} loading={isLoading} dense rowKey={(r) => r.currency} /></ChartCard>
+        <ChartCard title="Order status" subtitle="Recognized sales excludes cancelled and refunded" loading={isLoading}><DataTable columns={statusCols} rows={data?.byStatus ?? []} loading={isLoading} dense rowKey={(r) => r.status} /></ChartCard>
       </div>
     </div>
   );

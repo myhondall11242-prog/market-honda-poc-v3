@@ -166,7 +166,7 @@ export const GET = withErrorHandler("overview", async (req: Request) => {
   for (const k of new Set([...modeledSpendM.keys(), ...fundedM.keys()])) {
     const modeledSpendForMonth = modeledSpendM.get(k) ?? 0;
     const fundedForMonth = fundedM.get(k) ?? 0;
-    cacM.set(k, modeledSpendForMonth > 0 && fundedForMonth > 0 ? safeDiv(modeledSpendForMonth, fundedForMonth) : null);
+    cacM.set(k, modeledSpendForMonth > 0 && fundedForMonth > 0 ? safeDiv(modeledSpendForMonth, fundedForMonth) : 0);
   }
   const deltas = {
     spend: seriesDelta(spendM),

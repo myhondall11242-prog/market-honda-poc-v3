@@ -40,7 +40,7 @@ export function CreativeTab() {
             <option value="ALL">All approvals</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option>
           </select>
         </div>
-        {assets.length ? <DataTable columns={cols} rows={assets} dense maxHeight="max-h-96" /> : <EmptyState message="No creative assets match the filters" />}
+        {assets.length ? <DataTable columns={cols} rows={assets} dense maxHeight="max-h-96" rowKey={(r) => r.creativeAssetId} /> : <EmptyState message="No creative assets match the filters" />}
         <p className="mt-2 text-[11px] text-[#74767C]">Operational metadata only — no spend, CAC, ROI or performance inference.</p>
       </ChartCard>
     </div>

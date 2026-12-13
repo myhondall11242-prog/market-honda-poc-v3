@@ -65,9 +65,9 @@ test("vendor summary uses vendor spend only and one row per platform", () => {
 });
 
 test("rates are zero-guarded", () => {
-  assert.equal(ctr({ clicks: 5, impressions: 0 }), 0);
-  assert.equal(cpc({ spend: 5, clicks: 0 }), 0);
-  assert.equal(cpm({ spend: 5, impressions: 0 }), 0);
+  assert.equal(ctr(0, 5), 0);
+  assert.equal(cpc(5, 0), 0);
+  assert.equal(cpm(5, 0), 0);
 });
 
 test("vendor-only platforms have no modeled CRM outcome value", () => {

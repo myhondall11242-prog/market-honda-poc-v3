@@ -33,8 +33,8 @@ export function BankingTab() {
         ) : <EmptyState message="No banking cohorts" />}
       </ChartCard>
       <div className="grid gap-4 xl:grid-cols-2">
-        <ChartCard title="Product funding" subtitle="8 banking products" loading={isLoading}><DataTable columns={productCols} rows={data?.byProduct ?? []} loading={isLoading} dense /></ChartCard>
-        <ChartCard title="Market funding" subtitle="10 markets" loading={isLoading}><DataTable columns={marketCols} rows={data?.byMarket ?? []} loading={isLoading} dense /></ChartCard>
+        <ChartCard title="Product funding" subtitle="8 banking products" loading={isLoading}><DataTable columns={productCols} rows={data?.byProduct ?? []} loading={isLoading} dense rowKey={(r) => r.productId} /></ChartCard>
+        <ChartCard title="Market funding" subtitle="10 markets" loading={isLoading}><DataTable columns={marketCols} rows={data?.byMarket ?? []} loading={isLoading} dense rowKey={(r) => r.marketId} /></ChartCard>
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ export interface Column<T> {
   sortable?: boolean;
   width?: string;
   cell?: (row: T) => React.ReactNode;
-  sortValue?: (row: T) => string | number;
+  sortValue?: (row: T) => string | number | null;
 }
 
 interface DataTableProps<T> {
