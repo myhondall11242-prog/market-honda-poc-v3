@@ -207,3 +207,12 @@ export interface GovernanceResponse {
   lineage: { layer: string; items: string[] }[];
   fxRates: { date: string; pair: string; rate: number }[];
 }
+
+// ---------- table preview ----------
+export interface TablePreviewResponse {
+  tables: { name: string; kind: string }[];
+  table: string | null;
+  columns: { name: string; type: string }[];
+  rows: Record<string, string | number | boolean | null>[];
+  sourceNote: string;
+}

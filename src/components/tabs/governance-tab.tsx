@@ -355,12 +355,18 @@ export function GovernanceTab() {
                 <AccordionContent className="px-3 pb-4">
                   <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
                     {uc.tables.map((t) => (
-                      <div key={t.table} className="flex items-center justify-between gap-2 rounded-md border border-[#D2D1D2]/60 bg-[#F3F3F3]/60 px-2 py-1.5">
+                      <button
+                        key={t.table}
+                        type="button"
+                        title={`View the first 20 records in ${t.table}`}
+                        onClick={() => window.dispatchEvent(new CustomEvent("open-table-preview", { detail: t.table }))}
+                        className="flex w-full items-center justify-between gap-2 rounded-md border border-[#D2D1D2]/60 bg-[#F3F3F3]/60 px-2 py-1.5 text-left transition-colors hover:border-[#814AC8]/40 hover:bg-[#F4ECFD]"
+                      >
                         <span className="truncate font-mono text-[11px] text-[#5F6168]">{t.table}</span>
                         <Badge variant="outline" className={cn("shrink-0 px-1 text-[9.5px]", KIND_BADGES[t.kind] ?? KIND_BADGES.Reference)}>
                           {t.kind}
                         </Badge>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </AccordionContent>

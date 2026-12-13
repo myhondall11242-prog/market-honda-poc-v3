@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,7 @@ import { FilterBar } from "@/components/analytics/filter-bar";
 import type { FilterKey } from "@/lib/store";
 import {
   LayoutDashboard, Megaphone, MonitorSmartphone, RadioTower, Users,
-  Receipt, FlaskConical, ShieldCheck, Menu, ChevronRight, AlertTriangle,
+  Receipt, FlaskConical, ShieldCheck, Table2, Menu, ChevronRight, AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
@@ -29,6 +29,7 @@ import { TargetsTab } from "@/components/tabs/targets-tab";
 import { ExperimentsTab } from "@/components/tabs/experiments-tab";
 import { BrandTab } from "@/components/tabs/brand-tab";
 import { GovernanceTab } from "@/components/tabs/governance-tab";
+import { TablePreviewTab } from "@/components/tabs/table-preview-tab";
 
 interface HealthResponse {
   status: "ok" | "error";
@@ -66,6 +67,7 @@ const TABS: TabDef[] = [
   { id: "finance", label: "Finance & Planning", shortLabel: "Finance", icon: Receipt, group: "Finance & Planning", description: "Spend reconciliation, target attainment and proposed override review; candidates are never silently applied", filters: ["date", "campaign", "platform", "market", "product"] },
   { id: "experiments", label: "Growth Lab", shortLabel: "Growth", icon: FlaskConical, group: "Growth Lab", description: "A/B experiment results and brand lift measurement (UC04, UC10)", filters: ["campaign"] },
   { id: "governance", label: "Data Quality", shortLabel: "Data Quality", icon: ShieldCheck, group: "Data Quality", description: "Campaign resolution, source coverage, acceptance checks and governed KPI definitions", filters: [] },
+  { id: "tables", label: "Table Explorer", shortLabel: "Tables", icon: Table2, group: "Data Quality", description: "Click any governed table to inspect its first 20 raw records with column types", filters: [] },
 ];
 
 const GROUPS = ["Executive", "Campaigns & Paid Media", "Funnel & Customers", "Digital & Commerce", "Omnichannel & Offline", "Finance & Planning", "Growth Lab", "Data Quality"];
@@ -88,7 +90,21 @@ function renderStyledTitle(label: string) {
 function ShellContent() {
   const [activeId, setActiveId] = useState("overview");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [previewTable, setPreviewTable] = useState<string | undefined>(undefined);
   const active = useMemo(() => TABS.find((t) => t.id === activeId) ?? TABS[0], [activeId]);
+
+  useEffect(() => {
+    const openPreview = (e: Event) => {
+      const table = (e as CustomEvent<string>).detail;
+      if (typeof table === "string" && table) {
+        setPreviewTable(table);
+        setActiveId("tables");
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener("open-table-preview", openPreview);
+    return () => window.removeEventListener("open-table-preview", openPreview);
+  }, []);
 
   const health = useQuery<HealthResponse>({
     queryKey: ["databricks-health"],
@@ -304,6 +320,7 @@ function ShellContent() {
                 </>
               ) : null}
               {activeId === "governance" ? <GovernanceTab /> : null}
+              {activeId === "tables" ? <TablePreviewTab initialTable={previewTable} /> : null}
             </div>
           </main>
 
