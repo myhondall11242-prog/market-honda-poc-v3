@@ -20,12 +20,19 @@ export function OverviewTab(): React.ReactNode {
   if (!data) return <ErrorBox message="No data returned." />;
 
   const { kpis, portfolio, monthlyTrend } = data;
-  const spendBars = topN(portfolio.filter((r) => r.spendUsd > 0), 10).map((r) => ({
-    label: r.campaignName,
-    value: r.spendUsd,
-    display: fmtUsd(r.spendUsd),
-  }));
-  const fundedBars = topN([...portfolio].sort((a, b) => b.fundedAccounts - a.fundedAccounts).filter((r) => r.fundedAccounts > 0), 10).map((r) => ({
+  const spendBars = topN(portfolio.filter((r: CampaignPortfolioRow) => r.spendUsd > 0), 10).map(
+    (r: CampaignPortfolioRow) => ({
+      label: r.campaignName,
+      value: r.spendUsd,
+      display: fmtUsd(r.spendUsd),
+    })
+  );
+  const fundedBars = topN(
+    [...portfolio]
+      .sort((a: CampaignPortfolioRow, b: CampaignPortfolioRow) => b.fundedAccounts - a.fundedAccounts)
+      .filter((r: CampaignPortfolioRow) => r.fundedAccounts > 0),
+    10
+  ).map((r: CampaignPortfolioRow) => ({
     label: r.campaignName,
     value: r.fundedAccounts,
     tone: "alt" as const,
