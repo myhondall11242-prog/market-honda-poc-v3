@@ -76,7 +76,7 @@ export function ErrorBox({ message }: { message: string }): ReactNode {
   );
 }
 
-export function EmptyNote({ children }): ReactNode {
+export function EmptyNote({ children }: { children: ReactNode }): ReactNode {
   return <div className="empty-note">{children}</div>;
 }
 
