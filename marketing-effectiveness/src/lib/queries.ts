@@ -16,15 +16,18 @@ import { executeSql, qualifyTable } from "./databricks";
 import { cached } from "./server/cache";
 import { groupBy, monthLabel, round2, round4, safeDiv, sumBy, windowLabel } from "./server/helpers";
 import type {
+  AcceptanceCheckRow,
   CampaignPortfolioRow,
   ChannelsResponse,
   ExperimentsResponse,
   ExperimentReadout,
   ExperimentVariantRow,
   FinanceReconRow,
+  FunnelQualityMonthRow,
   GovernanceResponse,
   OverviewResponse,
   OutcomesResponse,
+  ProductMarketRow,
   ResolutionSummaryRow,
 } from "./types";
 
@@ -51,6 +54,7 @@ const T = {
   contribution: qualifyTable("mart_demo_relationship_value_monthly"),
   coverage: qualifyTable("mart_campaign_attribution_coverage"),
   finance: qualifyTable("mart_demo_finance_reconciliation_monthly"),
+  acceptance: qualifyTable("ref_source_acceptance_check"),
 };
 
 // ============================================================
@@ -415,8 +419,15 @@ export async function getExperimentsData(): Promise<ExperimentsResponse> {
 // ============================================================
 export async function getOutcomesData(): Promise<OutcomesResponse> {
   return cached("me:outcomes", async () => {
-    const [bankingRows, newFundedRows, contributionRows, productRows, marketRows] =
-      await Promise.all([
+    const [
+      bankingRows,
+      newFundedRows,
+      contributionRows,
+      productRows,
+      marketRows,
+      bankingProductRows,
+      bankingMarketRows,
+    ] = await Promise.all([
         executeSql(`
           SELECT opening_month AS month,
                  SUM(opened_accounts) AS opened_accounts,
@@ -456,9 +467,25 @@ export async function getOutcomesData(): Promise<OutcomesResponse> {
           FROM ${T.newFunded}
           GROUP BY COALESCE(market_id, '(unspecified)')
           ORDER BY new_funded_customers DESC`),
+        // Bank-verified account counts by product and market from the
+        // banking mart — a separate evidence stream from new funded customers.
+        executeSql(`
+          SELECT COALESCE(product_id, '(unspecified)') AS key,
+                 SUM(opened_accounts) AS opened_accounts,
+                 SUM(funded_accounts) AS funded_accounts
+          FROM ${T.banking}
+          GROUP BY COALESCE(product_id, '(unspecified)')
+          ORDER BY funded_accounts DESC`),
+        executeSql(`
+          SELECT COALESCE(market_id, '(unspecified)') AS key,
+                 SUM(opened_accounts) AS opened_accounts,
+                 SUM(funded_accounts) AS funded_accounts
+          FROM ${T.banking}
+          GROUP BY COALESCE(market_id, '(unspecified)')
+          ORDER BY funded_accounts DESC`),
       ]);
 
-    return {
+    const result: OutcomesResponse = {
       banking: bankingRows.map((r) => ({
         month: monthLabel(r.month),
         openedAccounts: num(r.opened_accounts),
@@ -476,19 +503,48 @@ export async function getOutcomesData(): Promise<OutcomesResponse> {
         netInterestIncomeUsd: num(r.net_interest_income_usd),
         netContributionUsd: num(r.net_contribution_usd),
       })),
-      byProduct: productRows.map((r) => ({
-        key: str(r.key),
-        newFundedCustomers: num(r.new_funded_customers),
-        linked: num(r.linked),
-        unlinked: num(r.unlinked),
-      })),
-      byMarket: marketRows.map((r) => ({
-        key: str(r.key),
-        newFundedCustomers: num(r.new_funded_customers),
-        linked: num(r.linked),
-        unlinked: num(r.unlinked),
-      })),
+      // Populated below from merged new-funded and banking evidence streams.
+      byProduct: [],
+      byMarket: [],
     };
+
+    // Merge new-funded-customer counts (campaign-linked view) with
+    // bank-verified account counts. Keys present in only one evidence
+    // stream get zero for the other — the streams are never blended.
+    const mergeProductMarket = (
+      fundedRows: Array<Record<string, unknown>>,
+      bankingRowsToMerge: Array<Record<string, unknown>>
+    ): ProductMarketRow[] => {
+      const fundedByKey = new Map(
+        fundedRows.map((r: Record<string, unknown>) => [str(r.key), r])
+      );
+      const bankingByKey = new Map(
+        bankingRowsToMerge.map((r: Record<string, unknown>) => [str(r.key), r])
+      );
+      const keys = new Set<string>([...fundedByKey.keys(), ...bankingByKey.keys()]);
+      const merged: ProductMarketRow[] = [];
+      for (const key of keys) {
+        const f = fundedByKey.get(key);
+        const b = bankingByKey.get(key);
+        merged.push({
+          key,
+          newFundedCustomers: num(f?.new_funded_customers),
+          linked: num(f?.linked),
+          unlinked: num(f?.unlinked),
+          openedAccounts: num(b?.opened_accounts),
+          fundedAccounts: num(b?.funded_accounts),
+        });
+      }
+      merged.sort(
+        (a: ProductMarketRow, b: ProductMarketRow) =>
+          b.newFundedCustomers - a.newFundedCustomers || b.fundedAccounts - a.fundedAccounts
+      );
+      return merged;
+    };
+
+    result.byProduct = mergeProductMarket(productRows, bankingProductRows);
+    result.byMarket = mergeProductMarket(marketRows, bankingMarketRows);
+    return result;
   });
 }
 
@@ -502,7 +558,8 @@ function isExceptionStatus(status: string): boolean {
 
 export async function getGovernanceData(): Promise<GovernanceResponse> {
   return cached("me:governance", async () => {
-    const [coverageRows, financeRows, resolutionRows] = await Promise.all([
+    const [coverageRows, financeRows, resolutionRows, funnelQualityRows, acceptanceRows] =
+      await Promise.all([
       executeSql(`
         SELECT report_month AS month,
                platform,
@@ -538,6 +595,25 @@ export async function getGovernanceData(): Promise<GovernanceResponse> {
         UNION ALL
         SELECT 'direct_mail', campaign_resolution_status, COUNT(*)
         FROM ${T.directMail} GROUP BY campaign_resolution_status`),
+      // Duplicate and CRM-unmatched submissions by month — first-class
+      // quality exceptions, kept separate from campaign-resolution status.
+      executeSql(`
+        SELECT submission_month AS month,
+               SUM(submissions) AS submissions,
+               SUM(duplicate_submissions) AS duplicate_submissions,
+               SUM(submissions_without_crm_match) AS submissions_without_crm_match
+        FROM ${T.funnel}
+        GROUP BY submission_month
+        ORDER BY submission_month`),
+      // Gold-layer source acceptance checks (observed vs expected).
+      executeSql(`
+        SELECT check_id,
+               acceptance_criterion,
+               observed_result,
+               expected_result,
+               status
+        FROM ${T.acceptance}
+        ORDER BY check_id`),
     ]);
 
     const coverage = coverageRows.map((r) => ({
@@ -564,10 +640,39 @@ export async function getGovernanceData(): Promise<GovernanceResponse> {
       rows: num(r.rows),
     }));
 
+    const funnelQuality: FunnelQualityMonthRow[] = funnelQualityRows.map((r) => ({
+      month: monthLabel(r.month),
+      submissions: num(r.submissions),
+      duplicateSubmissions: num(r.duplicate_submissions),
+      submissionsWithoutCrmMatch: num(r.submissions_without_crm_match),
+    }));
+
+    const acceptanceChecks: AcceptanceCheckRow[] = acceptanceRows.map((r) => ({
+      checkId: str(r.check_id),
+      criterion: str(r.acceptance_criterion),
+      observedResult: str(r.observed_result),
+      expectedResult: str(r.expected_result),
+      status: str(r.status),
+    }));
+
+    // Acceptance failures count as exceptions (PASS does not). Duplicates
+    // and CRM mismatches stay per-month metrics rather than booleans.
+    const acceptanceFailures = acceptanceChecks.filter(
+      (r: AcceptanceCheckRow) => !/^pass$/i.test(r.status)
+    ).length;
+
     const exceptionCount =
       finance.filter((r) => isExceptionStatus(r.status) && r.invoiceMinusGlUsd !== 0).length +
-      resolutionSummary.filter((r) => isExceptionStatus(r.status)).length;
+      resolutionSummary.filter((r) => isExceptionStatus(r.status)).length +
+      acceptanceFailures;
 
-    return { coverage, finance, resolutionSummary, exceptionCount };
+    return {
+      coverage,
+      finance,
+      resolutionSummary,
+      funnelQuality,
+      acceptanceChecks,
+      exceptionCount,
+    };
   });
 }

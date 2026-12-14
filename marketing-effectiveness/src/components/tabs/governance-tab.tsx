@@ -18,7 +18,8 @@ export function GovernanceTab(): React.ReactNode {
   if (error) return <ErrorBox message={error} />;
   if (!data) return <ErrorBox message="No data returned." />;
 
-  const { coverage, finance, resolutionSummary, exceptionCount } = data;
+  const { coverage, finance, resolutionSummary, funnelQuality, acceptanceChecks, exceptionCount } =
+    data;
   const financeExceptions = finance.filter((r) => isException(r.status));
   const coverageByPlatform = new Map<string, { rows: number; spend: number }>();
   for (const row of coverage) {
@@ -27,6 +28,9 @@ export function GovernanceTab(): React.ReactNode {
     entry.spend += row.spendUsd;
     coverageByPlatform.set(row.platform, entry);
   }
+  const totalDuplicates = funnelQuality.reduce((a, r) => a + r.duplicateSubmissions, 0);
+  const acceptanceFailures = acceptanceChecks.filter((r) => !/^pass$/i.test(r.status)).length;
+  const acceptancePassed = acceptanceChecks.length - acceptanceFailures;
 
   return (
     <div>
@@ -38,6 +42,20 @@ export function GovernanceTab(): React.ReactNode {
         />
         <Kpi label="Sources tracked" value={fmtInt(coverageByPlatform.size)} sub="In mapping coverage mart" />
         <Kpi label="Finance recon rows" value={fmtInt(finance.length)} sub="Invoice vs GL by month and currency" />
+        <Kpi
+          label="Duplicate submissions"
+          value={<span style={{ color: totalDuplicates > 0 ? "var(--bad)" : "var(--good)" }}>{fmtInt(totalDuplicates)}</span>}
+          sub="Across the observed submission months"
+        />
+        <Kpi
+          label="Acceptance checks passed"
+          value={
+            <span style={{ color: acceptanceFailures > 0 ? "var(--bad)" : "var(--good)" }}>
+              {fmtInt(acceptancePassed)}/{fmtInt(acceptanceChecks.length)}
+            </span>
+          }
+          sub="Gold-layer source acceptance criteria"
+        />
       </div>
 
       <SectionHead
@@ -140,6 +158,85 @@ export function GovernanceTab(): React.ReactNode {
             rowKey={(r) => `${r.source}|${r.status}`}
           />
           <p className="card-note">Unresolved keys and duplicated events are first-class reporting metrics, not noise to be cleaned silently.</p>
+        </div>
+      </div>
+
+      <SectionHead
+        title="Duplicated events and CRM mismatches"
+        sub="Duplicate submissions and submissions without a CRM match, by month — first-class quality exceptions."
+      />
+      <div className="grid">
+        <div className="card col-12">
+          <div className="card-head">
+            <h3 className="card-title">Submission quality by month</h3>
+            <p className="card-sub">Funnel submissions, duplicates and CRM-unmatched records</p>
+          </div>
+          <DataTable
+            columns={[
+              { key: "m", label: "Month", render: (r: (typeof funnelQuality)[number]) => r.month },
+              { key: "s", label: "Submissions", num: true, render: (r: (typeof funnelQuality)[number]) => fmtInt(r.submissions) },
+              {
+                key: "d",
+                label: "Duplicate submissions",
+                num: true,
+                render: (r: (typeof funnelQuality)[number]) => (
+                  <span style={{ color: r.duplicateSubmissions > 0 ? "var(--bad)" : "inherit" }}>
+                    {fmtInt(r.duplicateSubmissions)}
+                  </span>
+                ),
+              },
+              {
+                key: "c",
+                label: "CRM-unmatched",
+                num: true,
+                render: (r: (typeof funnelQuality)[number]) => (
+                  <span style={{ color: r.submissionsWithoutCrmMatch > 0 ? "var(--warn)" : "inherit" }}>
+                    {fmtInt(r.submissionsWithoutCrmMatch)}
+                  </span>
+                ),
+              },
+            ]}
+            rows={funnelQuality}
+            rowKey={(r) => r.month}
+          />
+          <p className="card-note">
+            Duplicates and CRM-unmatched submissions remain visible as stewardship metrics; they are
+            not silently removed from downstream counts without review.
+          </p>
+        </div>
+      </div>
+
+      <SectionHead
+        title="Source acceptance checks"
+        sub="Gold-layer acceptance criteria: observed result vs expected result."
+      />
+      <div className="grid">
+        <div className="card col-12">
+          <div className="card-head">
+            <h3 className="card-title">Acceptance check results</h3>
+            <p className="card-sub">Reference-data and linkage criteria from the gold acceptance table</p>
+          </div>
+          <DataTable
+            columns={[
+              { key: "id", label: "Check", render: (r: (typeof acceptanceChecks)[number]) => r.checkId },
+              { key: "cr", label: "Acceptance criterion", render: (r: (typeof acceptanceChecks)[number]) => r.criterion },
+              { key: "ob", label: "Observed", render: (r: (typeof acceptanceChecks)[number]) => r.observedResult },
+              { key: "ex", label: "Expected", render: (r: (typeof acceptanceChecks)[number]) => r.expectedResult },
+              {
+                key: "st",
+                label: "Status",
+                render: (r: (typeof acceptanceChecks)[number]) => (
+                  <Badge tone={/^pass$/i.test(r.status) ? "ok" : "bad"}>{r.status || "unknown"}</Badge>
+                ),
+              },
+            ]}
+            rows={acceptanceChecks}
+            rowKey={(r) => r.checkId}
+          />
+          <p className="card-note">
+            A failed acceptance check counts toward the open quality exceptions above; passing checks
+            do not.
+          </p>
         </div>
       </div>
 

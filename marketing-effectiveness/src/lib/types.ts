@@ -199,6 +199,10 @@ export interface ProductMarketRow {
   newFundedCustomers: number;
   linked: number;
   unlinked: number;
+  // Bank-verified account counts from the banking funded-accounts mart,
+  // kept as separate evidence from new-funded-customer counts.
+  openedAccounts: number;
+  fundedAccounts: number;
 }
 
 export interface OutcomesResponse {
@@ -235,9 +239,30 @@ export interface ResolutionSummaryRow {
   rows: number;
 }
 
+// Duplicated and CRM-unmatched submissions by month — first-class
+// quality exceptions kept separate from campaign-resolution status.
+export interface FunnelQualityMonthRow {
+  month: string;
+  submissions: number;
+  duplicateSubmissions: number;
+  submissionsWithoutCrmMatch: number;
+}
+
+// Gold-layer source acceptance checks (AC IDs): observed vs expected
+// result per acceptance criterion, with a PASS/FAIL-style status.
+export interface AcceptanceCheckRow {
+  checkId: string;
+  criterion: string;
+  observedResult: string;
+  expectedResult: string;
+  status: string;
+}
+
 export interface GovernanceResponse {
   coverage: CoverageRow[];
   finance: FinanceReconRow[];
   resolutionSummary: ResolutionSummaryRow[];
+  funnelQuality: FunnelQualityMonthRow[];
+  acceptanceChecks: AcceptanceCheckRow[];
   exceptionCount: number;
 }

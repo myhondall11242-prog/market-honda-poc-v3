@@ -239,7 +239,7 @@ export function ChannelsTab(): React.ReactNode {
 
       <SectionHead
         title="Owned social performance"
-        sub="Some source rows report impressions while others report reach; totals must not be combined with paid impressions without a harmonization rule."
+        sub="Post counts and campaign linkage by owned handle. Platform-reported impressions and reach are not available in this workspace, so no reach or impression totals are shown."
       />
       <div className="grid">
         <div className="card col-12">
@@ -258,7 +258,7 @@ export function ChannelsTab(): React.ReactNode {
             rows={social}
             rowKey={(r) => `${r.platform}|${r.ownedHandle}`}
           />
-          <p className="card-note">Unmapped posts stay visible; they are not silently assigned to canonical campaigns.</p>
+          <p className="card-note">Unmapped posts stay visible; they are not silently assigned to canonical campaigns. The gold social dimension carries post metadata and resolution status only — impression and reach metrics are not available here.</p>
         </div>
       </div>
     </div>

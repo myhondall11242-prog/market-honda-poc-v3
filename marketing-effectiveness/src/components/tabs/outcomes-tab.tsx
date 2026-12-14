@@ -115,8 +115,8 @@ export function OutcomesTab(): React.ReactNode {
       <div className="grid">
         <div className="card col-6">
           <div className="card-head">
-            <h3 className="card-title">New funded customers by product</h3>
-            <p className="card-sub">Linked vs not campaign-linked</p>
+            <h3 className="card-title">Product breakdown: two evidence streams</h3>
+            <p className="card-sub">Campaign-linked new funded customers vs bank-verified account records</p>
           </div>
           <DataTable
             columns={[
@@ -124,15 +124,22 @@ export function OutcomesTab(): React.ReactNode {
               { key: "t", label: "New funded", num: true, render: (r: (typeof byProduct)[number]) => fmtInt(r.newFundedCustomers) },
               { key: "l", label: "Linked", num: true, render: (r: (typeof byProduct)[number]) => fmtInt(r.linked) },
               { key: "u", label: "Unlinked", num: true, render: (r: (typeof byProduct)[number]) => fmtInt(r.unlinked) },
+              { key: "o", label: "Opened accounts", num: true, render: (r: (typeof byProduct)[number]) => fmtInt(r.openedAccounts) },
+              { key: "f", label: "Funded accounts", num: true, render: (r: (typeof byProduct)[number]) => fmtInt(r.fundedAccounts) },
             ]}
             rows={byProduct}
             rowKey={(r) => r.key}
           />
+          <p className="card-note">
+            New-funded-customer counts (campaign mapping view) and bank-verified account counts are
+            separate evidence streams and are not blended. Lead and application counts by product
+            are not available in this workspace.
+          </p>
         </div>
         <div className="card col-6">
           <div className="card-head">
-            <h3 className="card-title">New funded customers by market</h3>
-            <p className="card-sub">Linked vs not campaign-linked</p>
+            <h3 className="card-title">Market breakdown: two evidence streams</h3>
+            <p className="card-sub">Campaign-linked new funded customers vs bank-verified account records</p>
           </div>
           <DataTable
             columns={[
@@ -140,11 +147,13 @@ export function OutcomesTab(): React.ReactNode {
               { key: "t", label: "New funded", num: true, render: (r: (typeof byMarket)[number]) => fmtInt(r.newFundedCustomers) },
               { key: "l", label: "Linked", num: true, render: (r: (typeof byMarket)[number]) => fmtInt(r.linked) },
               { key: "u", label: "Unlinked", num: true, render: (r: (typeof byMarket)[number]) => fmtInt(r.unlinked) },
+              { key: "o", label: "Opened accounts", num: true, render: (r: (typeof byMarket)[number]) => fmtInt(r.openedAccounts) },
+              { key: "f", label: "Funded accounts", num: true, render: (r: (typeof byMarket)[number]) => fmtInt(r.fundedAccounts) },
             ]}
             rows={byMarket}
             rowKey={(r) => r.key}
           />
-          <p className="card-note">Market and product labels come from bank outcome records; “(unspecified)” marks missing values, not a real market.</p>
+          <p className="card-note">Market and product labels come from bank outcome records; “(unspecified)” marks missing values, not a real market. Lead and application counts by market are not available in this workspace.</p>
         </div>
       </div>
     </div>

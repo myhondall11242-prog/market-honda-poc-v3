@@ -109,7 +109,7 @@ export function OverviewTab(): React.ReactNode {
         </div>
       </div>
 
-      <SectionHead title="Monthly activity trend" sub="Campaign activity is Apr–Sep; downstream banking outcomes may mature later. Monthly view." />
+      <SectionHead title="Monthly activity trend" sub="Campaign activity is observed Apr–Jun 2026 in this workspace; downstream banking outcomes mature through Oct–Nov. Monthly view." />
       <div className="grid">
         <div className="card col-12">
           <div className="card-head">
@@ -130,7 +130,7 @@ export function OverviewTab(): React.ReactNode {
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <p className="chart-note">Counts are separately mapped records, not proof the exact same individuals progressed through every stage.</p>
+          <p className="chart-note">Counts are separately mapped records, not proof the exact same individuals progressed through every stage. Paid-media and funnel rows cover Apr–Jun 2026; bank-verified outcome months extend through Oct–Nov.</p>
         </div>
       </div>
 
